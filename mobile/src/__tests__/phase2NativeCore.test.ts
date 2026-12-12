@@ -110,7 +110,7 @@ async function createHydratedTestEnv(): Promise<{
   });
   assert.equal(version, LATEST_SCHEMA_VERSION);
   assert.equal(hookCalls.length, 1);
-  assert.equal(hookCalls[0]!.to, 5);
+  assert.equal(hookCalls[0]!.to, LATEST_SCHEMA_VERSION);
 
   const repo = new VaultRepository(db);
   useActiveSessionStore.getState().bindRepository(repo);

@@ -11,6 +11,7 @@ interface TableStore {
   weight_entries: Map<string, Record<string, unknown>>;
   measurement_entries: Map<string, Record<string, unknown>>;
   custom_exercises: Map<string, Record<string, unknown>>;
+  creatine_logs: Map<string, { date_key: string; grams: number; updated_at: string }>;
   active_session: Record<string, unknown> | null;
   rest_timer_state: Record<string, unknown> | null;
 }
@@ -38,6 +39,10 @@ function snapshotStore(store: TableStore): TableStore {
   for (const [k, v] of store.schema_migrations.entries()) {
     migCopy.set(k, { ...v });
   }
+  const creatineCopy = new Map<string, { date_key: string; grams: number; updated_at: string }>();
+  for (const [k, v] of store.creatine_logs.entries()) {
+    creatineCopy.set(k, { ...v });
+  }
   return {
     schema_migrations: migCopy,
     userVersion: store.userVersion,
@@ -49,6 +54,7 @@ function snapshotStore(store: TableStore): TableStore {
     weight_entries: cloneMap(store.weight_entries),
     measurement_entries: cloneMap(store.measurement_entries),
     custom_exercises: cloneMap(store.custom_exercises),
+    creatine_logs: creatineCopy,
     active_session: store.active_session ? { ...store.active_session } : null,
     rest_timer_state: store.rest_timer_state ? { ...store.rest_timer_state } : null,
   };
@@ -65,6 +71,7 @@ function restoreStoreSnapshot(target: TableStore, snap: TableStore): void {
   target.weight_entries = snap.weight_entries;
   target.measurement_entries = snap.measurement_entries;
   target.custom_exercises = snap.custom_exercises;
+  target.creatine_logs = snap.creatine_logs;
   target.active_session = snap.active_session;
   target.rest_timer_state = snap.rest_timer_state;
 }
@@ -95,6 +102,7 @@ export function createWebMemoryDatabase(storageKey?: string): DatabasePort {
     weight_entries: new Map(),
     measurement_entries: new Map(),
     custom_exercises: new Map(),
+    creatine_logs: new Map(),
     active_session: null,
     rest_timer_state: null,
   };
@@ -118,6 +126,7 @@ export function createWebMemoryDatabase(storageKey?: string): DatabasePort {
       store.weight_entries.clear();
       store.measurement_entries.clear();
       store.custom_exercises.clear();
+      store.creatine_logs.clear();
       store.active_session = null;
       store.rest_timer_state = null;
     });
@@ -231,6 +240,26 @@ export function createWebMemoryDatabase(storageKey?: string): DatabasePort {
 
     if (q === 'DELETE FROM custom_exercises') {
       store.custom_exercises.clear();
+      return ok;
+    }
+
+    if (q === 'DELETE FROM creatine_logs') {
+      store.creatine_logs.clear();
+      return ok;
+    }
+
+    if (q.startsWith('DELETE FROM creatine_logs WHERE date_key = ?')) {
+      store.creatine_logs.delete(String(params[0]));
+      return ok;
+    }
+
+    if (q.startsWith('INSERT INTO creatine_logs')) {
+      const [date_key, grams, updated_at] = params;
+      store.creatine_logs.set(String(date_key), {
+        date_key: String(date_key),
+        grams: Number(grams),
+        updated_at: String(updated_at),
+      });
       return ok;
     }
 
@@ -520,7 +549,14 @@ export function createWebMemoryDatabase(storageKey?: string): DatabasePort {
       else if (tbl === 'rest_timer_state') count = store.rest_timer_state ? 1 : 0;
       else if (tbl === 'app_settings') count = store.app_settings.size;
       else if (tbl === 'profiles') count = store.profiles.size;
+      else if (tbl === 'creatine_logs') count = store.creatine_logs.size;
       return [{ count } as unknown as T];
+    }
+
+    if (q.startsWith('SELECT * FROM creatine_logs')) {
+      return Array.from(store.creatine_logs.values()).sort((a, b) =>
+        b.date_key.localeCompare(a.date_key)
+      ) as unknown as T[];
     }
 
     if (q.startsWith('SELECT * FROM app_settings')) {

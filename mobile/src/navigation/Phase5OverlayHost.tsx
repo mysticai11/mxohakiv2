@@ -114,7 +114,8 @@ export type Phase5SheetEntry =
   | { readonly id: 'add_program_exercise'; readonly dayId: string }
   | { readonly id: 'lift_dossier'; readonly exerciseId: string }
   | { readonly id: 'exercise_baseline_edit'; readonly exerciseId: string }
-  | { readonly id: 'settings_profile_edit' };
+  | { readonly id: 'settings_profile_edit' }
+  | { readonly id: 'creatine_calendar' };
 
 export type Phase6FullscreenOverlay =
   | { readonly id: 'settings_vault' }

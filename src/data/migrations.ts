@@ -124,7 +124,7 @@ function extractLegacySetDomainId(rowId: string, setNumber: number): string {
   return rowId;
 }
 
-export const LATEST_SCHEMA_VERSION = 5;
+export const LATEST_SCHEMA_VERSION = 6;
 
 export const MIGRATIONS: readonly SchemaMigration[] = [
   {
@@ -511,6 +511,24 @@ export const MIGRATIONS: readonly SchemaMigration[] = [
           ON weight_entries(profile_id, date_key DESC, created_at DESC, id DESC);
         CREATE INDEX IF NOT EXISTS idx_measurement_entries_order
           ON measurement_entries(profile_id, date_key DESC, created_at DESC, id DESC);
+        `
+      );
+    },
+  },
+  {
+    version: 6,
+    name: 'add_creatine_logs_table',
+    run: async (tx) => {
+      await execStatements(
+        tx,
+        `
+        CREATE TABLE IF NOT EXISTS creatine_logs (
+          date_key TEXT PRIMARY KEY NOT NULL,
+          grams REAL NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_creatine_logs_date
+          ON creatine_logs(date_key DESC);
         `
       );
     },

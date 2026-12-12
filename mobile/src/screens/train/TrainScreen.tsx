@@ -17,10 +17,11 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { ChevronRight, Play, Plus, Scale } from 'lucide-react-native';
+import { Check, ChevronRight, Play, Plus, Scale } from 'lucide-react-native';
 import Animated from 'react-native-reanimated';
 import {
   computeAnatomy14Recovery,
+  computeCreatineSaturationSummary,
   computeSessionElapsedSeconds,
   computeWeeklySplitStreak,
   formatBodyweight,
@@ -134,6 +135,9 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
   const activeSession = useActiveSessionStore((s) => s.activeSession);
   const startEmptySession = useActiveSessionStore((s) => s.startEmptySession);
   const discardWorkout = useActiveSessionStore((s) => s.discardWorkout);
+  const creatineLogs = useActiveSessionStore((s) => s.creatineLogs);
+  const creatinePrefs = useActiveSessionStore((s) => s.creatinePrefs);
+  const toggleTodayCreatine = useActiveSessionStore((s) => s.toggleTodayCreatine);
 
   const unit = usePreferencesStore((s) => s.unit);
   const volumeLandmarkPreset = usePreferencesStore((s) => s.volumeLandmarkPreset);
@@ -172,6 +176,20 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
     ? formatBodyweight(latestBodyweightKg, unit)
     : 'Log Weight';
   const monogram = useMemo(() => getProfileMonogram(displayName), [displayName]);
+
+  const creatineSummary = useMemo(
+    () =>
+      computeCreatineSaturationSummary({
+        logs: creatineLogs,
+        prefs: creatinePrefs,
+        todayKey,
+        latestWeightKg: latestBodyweightKg,
+      }),
+    [creatineLogs, creatinePrefs, todayKey, latestBodyweightKg]
+  );
+  const isCreatineTakenToday = creatineSummary.todayLoggedGrams > 0;
+  const isCreatineTubLow =
+    creatineSummary.tubDaysRemaining !== null && creatineSummary.tubDaysRemaining < 7;
 
   // Scheduled Today's Session (fallback to first program day on rest days for easy preview)
   const scheduledToday = useMemo(
@@ -650,6 +668,108 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
           </View>
         </DepthCard>
 
+        {/* Quiet Hairline Creatine Monohydrate Row (1-Tap Check + Sheet Trigger) */}
+        <View
+          style={[
+            styles.creatineRowWrap,
+            {
+              borderTopColor: palette.hairline,
+              borderBottomColor: palette.hairline,
+            },
+          ]}
+        >
+          <TactilePressable
+            onPress={() => {
+              tactile.navTap();
+              openPhase5Sheet({ id: 'creatine_calendar' });
+            }}
+            pressedScale={0.985}
+            accessibilityRole="button"
+            accessibilityLabel={`Creatine ${creatineSummary.effectiveDailyDoseGrams} grams, ${
+              creatineSummary.status === 'saturated'
+                ? 'Saturated'
+                : `${creatineSummary.saturationPct} percent saturated`
+            }. Open calendar`}
+            style={styles.creatineRowMainSlot}
+            contentStyle={styles.creatineRowMain}
+          >
+            <View style={styles.creatineTitleGroup}>
+              <Text
+                numberOfLines={1}
+                style={[styles.creatineLabel, TABULAR_NUMS_STYLE, { color: palette.textPrimary }]}
+              >
+                Creatine · {creatineSummary.effectiveDailyDoseGrams}g
+              </Text>
+              {isCreatineTubLow ? (
+                <View
+                  style={[
+                    styles.creatineLowDot,
+                    { backgroundColor: palette.copperText },
+                  ]}
+                />
+              ) : null}
+            </View>
+
+            <View style={styles.creatineMetaRight}>
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.creatineReadout,
+                  TABULAR_NUMS_STYLE,
+                  {
+                    color:
+                      creatineSummary.status === 'saturated'
+                        ? palette.accentBright
+                        : palette.textMuted,
+                  },
+                ]}
+              >
+                {creatineSummary.status === 'saturated'
+                  ? 'Saturated'
+                  : `${creatineSummary.saturationPct}%`}
+              </Text>
+              <ChevronRight size={14} strokeWidth={2} color={palette.textMuted} />
+            </View>
+          </TactilePressable>
+
+          <TactilePressable
+            onPress={() => {
+              if (isCreatineTakenToday) {
+                tactile.hydraulicRelease();
+              } else {
+                tactile.magneticSnap();
+              }
+              void toggleTodayCreatine(todayKey);
+            }}
+            hitSlop={4}
+            pressedScale={0.9}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: isCreatineTakenToday }}
+            accessibilityLabel={
+              isCreatineTakenToday
+                ? 'Undo today creatine dose'
+                : `Mark today ${creatineSummary.effectiveDailyDoseGrams} gram creatine taken`
+            }
+            style={styles.creatineCheckTouchSlot}
+            contentStyle={[
+              styles.creatineCheckCircle,
+              isCreatineTakenToday
+                ? {
+                    backgroundColor: palette.accentBright,
+                    borderColor: palette.accentBright,
+                  }
+                : {
+                    backgroundColor: 'transparent',
+                    borderColor: palette.borderStrong,
+                  },
+            ]}
+          >
+            {isCreatineTakenToday ? (
+              <Check size={14} strokeWidth={2.8} color={palette.ctaText} />
+            ) : null}
+          </TactilePressable>
+        </View>
+
         {/* 20dp Below the Two Cards: Signature 3-State Skia SculptedAnatomyStage (Zero Callout Overlays) */}
         <View style={styles.anatomySection}>
           <View style={styles.sectionHeader}>
@@ -888,5 +1008,68 @@ const styles = StyleSheet.create({
   weekDetail: {
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,
     fontSize: 12.5,
+  },
+  creatineRowWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    minHeight: 50,
+    gap: 6,
+  },
+  creatineRowMainSlot: {
+    flex: 1,
+    minWidth: 0,
+  },
+  creatineRowMain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 48,
+    paddingVertical: 10,
+    paddingRight: 4,
+    gap: 10,
+  },
+  creatineTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    minWidth: 0,
+    flexShrink: 1,
+  },
+  creatineLabel: {
+    fontFamily: NATIVE_FONT_FAMILY.sansMedium,
+    fontSize: 14,
+    letterSpacing: -0.1,
+  },
+  creatineLowDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  creatineMetaRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 0,
+  },
+  creatineReadout: {
+    fontFamily: NATIVE_FONT_FAMILY.monoMedium,
+    fontSize: 12.5,
+  },
+  creatineCheckTouchSlot: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  creatineCheckCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

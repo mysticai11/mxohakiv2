@@ -74,6 +74,7 @@ import {
 import { SplitBalanceDiffSheet } from './src/screens/programs/SplitBalanceDiffSheet';
 import { ExerciseBaselineEditSheetBody } from './src/screens/settings/ExerciseBaselinesScreen';
 import { SettingsProfileEditSheetBody } from './src/screens/settings/SettingsVaultScreen';
+import { CreatineCalendarSheetBody } from './src/screens/train/CreatineCalendarSheet';
 import {
   LogWeightSheetBody,
   MuscleDetailSheetBody,
@@ -384,6 +385,14 @@ function HakiLayerCake(): React.ReactElement {
             title: 'Edit Profile',
             subtitle: 'Avatar, display name & training focus',
             content: <SettingsProfileEditSheetBody onClose={closePhase5Sheet} />,
+          };
+
+        case 'creatine_calendar':
+          return {
+            title: 'Creatine',
+            subtitle: 'Monohydrate saturation & daily intake',
+            fillHeight: true,
+            content: <CreatineCalendarSheetBody />,
           };
       }
     },

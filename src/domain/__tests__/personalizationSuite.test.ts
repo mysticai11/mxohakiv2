@@ -1480,12 +1480,11 @@ void (async () => {
         },
       });
       assert.equal(v1, LATEST_SCHEMA_VERSION);
-      assert.equal(v1, 5);
       assert.equal(hookCalls.length, 1);
-      assert.deepEqual(hookCalls[0], { from: 0, to: 5 });
+      assert.deepEqual(hookCalls[0], { from: 0, to: LATEST_SCHEMA_VERSION });
 
       const userVer = await db.getFirst<{ user_version: number }>('PRAGMA user_version');
-      assert.equal(userVer?.user_version, 5);
+      assert.equal(userVer?.user_version, LATEST_SCHEMA_VERSION);
 
       // Second run must be a pure no-op
       const v2 = await runMigrations(db, {
@@ -1493,7 +1492,7 @@ void (async () => {
           hookCalls.push({ from, to });
         },
       });
-      assert.equal(v2, 5);
+      assert.equal(v2, LATEST_SCHEMA_VERSION);
       assert.equal(hookCalls.length, 1);
     }
   );

@@ -21,6 +21,7 @@ import type { CryptoPort } from '../domain/backup/cryptoPort';
 import type { HakiEncryptedContainer } from '../domain/backup/hakiCodec';
 import type { RestorePlan } from '../domain/backup/importer';
 import { LOAD_MODES, SET_CONTEXT_TAGS, type LoadMode, type SetContextTag } from '../domain/core/types';
+import type { CreatineLogEntry } from '../domain/creatine';
 import { createFullBody3DayProgram, programToSplitShape } from '../domain/program';
 import { createIdleRestTimerState } from '../domain/timers';
 import type {
@@ -69,6 +70,8 @@ export const EXPORTED_APP_SETTING_KEYS = [
   'exercise_baselines',
   'exercise_setup_pins',
   'import_batches',
+  'creatine_prefs',
+  'creatine_logs',
 ] as const;
 
 function parseLoadMode(raw: string | null | undefined): LoadMode | null {
@@ -219,6 +222,12 @@ interface MeasurementRow extends Record<string, unknown> {
   body_fat_pct?: number | null;
   note: string | null;
   created_at: string | null;
+}
+
+interface CreatineLogRow extends Record<string, unknown> {
+  date_key: string;
+  grams: number;
+  updated_at: string;
 }
 
 function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
@@ -1096,6 +1105,46 @@ export class VaultRepository {
     await this.db.run('DELETE FROM measurement_entries WHERE id = ?', [entryId]);
   }
 
+  async getCreatineLogs(dbPort: DatabasePort = this.db): Promise<CreatineLogEntry[]> {
+    const rows = await dbPort.getAll<CreatineLogRow>(
+      'SELECT * FROM creatine_logs ORDER BY date_key DESC'
+    );
+    return rows
+      .filter((r) => typeof r.date_key === 'string' && r.date_key.length === 10 && Number(r.grams) > 0)
+      .map((r) => ({
+        dateKey: r.date_key,
+        grams: Number(r.grams),
+        updatedAt: String(r.updated_at ?? ''),
+      }));
+  }
+
+  async upsertCreatineLog(
+    entry: CreatineLogEntry,
+    dbPort: DatabasePort = this.db
+  ): Promise<void> {
+    if (!entry.dateKey || !Number.isFinite(entry.grams) || entry.grams <= 0) {
+      if (entry.dateKey) {
+        await this.deleteCreatineLog(entry.dateKey, dbPort);
+      }
+      return;
+    }
+    await dbPort.run(
+      `INSERT INTO creatine_logs (date_key, grams, updated_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT(date_key) DO UPDATE SET
+         grams = excluded.grams,
+         updated_at = excluded.updated_at`,
+      [entry.dateKey, entry.grams, entry.updatedAt]
+    );
+  }
+
+  async deleteCreatineLog(
+    dateKey: string,
+    dbPort: DatabasePort = this.db
+  ): Promise<void> {
+    await dbPort.run('DELETE FROM creatine_logs WHERE date_key = ?', [dateKey]);
+  }
+
   async exportVaultBundle(exportedAt = new Date().toISOString()): Promise<VaultBundle> {
     const profileRows = await this.db.getAll<ProfileRow>('SELECT * FROM profiles ORDER BY created_at ASC');
     const theme = await this.getSetting<ThemeMode>('theme', 'dark');
@@ -1103,6 +1152,7 @@ export class VaultRepository {
 
     const exportedSettings: Record<string, unknown> = {};
     for (const key of EXPORTED_APP_SETTING_KEYS) {
+      if (key === 'creatine_logs') continue;
       const row = await this.db.getFirst<{ value_json: string }>(
         'SELECT value_json FROM app_settings WHERE key = ?',
         [key]
@@ -1113,6 +1163,11 @@ export class VaultRepository {
           exportedSettings[key] = parsed;
         }
       }
+    }
+
+    const creatineLogs = await this.getCreatineLogs();
+    if (creatineLogs.length > 0) {
+      exportedSettings['creatine_logs'] = creatineLogs;
     }
 
     const profiles: UserProfile[] = [];
@@ -1203,6 +1258,7 @@ export class VaultRepository {
         await tx.run('DELETE FROM active_session');
         await tx.run('DELETE FROM rest_timer_state');
         await tx.run('DELETE FROM app_settings');
+        await tx.run('DELETE FROM creatine_logs');
       }
 
       for (const profile of bundle.profiles) {
@@ -1239,9 +1295,26 @@ export class VaultRepository {
       if (bundle.settings) {
         const allowed = new Set<string>(EXPORTED_APP_SETTING_KEYS);
         for (const [key, value] of Object.entries(bundle.settings)) {
-          if (allowed.has(key) && value !== undefined) {
-            await this.setSetting(key, value, tx);
+          if (!allowed.has(key) || value === undefined) continue;
+          if (key === 'creatine_logs') {
+            if (Array.isArray(value)) {
+              for (const item of value) {
+                if (!item || typeof item !== 'object') continue;
+                const rec = item as Record<string, unknown>;
+                const dateKey = typeof rec.dateKey === 'string' ? rec.dateKey : '';
+                const grams = Number(rec.grams);
+                const updatedAt =
+                  typeof rec.updatedAt === 'string' && rec.updatedAt.length > 0
+                    ? rec.updatedAt
+                    : new Date().toISOString();
+                if (dateKey.length === 10 && Number.isFinite(grams) && grams > 0) {
+                  await this.upsertCreatineLog({ dateKey, grams, updatedAt }, tx);
+                }
+              }
+            }
+            continue;
           }
+          await this.setSetting(key, value, tx);
         }
       }
 
@@ -1257,7 +1330,7 @@ export class VaultRepository {
   }
 
   /**
-   * Atomically wipes all 10 user vault tables inside a single SQLite transaction
+   * Atomically wipes all user vault tables inside a single SQLite transaction
    * in explicit child-to-parent order so no orphaned rows can ever survive a reset.
    */
   async wipeAllData(): Promise<void> {
@@ -1268,6 +1341,7 @@ export class VaultRepository {
       await tx.run('DELETE FROM weight_entries');
       await tx.run('DELETE FROM measurement_entries');
       await tx.run('DELETE FROM custom_exercises');
+      await tx.run('DELETE FROM creatine_logs');
       await tx.run('DELETE FROM active_session');
       await tx.run('DELETE FROM rest_timer_state');
       await tx.run('DELETE FROM app_settings');

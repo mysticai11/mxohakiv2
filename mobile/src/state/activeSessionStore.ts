@@ -14,9 +14,15 @@ import { create } from 'zustand';
 import type { VaultRepository } from '../data/vaultRepository';
 import {
   computeE1RM,
+  CREATINE_LOADING_GRAMS,
+  DEFAULT_CREATINE_PREFS,
   loadModes,
   resolveBodyweightKgAt,
+  resolveMaintenanceCreatineDose,
+  sanitizeCreatinePrefs,
   tapeReview,
+  type CreatineLogEntry,
+  type CreatinePreferences,
   type LoadMode,
   type SetContextTag,
 } from '../domain';
@@ -134,6 +140,8 @@ export interface ActiveSessionStoreState {
   readonly exerciseStickyNotes: Readonly<Record<string, string>>;
   readonly exerciseSetupPins: Readonly<Record<string, string>>;
   readonly exerciseBaselines: Readonly<Record<string, ExerciseBaseline>>;
+  readonly creatineLogs: Readonly<Record<string, CreatineLogEntry>>;
+  readonly creatinePrefs: CreatinePreferences;
   readonly importBatches: readonly ImportBatchRecord[];
   readonly lastImportBatchId: string | null;
   readonly lastEditedWorkoutSnapshot: { readonly prev: WorkoutRecord; readonly label: string } | null;
@@ -320,6 +328,10 @@ export interface ActiveSessionStoreState {
   }) => Promise<{ readonly batchId: string; readonly workoutsAdded: number; readonly baselinesUpdated: number }>;
   undoImportBatch: (batchId: string) => Promise<boolean>;
   clearLastImportBatchBanner: () => void;
+  logCreatineDay: (dateKey: string, grams: number, nowIso?: string) => Promise<void>;
+  toggleTodayCreatine: (todayKey: string, nowIso?: string) => Promise<boolean>;
+  updateCreatinePrefs: (patch: Partial<CreatinePreferences>) => Promise<void>;
+  startCreatineTub: (totalGrams: number | null) => Promise<void>;
   resetAllData: () => Promise<void>;
 }
 
@@ -499,6 +511,8 @@ export const useActiveSessionStore = create<ActiveSessionStoreState>((rawSet, ge
   exerciseStickyNotes: {},
   exerciseSetupPins: {},
   exerciseBaselines: {},
+  creatineLogs: {},
+  creatinePrefs: { ...DEFAULT_CREATINE_PREFS },
   importBatches: [],
   lastImportBatchId: null,
   lastEditedWorkoutSnapshot: null,
@@ -554,6 +568,8 @@ export const useActiveSessionStore = create<ActiveSessionStoreState>((rawSet, ge
         exerciseBaselines,
         importBatches,
         soundLevelSetting,
+        creatinePrefsRaw,
+        creatineLogList,
       ] = await Promise.all([
         boundRepo.getSetting<ThemePreference | null>('theme_preference', null),
         boundRepo.getSetting<'dark' | 'light'>('theme', 'dark'),
@@ -575,7 +591,15 @@ export const useActiveSessionStore = create<ActiveSessionStoreState>((rawSet, ge
         boundRepo.getSetting<Record<string, ExerciseBaseline>>('exercise_baselines', {}),
         boundRepo.getSetting<ImportBatchRecord[]>('import_batches', []),
         boundRepo.getSetting<SoundLevel | null>('sound_level', null),
+        boundRepo.getSetting<unknown>('creatine_prefs', DEFAULT_CREATINE_PREFS),
+        boundRepo.getCreatineLogs(),
       ]);
+
+      const creatineLogsMap: Record<string, CreatineLogEntry> = {};
+      for (const entry of creatineLogList) {
+        creatineLogsMap[entry.dateKey] = entry;
+      }
+      const creatinePrefs = sanitizeCreatinePrefs(creatinePrefsRaw);
 
       const resolvedOnboardingCompleted =
         onboardingCompletedSetting || Boolean(profile.hasCompletedSetup);
@@ -631,6 +655,8 @@ export const useActiveSessionStore = create<ActiveSessionStoreState>((rawSet, ge
           exerciseSetupPins && typeof exerciseSetupPins === 'object' ? exerciseSetupPins : {},
         exerciseBaselines:
           exerciseBaselines && typeof exerciseBaselines === 'object' ? exerciseBaselines : {},
+        creatineLogs: creatineLogsMap,
+        creatinePrefs,
         importBatches: Array.isArray(importBatches) ? importBatches : [],
       });
     } catch (err) {
@@ -2657,6 +2683,90 @@ export const useActiveSessionStore = create<ActiveSessionStoreState>((rawSet, ge
 
   clearLastImportBatchBanner: () => set({ lastImportBatchId: null }),
 
+  logCreatineDay: async (dateKey, grams, nowIso = new Date().toISOString()) =>
+    enqueueProfileMutation(async () => {
+      if (!dateKey || dateKey.length !== 10) return;
+      const safeGrams = Number.isFinite(grams) && grams > 0 ? Math.min(40, Math.round(grams * 10) / 10) : 0;
+      const currentLogs = get().creatineLogs;
+      const prevGrams = currentLogs[dateKey]?.grams ?? 0;
+      const nextLogs: Record<string, CreatineLogEntry> = { ...currentLogs };
+
+      if (safeGrams <= 0) {
+        delete nextLogs[dateKey];
+      } else {
+        nextLogs[dateKey] = {
+          dateKey,
+          grams: safeGrams,
+          updatedAt: nowIso,
+        };
+      }
+
+      // Adjust active tub supply countdown smoothly on intake delta
+      const currentPrefs = get().creatinePrefs;
+      let nextPrefs = currentPrefs;
+      let prefsChanged = false;
+      if (
+        currentPrefs.tubTotalGrams !== null &&
+        currentPrefs.tubRemainingGrams !== null &&
+        safeGrams !== prevGrams
+      ) {
+        const delta = safeGrams - prevGrams;
+        const nextRem = Math.round(
+          Math.max(0, Math.min(currentPrefs.tubTotalGrams, currentPrefs.tubRemainingGrams - delta)) * 10
+        ) / 10;
+        nextPrefs = { ...currentPrefs, tubRemainingGrams: nextRem };
+        prefsChanged = true;
+      }
+
+      set(prefsChanged ? { creatineLogs: nextLogs, creatinePrefs: nextPrefs } : { creatineLogs: nextLogs });
+
+      if (boundRepo) {
+        if (safeGrams <= 0) {
+          await boundRepo.deleteCreatineLog(dateKey);
+        } else {
+          await boundRepo.upsertCreatineLog({ dateKey, grams: safeGrams, updatedAt: nowIso });
+        }
+        if (prefsChanged) {
+          await boundRepo.setSetting('creatine_prefs', nextPrefs);
+        }
+      }
+    }),
+
+  toggleTodayCreatine: async (todayKey, nowIso = new Date().toISOString()) => {
+    const state = get();
+    const existing = state.creatineLogs[todayKey]?.grams ?? 0;
+    if (existing > 0) {
+      await get().logCreatineDay(todayKey, 0, nowIso);
+      return false;
+    }
+    const latestWeightKg = resolveBodyweightKgAt(state.profile?.weights, todayKey);
+    const maintenanceDose = resolveMaintenanceCreatineDose(state.creatinePrefs, latestWeightKg);
+    const doseToLog = state.creatinePrefs.loadingMode ? CREATINE_LOADING_GRAMS : maintenanceDose;
+    await get().logCreatineDay(todayKey, doseToLog, nowIso);
+    return true;
+  },
+
+  updateCreatinePrefs: async (patch) =>
+    enqueueProfileMutation(async () => {
+      const merged = sanitizeCreatinePrefs({
+        ...get().creatinePrefs,
+        ...patch,
+      });
+      set({ creatinePrefs: merged });
+      if (boundRepo) {
+        await boundRepo.setSetting('creatine_prefs', merged);
+      }
+    }),
+
+  startCreatineTub: async (totalGrams) => {
+    if (totalGrams === null || !Number.isFinite(totalGrams) || totalGrams <= 0) {
+      await get().updateCreatinePrefs({ tubTotalGrams: null, tubRemainingGrams: null });
+      return;
+    }
+    const clamped = Math.round(Math.max(50, Math.min(5000, totalGrams)));
+    await get().updateCreatinePrefs({ tubTotalGrams: clamped, tubRemainingGrams: clamped });
+  },
+
   resetAllData: async () =>
     enqueueProfileMutation(async () => {
       // Cancel any pending debounced session writes BEFORE wiping so stale sets can never resurrect
@@ -2696,6 +2806,8 @@ export const useActiveSessionStore = create<ActiveSessionStoreState>((rawSet, ge
         exerciseStickyNotes: {},
         exerciseSetupPins: {},
         exerciseBaselines: {},
+        creatineLogs: {},
+        creatinePrefs: { ...DEFAULT_CREATINE_PREFS },
         importBatches: [],
         lastImportBatchId: null,
         lastEditedWorkoutSnapshot: null,

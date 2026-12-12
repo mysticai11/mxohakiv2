@@ -297,9 +297,9 @@ export async function pickAvatarImage(options?: {
 }
 
 /**
- * Picks a 3:4 portrait mirror selfie / physique progress photo and copies it into
- * transient `Paths.cache/haki-poster-cache/` storage so unexported picks never leak
- * into persistent document storage (ENG-007).
+ * Picks a mirror selfie / physique progress photo instantaneously (zero crop-screen delay)
+ * and copies it into transient `Paths.cache/haki-poster-cache/` storage so unexported picks
+ * never leak into persistent document storage (ENG-007).
  */
 export async function pickMirrorSelfieImage(): Promise<PickedMediaResult> {
   try {
@@ -315,8 +315,7 @@ export async function pickMirrorSelfieImage(): Promise<PickedMediaResult> {
     const ImagePicker = getImagePicker();
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [3, 4],
+      allowsEditing: false,
       quality: 0.85,
       selectionLimit: 1,
     });

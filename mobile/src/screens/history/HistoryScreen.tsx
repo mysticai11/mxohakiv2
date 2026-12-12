@@ -90,8 +90,15 @@ import {
   formatInlineTonnageNoBreak,
   formatSessionCountLabel,
 } from '../shared/phase6Helpers';
+import { CreatineCalendarContent } from '../train/CreatineCalendarSheet';
 
 type HistorySubTab = 'timeline' | 'calendar' | 'stats' | 'bests';
+type CalendarMode = 'workouts' | 'creatine';
+
+const CALENDAR_MODE_OPTIONS = [
+  { value: 'workouts', label: 'Workouts' },
+  { value: 'creatine', label: 'Creatine' },
+] as const;
 
 type TimelineRowItem =
   | { readonly kind: 'day'; readonly key: string; readonly workout: WorkoutRecord }
@@ -154,6 +161,7 @@ export function HistoryScreen({
   );
 
   const [subTab, setSubTab] = useState<HistorySubTab>('timeline');
+  const [calendarMode, setCalendarMode] = useState<CalendarMode>('workouts');
   const [periodTier, setPeriodTier] = useState<HistoryPeriodTier>('day');
   const [timelineLimit, setTimelineLimit] = useState<number>(TIMELINE_PAGE_SIZE);
   const [bestsLimit, setBestsLimit] = useState<number>(BESTS_PAGE_SIZE);
@@ -840,9 +848,25 @@ export function HistoryScreen({
       >
         {topHeaderBlock}
 
-        {/* SUB-TAB 2: INTERACTIVE CALENDAR */}
+        {/* SUB-TAB 2: INTERACTIVE CALENDAR (Workouts | Creatine) */}
         {subTab === 'calendar' && calendarLookup ? (
           <View style={styles.sectionStack}>
+            <ScrubbableRail
+              options={CALENDAR_MODE_OPTIONS}
+              value={calendarMode}
+              onChange={(v) => setCalendarMode(v as CalendarMode)}
+              height={44}
+              accessibilityLabel="Calendar view mode"
+            />
+
+            {calendarMode === 'creatine' ? (
+              <CreatineCalendarContent
+                calYear={calYear}
+                calMonth0={calMonth0}
+                onShiftMonth={shiftCalMonth}
+              />
+            ) : (
+              <>
             <MachinedCard elevation="L1" padding={14} radius={18}>
               <View style={styles.calHeader}>
                 <IconButton
@@ -1003,6 +1027,8 @@ export function HistoryScreen({
                 ))
               )}
             </View>
+              </>
+            )}
           </View>
         ) : null}
 
