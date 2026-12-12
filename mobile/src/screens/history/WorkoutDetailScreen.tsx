@@ -16,7 +16,6 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -161,7 +160,7 @@ export function WorkoutDetailScreen({
   const [deletingSession, setDeletingSession] = useState<boolean>(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
-  const scrollRef = React.useRef<ScrollView | null>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView> | null>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -453,11 +452,15 @@ export function WorkoutDetailScreen({
         <View style={styles.flexMin}>
           <Text
             numberOfLines={1}
+            maxFontSizeMultiplier={1.25}
             style={[styles.topTitle, { color: palette.textPrimary }]}
           >
             {isEditing ? 'Edit Session' : liveWorkout.name}
           </Text>
-          <Text style={[styles.topSub, { color: palette.textMuted }]}>
+          <Text
+            numberOfLines={1}
+            style={[styles.topSub, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}
+          >
             {formatDateShort(liveWorkout.dateKey)} · {formatDuration(liveWorkout.durationMinutes)}
           </Text>
         </View>
@@ -654,34 +657,22 @@ export function WorkoutDetailScreen({
               <Text style={[styles.undoText, { color: palette.textPrimary }]}>
                 Session updated · PRs recalculated
               </Text>
-              <Pressable
+              <TactilePressable
                 onPress={() => {
                   tactile.hydraulicRelease();
                   void undoEditWorkoutRecord();
                 }}
                 hitSlop={8}
+                pressedScale={0.94}
                 accessibilityRole="button"
                 accessibilityLabel="Undo session edit"
-                style={styles.undoAction}
+                contentStyle={styles.undoAction}
               >
                 <RotateCcw size={13} strokeWidth={2.2} color={palette.accentBright} />
                 <Text style={[styles.undoActionText, { color: palette.accentBright }]}>
                   Undo
                 </Text>
-              </Pressable>
-            </View>
-          ) : null}
-
-          {saveError && !isEditing ? (
-            <View
-              style={[
-                styles.errorBanner,
-                { backgroundColor: palette.dangerSoft, borderColor: palette.danger },
-              ]}
-            >
-              <Text style={[styles.errorText, { color: palette.dangerText }]}>
-                {saveError}
-              </Text>
+              </TactilePressable>
             </View>
           ) : null}
 
@@ -701,22 +692,23 @@ export function WorkoutDetailScreen({
                     Duration
                   </Text>
                   <View style={styles.stepPill}>
-                    <Pressable
+                    <TactilePressable
                       onPress={() => {
                         tactile.navTap();
                         setDraftDurationMin((m) => clampFinishDurationMinutes(m - 5));
                         setIsDirty(true);
                       }}
                       hitSlop={6}
+                      pressedScale={0.92}
                       accessibilityRole="button"
                       accessibilityLabel="Decrease duration by 5 minutes"
-                      style={[
+                      contentStyle={[
                         styles.stepBtn,
                         { backgroundColor: palette.well, borderColor: palette.border },
                       ]}
                     >
                       <Minus size={14} strokeWidth={2.2} color={palette.textSecondary} />
-                    </Pressable>
+                    </TactilePressable>
                     <Text
                       style={[
                         styles.stepValue,
@@ -726,22 +718,23 @@ export function WorkoutDetailScreen({
                     >
                       {draftDurationMin} min
                     </Text>
-                    <Pressable
+                    <TactilePressable
                       onPress={() => {
                         tactile.navTap();
                         setDraftDurationMin((m) => clampFinishDurationMinutes(m + 5));
                         setIsDirty(true);
                       }}
                       hitSlop={6}
+                      pressedScale={0.92}
                       accessibilityRole="button"
                       accessibilityLabel="Increase duration by 5 minutes"
-                      style={[
+                      contentStyle={[
                         styles.stepBtn,
                         { backgroundColor: palette.well, borderColor: palette.border },
                       ]}
                     >
                       <Plus size={14} strokeWidth={2.2} color={palette.textSecondary} />
-                    </Pressable>
+                    </TactilePressable>
                   </View>
                 </View>
 
@@ -752,7 +745,7 @@ export function WorkoutDetailScreen({
                     Finished At
                   </Text>
                   <View style={styles.stepPill}>
-                    <Pressable
+                    <TactilePressable
                       onPress={() => {
                         tactile.navTap();
                         setDraftEndMs((ms) =>
@@ -761,15 +754,16 @@ export function WorkoutDetailScreen({
                         setIsDirty(true);
                       }}
                       hitSlop={6}
+                      pressedScale={0.92}
                       accessibilityRole="button"
                       accessibilityLabel="Move completion time 15 minutes earlier"
-                      style={[
+                      contentStyle={[
                         styles.stepBtn,
                         { backgroundColor: palette.well, borderColor: palette.border },
                       ]}
                     >
                       <Minus size={14} strokeWidth={2.2} color={palette.textSecondary} />
-                    </Pressable>
+                    </TactilePressable>
                     <Text
                       style={[
                         styles.stepValue,
@@ -779,7 +773,7 @@ export function WorkoutDetailScreen({
                     >
                       {formatClockTime(draftEndMs)}
                     </Text>
-                    <Pressable
+                    <TactilePressable
                       onPress={() => {
                         tactile.navTap();
                         setDraftEndMs((ms) =>
@@ -788,15 +782,16 @@ export function WorkoutDetailScreen({
                         setIsDirty(true);
                       }}
                       hitSlop={6}
+                      pressedScale={0.92}
                       accessibilityRole="button"
                       accessibilityLabel="Move completion time 15 minutes later"
-                      style={[
+                      contentStyle={[
                         styles.stepBtn,
                         { backgroundColor: palette.well, borderColor: palette.border },
                       ]}
                     >
                       <Plus size={14} strokeWidth={2.2} color={palette.textSecondary} />
-                    </Pressable>
+                    </TactilePressable>
                   </View>
                 </View>
               </MachinedCard>
@@ -841,12 +836,13 @@ export function WorkoutDetailScreen({
                     >
                       {ex.name}
                     </Text>
-                    <Pressable
+                    <TactilePressable
                       onPress={() => handleAddDraftSet(exIdx)}
                       hitSlop={6}
+                      pressedScale={0.94}
                       accessibilityRole="button"
                       accessibilityLabel={`Add set to ${ex.name}`}
-                      style={[
+                      contentStyle={[
                         styles.addSetPill,
                         { backgroundColor: palette.well, borderColor: palette.border },
                       ]}
@@ -855,7 +851,7 @@ export function WorkoutDetailScreen({
                       <Text style={[styles.addSetText, { color: palette.textSecondary }]}>
                         Set
                       </Text>
-                    </Pressable>
+                    </TactilePressable>
                   </View>
 
                   <View style={styles.setEditList}>
@@ -944,15 +940,17 @@ export function WorkoutDetailScreen({
                             reps
                           </Text>
 
-                          <Pressable
+                          <TactilePressable
                             onPress={() => handleRemoveDraftSet(exIdx, sIdx)}
                             hitSlop={8}
+                            pressedScale={0.9}
                             accessibilityRole="button"
                             accessibilityLabel={`Delete set ${sIdx + 1}`}
-                            style={styles.trashMini}
+                            style={styles.trashMiniWrap}
+                            contentStyle={styles.trashMini}
                           >
                             <Trash2 size={14} strokeWidth={2} color={palette.dangerText} />
-                          </Pressable>
+                          </TactilePressable>
                         </View>
                       );
                     })}
@@ -989,10 +987,18 @@ export function WorkoutDetailScreen({
               <RecessedWell radius={18} padding={14}>
                 <View style={styles.summaryGrid}>
                   <View style={styles.summaryStat}>
-                    <Text style={[styles.summaryLabel, { color: palette.textMuted }]}>
+                    <Text
+                      numberOfLines={1}
+                      maxFontSizeMultiplier={1.2}
+                      style={[styles.summaryLabel, { color: palette.textMuted }]}
+                    >
                       Volume
                     </Text>
                     <Text
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
+                      maxFontSizeMultiplier={1.2}
                       style={[
                         styles.summaryValue,
                         TABULAR_NUMS_STYLE,
@@ -1004,10 +1010,16 @@ export function WorkoutDetailScreen({
                   </View>
                   <View style={[styles.summarySep, { backgroundColor: palette.hairline }]} />
                   <View style={styles.summaryStat}>
-                    <Text style={[styles.summaryLabel, { color: palette.textMuted }]}>
+                    <Text
+                      numberOfLines={1}
+                      maxFontSizeMultiplier={1.2}
+                      style={[styles.summaryLabel, { color: palette.textMuted }]}
+                    >
                       Working Sets
                     </Text>
                     <Text
+                      numberOfLines={1}
+                      maxFontSizeMultiplier={1.2}
                       style={[
                         styles.summaryValue,
                         TABULAR_NUMS_STYLE,
@@ -1019,10 +1031,16 @@ export function WorkoutDetailScreen({
                   </View>
                   <View style={[styles.summarySep, { backgroundColor: palette.hairline }]} />
                   <View style={styles.summaryStat}>
-                    <Text style={[styles.summaryLabel, { color: palette.textMuted }]}>
+                    <Text
+                      numberOfLines={1}
+                      maxFontSizeMultiplier={1.2}
+                      style={[styles.summaryLabel, { color: palette.textMuted }]}
+                    >
                       Exercises
                     </Text>
                     <Text
+                      numberOfLines={1}
+                      maxFontSizeMultiplier={1.2}
                       style={[
                         styles.summaryValue,
                         TABULAR_NUMS_STYLE,
@@ -1200,7 +1218,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: SPACING.screenHorizontal,
     paddingBottom: 12,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   iconBtn: {
     width: 40,
@@ -1264,6 +1282,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   undoText: {
+    flex: 1,
+    minWidth: 0,
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 13,
   },
@@ -1282,11 +1302,13 @@ const styles = StyleSheet.create({
   },
   summaryStat: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     gap: 4,
+    paddingHorizontal: 4,
   },
   summarySep: {
-    width: 1,
+    width: StyleSheet.hairlineWidth,
     height: 30,
   },
   summaryLabel: {
@@ -1376,9 +1398,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   stepBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1390,7 +1412,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   hairSep: {
-    height: 1,
+    height: StyleSheet.hairlineWidth,
     marginVertical: 10,
   },
   notesBox: {
@@ -1464,8 +1486,10 @@ const styles = StyleSheet.create({
     fontFamily: NATIVE_FONT_FAMILY.monoMedium,
     fontSize: 13,
   },
-  trashMini: {
+  trashMiniWrap: {
     marginLeft: 'auto',
+  },
+  trashMini: {
     padding: 6,
   },
   errorBanner: {

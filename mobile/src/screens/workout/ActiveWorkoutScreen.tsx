@@ -26,7 +26,6 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -89,7 +88,6 @@ import { KineticEquipmentRig } from '../../instruments';
 import {
   DepthCard,
   OdometerNumber,
-  RecessedWell,
   TactileButton,
   TactilePressable,
   WidgetErrorBoundary,
@@ -144,7 +142,7 @@ const ActiveElapsedClock = React.memo(function ActiveElapsedClock(): React.React
   const elapsedSec = computeSessionElapsedSeconds(activeSession, nowMs);
 
   return (
-    <Pressable
+    <TactilePressable
       onPress={() => {
         tactile.navTap();
         if (activeSession.isPaused) {
@@ -154,13 +152,14 @@ const ActiveElapsedClock = React.memo(function ActiveElapsedClock(): React.React
         }
       }}
       hitSlop={8}
+      pressedScale={0.94}
       accessibilityRole="button"
       accessibilityLabel={
         activeSession.isPaused
           ? `Session paused at ${formatElapsedClock(elapsedSec)}. Tap to resume`
           : `Session time ${formatElapsedClock(elapsedSec)}. Tap to pause`
       }
-      style={styles.clockPill}
+      contentStyle={styles.clockPill}
     >
       {activeSession.isPaused ? (
         <Play size={11} strokeWidth={2.4} color={palette.copperText} />
@@ -174,10 +173,11 @@ const ActiveElapsedClock = React.memo(function ActiveElapsedClock(): React.React
           { color: activeSession.isPaused ? palette.copperText : palette.textSecondary },
         ]}
         numberOfLines={1}
+        maxFontSizeMultiplier={1.2}
       >
         {formatElapsedClock(elapsedSec)}
       </Text>
-    </Pressable>
+    </TactilePressable>
   );
 });
 
@@ -321,10 +321,17 @@ function PostWorkoutSummaryView({
   });
   const [savingTime, setSavingTime] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const summaryScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    summaryScrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [summary.workout.id]);
 
   // Guardrail 2: Single-fire weighted reveal latch per completed workout ID
+  const summaryScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
   const latchedWorkoutIdRef = useRef<string | null>(null);
   useEffect(() => {
+    summaryScrollRef.current?.scrollTo({ y: 0, animated: false });
     if (latchedWorkoutIdRef.current === summary.workout.id) return;
     latchedWorkoutIdRef.current = summary.workout.id;
     tactile.setLatch(1.0, false);
@@ -376,6 +383,7 @@ function PostWorkoutSummaryView({
       ]}
     >
       <ScrollView
+        ref={summaryScrollRef}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -395,11 +403,17 @@ function PostWorkoutSummaryView({
             SESSION COMPLETE
           </Text>
 
-          <Text style={[styles.summaryTitle, { color: palette.textPrimary }]}>
+          <Text
+            maxFontSizeMultiplier={1.25}
+            style={[styles.summaryTitle, { color: palette.textPrimary }]}
+          >
             {summary.workout.name}
           </Text>
 
-          <Text style={[styles.summaryDurationLine, TABULAR_NUMS_STYLE, { color: palette.textSecondary }]}>
+          <Text
+            maxFontSizeMultiplier={1.25}
+            style={[styles.summaryDurationLine, TABULAR_NUMS_STYLE, { color: palette.textSecondary }]}
+          >
             {formatDuration(durationMin)} · Finished {formatClockTime(completedAtMs)}
           </Text>
         </View>
@@ -420,99 +434,127 @@ function PostWorkoutSummaryView({
 
         <DepthCard depthMultiplier={0.75} tiltEnabled padding={18} radius={20}>
           <View style={styles.summaryCardBody}>
-            <RecessedWell radius={14} padding={14}>
-              <View style={styles.summaryStatsRow}>
-                <View style={styles.summaryStatCol}>
-                  <Text style={[styles.summaryStatLabel, { color: palette.textMuted }]}>
-                    Total Volume
-                  </Text>
+            <View
+              style={[
+                styles.summaryStatsRow,
+                styles.summaryStatsStrip,
+                { borderBottomColor: palette.hairline },
+              ]}
+            >
+              <View style={styles.summaryStatCol}>
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.2}
+                  style={[styles.summaryStatLabel, { color: palette.textMuted }]}
+                >
+                  Total Volume
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
+                  maxFontSizeMultiplier={1.25}
+                  style={[
+                    styles.summaryStatValue,
+                    TABULAR_NUMS_STYLE,
+                    { color: palette.textPrimary },
+                  ]}
+                >
+                  {formattedVolume.compact}
+                </Text>
+                {receiptStats.deltaLabel ? (
                   <Text
                     numberOfLines={1}
-                    adjustsFontSizeToFit
+                    maxFontSizeMultiplier={1.2}
                     style={[
-                      styles.summaryStatValue,
+                      styles.summaryStatDelta,
                       TABULAR_NUMS_STYLE,
-                      { color: palette.textPrimary },
+                      {
+                        color:
+                          receiptStats.deltaTone === 'positive'
+                            ? palette.accentBright
+                            : palette.textMuted,
+                      },
                     ]}
                   >
-                    {formattedVolume.compact}
+                    {receiptStats.deltaLabel}
                   </Text>
-                  {receiptStats.deltaLabel ? (
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        styles.summaryStatDelta,
-                        TABULAR_NUMS_STYLE,
-                        {
-                          color:
-                            receiptStats.deltaTone === 'positive'
-                              ? palette.accentBright
-                              : palette.textMuted,
-                        },
-                      ]}
-                    >
-                      {receiptStats.deltaLabel}
-                    </Text>
+                ) : null}
+              </View>
+
+              <View style={[styles.summaryStatSep, { backgroundColor: palette.hairline }]} />
+
+              <View style={styles.summaryStatCol}>
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.2}
+                  style={[styles.summaryStatLabel, { color: palette.textMuted }]}
+                >
+                  Working Sets
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.25}
+                  style={[
+                    styles.summaryStatValue,
+                    TABULAR_NUMS_STYLE,
+                    { color: palette.textPrimary },
+                  ]}
+                >
+                  {receiptStats.workingSetsCount}
+                </Text>
+              </View>
+
+              <View style={[styles.summaryStatSep, { backgroundColor: palette.hairline }]} />
+
+              <View style={styles.summaryStatCol}>
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.2}
+                  style={[styles.summaryStatLabel, { color: palette.textMuted }]}
+                >
+                  New PRs
+                </Text>
+                <View style={styles.summaryPrValueRow}>
+                  {summary.prCount > 0 ? (
+                    <Award size={14} strokeWidth={2.2} color={palette.copperText} />
                   ) : null}
-                </View>
-
-                <View style={[styles.summaryStatSep, { backgroundColor: palette.hairline }]} />
-
-                <View style={styles.summaryStatCol}>
-                  <Text style={[styles.summaryStatLabel, { color: palette.textMuted }]}>
-                    Working Sets
-                  </Text>
                   <Text
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={1.25}
                     style={[
                       styles.summaryStatValue,
                       TABULAR_NUMS_STYLE,
-                      { color: palette.textPrimary },
+                      {
+                        color:
+                          summary.prCount > 0 ? palette.copperText : palette.textMuted,
+                      },
                     ]}
                   >
-                    {receiptStats.workingSetsCount}
+                    {summary.prCount > 0 ? summary.prCount : '—'}
                   </Text>
-                </View>
-
-                <View style={[styles.summaryStatSep, { backgroundColor: palette.hairline }]} />
-
-                <View style={styles.summaryStatCol}>
-                  <Text style={[styles.summaryStatLabel, { color: palette.textMuted }]}>
-                    New PRs
-                  </Text>
-                  <View style={styles.summaryPrValueRow}>
-                    {summary.prCount > 0 ? (
-                      <Award size={14} strokeWidth={2.2} color={palette.copperText} />
-                    ) : null}
-                    <Text
-                      style={[
-                        styles.summaryStatValue,
-                        TABULAR_NUMS_STYLE,
-                        {
-                          color:
-                            summary.prCount > 0 ? palette.copperText : palette.textMuted,
-                        },
-                      ]}
-                    >
-                      {summary.prCount > 0 ? summary.prCount : '—'}
-                    </Text>
-                  </View>
                 </View>
               </View>
-            </RecessedWell>
+            </View>
 
-            <Pressable
+            <TactilePressable
               onPress={() => {
                 tactile.navTap();
                 setEditingTime((v) => !v);
               }}
               hitSlop={8}
+              pressedScale={0.97}
               accessibilityRole="button"
               accessibilityLabel="Edit session time"
-              style={styles.editTimeToggle}
+              contentStyle={styles.editTimeToggle}
             >
               <View style={styles.editTimeLeft}>
                 <Clock size={14} strokeWidth={2} color={palette.textSecondary} />
-                <Text style={[styles.editTimeLabel, { color: palette.textSecondary }]}>
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.25}
+                  style={[styles.editTimeLabel, TABULAR_NUMS_STYLE, { color: palette.textSecondary }]}
+                >
                   Edit session time · {formatDuration(durationMin)}
                 </Text>
               </View>
@@ -522,7 +564,7 @@ function PostWorkoutSummaryView({
                 color={palette.textMuted}
                 style={editingTime ? { transform: [{ rotate: '90deg' }] } : undefined}
               />
-            </Pressable>
+            </TactilePressable>
 
             {editingTime ? (
               <View style={styles.inlineTimeEditor}>
@@ -682,6 +724,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
 
   const undoTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const zeroHintTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bodyScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
   const loggingRef = useRef<boolean>(false);
   const holdTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -806,7 +849,12 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
     setNoteOpen(false);
   }, [activeExercise?.exerciseId, savedNote]);
 
+  const bodyScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
   const prevExIdxRef = useRef<number>(safeExIdx);
+  useEffect(() => {
+    bodyScrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [safeExIdx]);
+
   useEffect(() => {
     flushPendingSetWrite();
     setOptimisticWeightDisplay(null);
@@ -821,6 +869,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
   useEffect(() => {
     if (prevExIdxRef.current !== safeExIdx) {
       prevExIdxRef.current = safeExIdx;
+      bodyScrollRef.current?.scrollTo({ y: 0, animated: false });
       const isAutoAdvanceDestination =
         lastLoggedSetCursor?.autoAdvancedToExerciseIndex === safeExIdx;
       if (!isAutoAdvanceDestination) {
@@ -1490,6 +1539,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
         <View style={styles.headerMetaCenter}>
           <Text
             numberOfLines={1}
+            maxFontSizeMultiplier={1.2}
             style={[styles.headerExerciseSub, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}
           >
             EX {safeExIdx + 1}/{activeSession.exercises.length}
@@ -1528,7 +1578,11 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
               { backgroundColor: palette.surface, borderColor: palette.borderStrong },
             ]}
           >
-            <Text style={[styles.finishQuietText, { color: palette.textPrimary }]}>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.2}
+              style={[styles.finishQuietText, { color: palette.textPrimary }]}
+            >
               Finish
             </Text>
           </TactilePressable>
@@ -1537,6 +1591,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
 
       {/* Main Scrollable Canvas: Full-Width Exercise Title + Frameless Rig + DepthCard Cockpit */}
       <ScrollView
+        ref={bodyScrollRef}
         style={styles.flexOne}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -1560,6 +1615,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
         >
           <Text
             numberOfLines={2}
+            maxFontSizeMultiplier={1.25}
             style={[styles.exerciseHeroTitle, { color: palette.textPrimary }]}
           >
             {activeExercise.name}
@@ -2051,7 +2107,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
 
             {/* Quiet 1-line saved pin/note indicator ONLY when already populated (edit via ··· sheet) */}
             {savedPin || savedNote ? (
-              <Pressable
+              <TactilePressable
                 onPress={() => {
                   tactile.navTap();
                   openPhase5Sheet({
@@ -2061,9 +2117,10 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
                   });
                 }}
                 hitSlop={6}
+                pressedScale={0.97}
                 accessibilityRole="button"
                 accessibilityLabel="Edit exercise setup pin or note"
-                style={styles.savedCueQuietRow}
+                contentStyle={styles.savedCueQuietRow}
               >
                 {savedPin ? (
                   <Pin size={11.5} strokeWidth={2} color={palette.accentBright} />
@@ -2072,11 +2129,12 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
                 )}
                 <Text
                   numberOfLines={1}
+                  maxFontSizeMultiplier={1.25}
                   style={[styles.noteToggleText, { color: palette.textSecondary }]}
                 >
                   {savedPin && savedNote ? `${savedPin} · ${savedNote}` : savedPin || savedNote}
                 </Text>
-              </Pressable>
+              </TactilePressable>
             ) : null}
 
             {/* Inline 2s Zero-Load Rejection Hint */}
@@ -2444,7 +2502,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 14,
     paddingBottom: 8,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerIconBtn: {
     width: 40,
@@ -2810,8 +2868,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 9,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 10,
   },
   repsCol: {
@@ -2854,7 +2912,7 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   verticalHairline: {
-    width: 1,
+    width: StyleSheet.hairlineWidth,
     alignSelf: 'stretch',
   },
   rirCol: {
@@ -3174,18 +3232,28 @@ const styles = StyleSheet.create({
   summaryCardBody: {
     gap: 14,
   },
+  summaryStatsTray: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 14,
+  },
   summaryStatsRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
+  summaryStatsStrip: {
+    paddingBottom: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   summaryStatCol: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 4,
   },
   summaryStatSep: {
-    width: 1,
+    width: StyleSheet.hairlineWidth,
     height: 36,
   },
   summaryStatLabel: {

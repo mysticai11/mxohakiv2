@@ -463,6 +463,11 @@ export const tactile = {
     triggerHaptic('selection');
   },
 
+  /** Calibrated native toggle switch cue: medium snap when engaging, soft tick when disengaging. */
+  toggleSnap(enabled: boolean): void {
+    triggerHaptic(enabled ? 'medium' : 'light');
+  },
+
   magneticSnap(): void {
     triggerHaptic('medium');
     if (!isPreloaded) return;

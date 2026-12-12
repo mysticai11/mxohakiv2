@@ -297,6 +297,7 @@ export interface ActiveSessionStoreState {
     readonly exerciseId: string;
     readonly weightKg: number;
     readonly reps?: number;
+    readonly seedPR?: boolean;
     readonly nowIso?: string;
   }) => Promise<ExerciseBaseline | null>;
   clearExerciseBaseline: (exerciseId: string) => Promise<void>;
@@ -2317,7 +2318,7 @@ export const useActiveSessionStore = create<ActiveSessionStoreState>((rawSet, ge
       set({ profile: updated });
     }),
 
-  setManualExerciseBaseline: async ({ exerciseId, weightKg, reps, nowIso }) =>
+  setManualExerciseBaseline: async ({ exerciseId, weightKg, reps, seedPR, nowIso }) =>
     enqueueProfileMutation(async () => {
       const cleanId = exerciseId.trim();
       if (!cleanId || !Number.isFinite(weightKg) || weightKg <= 0) return null;
@@ -2338,7 +2339,7 @@ export const useActiveSessionStore = create<ActiveSessionStoreState>((rawSet, ge
         updatedAt: timestamp,
         source: 'manual',
         importBatchId: null,
-        seedPR: false,
+        seedPR: seedPR !== undefined ? Boolean(seedPR) : false,
       };
       const nextBaselines: Record<string, ExerciseBaseline> = {
         ...get().exerciseBaselines,

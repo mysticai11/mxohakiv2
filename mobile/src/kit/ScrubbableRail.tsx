@@ -178,6 +178,8 @@ export function ScrubbableRail<T extends string>({
       thumbX.value = targetX;
       thumbIndexSV.value = selectedIndex;
     } else {
+      cancelAnimation(thumbX);
+      cancelAnimation(thumbIndexSV);
       thumbX.value = withSpring(targetX, SPRING_PRESETS.thumb);
       thumbIndexSV.value = withSpring(selectedIndex, SPRING_PRESETS.thumb);
     }
@@ -279,6 +281,7 @@ export function ScrubbableRail<T extends string>({
       .maxDistance(18)
       .onBegin(() => {
         'worklet';
+        cancelAnimation(thumbPressSV);
         thumbPressSV.value = withSpring(1, SPRING_PRESETS.pressDown);
       })
       .onEnd((event, success) => {
@@ -290,17 +293,22 @@ export function ScrubbableRail<T extends string>({
         const targetIndex = clampNumber(Math.floor(event.x / sw), 0, count - 1);
         const jumpDist = Math.abs(targetIndex - lastDetentSV.value);
         // Low-luminance tap impact mark at tapped segment center
+        cancelAnimation(impactScaleSV);
+        cancelAnimation(impactOpacitySV);
+        cancelAnimation(smearSV);
+        cancelAnimation(thumbX);
+        cancelAnimation(thumbIndexSV);
         impactXSV.value = targetIndex * sw + sw * 0.5;
         impactScaleSV.value = 0.3;
-        impactScaleSV.value = withTiming(1.5, {
-          duration: 210,
+        impactScaleSV.value = withTiming(1.48, {
+          duration: 170,
           easing: Easing.out(Easing.cubic),
           reduceMotion: ReduceMotion.System,
         });
         impactOpacitySV.value = withSequence(
-          withTiming(1, { duration: 32, reduceMotion: ReduceMotion.System }),
+          withTiming(1, { duration: 28, reduceMotion: ReduceMotion.System }),
           withTiming(0, {
-            duration: 185,
+            duration: 150,
             easing: Easing.out(Easing.cubic),
             reduceMotion: ReduceMotion.System,
           })
@@ -309,7 +317,7 @@ export function ScrubbableRail<T extends string>({
         if (jumpDist > 0) {
           smearSV.value = withSequence(
             withTiming(Math.min(1, 0.55 + jumpDist * 0.25), {
-              duration: 68,
+              duration: 58,
               easing: Easing.out(Easing.quad),
               reduceMotion: ReduceMotion.System,
             }),
@@ -327,6 +335,7 @@ export function ScrubbableRail<T extends string>({
       })
       .onFinalize(() => {
         'worklet';
+        cancelAnimation(thumbPressSV);
         thumbPressSV.value = withSpring(0, SPRING_PRESETS.pressReleaseQuick);
       });
 

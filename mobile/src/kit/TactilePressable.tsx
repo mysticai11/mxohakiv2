@@ -114,6 +114,7 @@ export function TactilePressable({
             x: e.nativeEvent.pageX,
             y: e.nativeEvent.pageY,
           };
+          cancelAnimation(press);
           press.value = withSpring(1, SPRING_PRESETS.pressDown);
           if (!disableImpactMark) {
             impactX.value = e.nativeEvent.locationX ?? 22;
@@ -121,19 +122,19 @@ export function TactilePressable({
             cancelAnimation(impactScale);
             cancelAnimation(impactOpacity);
             impactScale.value = 0.28;
-            impactScale.value = withTiming(1.65, {
-              duration: 210,
+            impactScale.value = withTiming(1.6, {
+              duration: 165,
               easing: Easing.out(Easing.cubic),
               reduceMotion: ReduceMotion.System,
             });
             impactOpacity.value = withSequence(
               withTiming(1, {
-                duration: 36,
+                duration: 28,
                 easing: Easing.out(Easing.quad),
                 reduceMotion: ReduceMotion.System,
               }),
               withTiming(0, {
-                duration: 185,
+                duration: 145,
                 easing: Easing.out(Easing.cubic),
                 reduceMotion: ReduceMotion.System,
               })
@@ -149,9 +150,11 @@ export function TactilePressable({
           const dy = e.nativeEvent.pageY - start.y;
           if (dx * dx + dy * dy > SCROLL_CANCEL_SLOP_DP * SCROLL_CANCEL_SLOP_DP) {
             touchStartRef.current = null;
+            cancelAnimation(press);
+            cancelAnimation(impactOpacity);
             press.value = withSpring(0, SPRING_PRESETS.pressReleaseQuick);
             impactOpacity.value = withTiming(0, {
-              duration: 90,
+              duration: 80,
               reduceMotion: ReduceMotion.System,
             });
           }
@@ -160,6 +163,7 @@ export function TactilePressable({
       }}
       onPressOut={(e) => {
         touchStartRef.current = null;
+        cancelAnimation(press);
         press.value = withSpring(0, SPRING_PRESETS.pressReleaseQuick);
         onPressOut?.(e);
       }}

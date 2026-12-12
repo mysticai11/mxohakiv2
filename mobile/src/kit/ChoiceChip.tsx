@@ -20,6 +20,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Animated, {
+  cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -33,6 +34,7 @@ export interface ChoiceChipProps {
   readonly selected: boolean;
   readonly onPress: () => void;
   readonly role?: 'radio' | 'checkbox';
+  readonly compact?: boolean;
   readonly disabled?: boolean;
   readonly silent?: boolean;
   readonly accessibilityLabel?: string;
@@ -46,6 +48,7 @@ export function ChoiceChip({
   selected,
   onPress,
   role = 'radio',
+  compact = false,
   disabled = false,
   silent = false,
   accessibilityLabel,
@@ -58,11 +61,13 @@ export function ChoiceChip({
 
   const handlePressIn = useCallback(() => {
     if (disabled) return;
+    cancelAnimation(pressSV);
     pressSV.value = withSpring(1, SPRING_PRESETS.pressDown);
   }, [disabled, pressSV]);
 
   const handlePressOut = useCallback(() => {
     if (disabled) return;
+    cancelAnimation(pressSV);
     pressSV.value = withSpring(0, SPRING_PRESETS.pressReleaseQuick);
   }, [disabled, pressSV]);
 
@@ -100,6 +105,7 @@ export function ChoiceChip({
       <Animated.View
         style={[
           styles.chip,
+          compact && styles.chipCompact,
           {
             backgroundColor: selected ? palette.ctaBg : palette.surface,
             borderColor: selected ? palette.ctaBg : palette.border,
@@ -112,6 +118,7 @@ export function ChoiceChip({
           numberOfLines={2}
           style={[
             styles.label,
+            compact && styles.labelCompact,
             { color: selected ? palette.ctaText : palette.textSecondary },
             textStyle,
           ]}
@@ -134,9 +141,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 1,
   },
+  chipCompact: {
+    minHeight: 34,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
   label: {
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
     fontSize: 13,
     textAlign: 'center',
+  },
+  labelCompact: {
+    fontSize: 12,
   },
 });

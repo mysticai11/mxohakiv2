@@ -17,7 +17,6 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -45,7 +44,13 @@ import type {
   TrainingPhilosophyId,
 } from '../../domain/splitBalancer';
 import type { TrainingProgram } from '../../domain/types';
-import { RecessedWell, TactileButton } from '../../kit';
+import {
+  ChoiceChip,
+  EmptySearchState,
+  RecessedWell,
+  TactileButton,
+  TactilePressable,
+} from '../../kit';
 import { tactile } from '../../native/tactile';
 import { useActiveSessionStore } from '../../state/activeSessionStore';
 import { usePreferencesStore } from '../../state/preferencesStore';
@@ -103,6 +108,26 @@ export function SplitBalanceDiffSheet({
     | null
   >(null);
   const [pickerQuery, setPickerQuery] = useState<string>('');
+  const diffScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+  const pickerScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    if (pickerMode) {
+      pickerScrollRef.current?.scrollTo({ y: 0, animated: false });
+    } else {
+      diffScrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+  }, [pickerMode]);
+  const diffScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+  const pickerScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    if (pickerMode) {
+      pickerScrollRef.current?.scrollTo({ y: 0, animated: false });
+    } else if (phase.kind === 'reviewing_diff') {
+      diffScrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+  }, [phase.kind, pickerMode]);
 
   useEffect(() => {
     if (phaseRef.current.kind === 'committing') return;
@@ -333,22 +358,23 @@ export function SplitBalanceDiffSheet({
           <Text style={[styles.subBarTitle, { color: palette.textPrimary }]}>
             {pickerMode.kind === 'swap' ? 'Choose Replacement Exercise' : 'Add Exercise to Day'}
           </Text>
-          <Pressable
+          <TactilePressable
             onPress={() => {
               tactile.navTap();
               setPickerMode(null);
               setPickerQuery('');
             }}
             hitSlop={10}
+            pressedScale={0.94}
             accessibilityRole="button"
             accessibilityLabel="Back to split diff"
-            style={[
+            contentStyle={[
               styles.smallBtn,
               { backgroundColor: palette.well, borderColor: palette.border },
             ]}
           >
             <Text style={[styles.smallBtnText, { color: palette.textSecondary }]}>Back</Text>
-          </Pressable>
+          </TactilePressable>
         </View>
 
         <View style={styles.pickerSearchWrap}>
@@ -371,71 +397,50 @@ export function SplitBalanceDiffSheet({
         </View>
 
         <ScrollView
+          ref={pickerScrollRef}
           style={styles.flexOne}
           contentContainerStyle={styles.pickerList}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {pickerResults.length === 0 ? (
-            <View
-              style={[
-                styles.emptySearchCard,
-                { backgroundColor: palette.well, borderColor: palette.border },
-              ]}
-            >
-              <Text style={[styles.emptySearchTitle, { color: palette.textPrimary }]}>
-                No exercises matched "{pickerQuery.trim()}"
-              </Text>
-              <Text style={[styles.emptySearchSub, { color: palette.textMuted }]}>
-                Try another muscle, equipment type, or clear your search.
-              </Text>
-              <Pressable
-                onPress={() => {
-                  tactile.navTap();
-                  setPickerQuery('');
-                }}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel="Clear search"
-                style={[
-                  styles.smallBtn,
-                  { backgroundColor: palette.surface, borderColor: palette.borderStrong },
-                ]}
-              >
-                <Text style={[styles.smallBtnText, { color: palette.textPrimary }]}>
-                  Clear search
-                </Text>
-              </Pressable>
-            </View>
+            <EmptySearchState
+              query={pickerQuery}
+              subtitle="Try another muscle, equipment type, or clear your search."
+              onClear={() => setPickerQuery('')}
+            />
           ) : (
             pickerResults.map((ex, idx) => (
-              <Pressable
+              <TactilePressable
                 key={ex.id}
                 onPress={() => handlePickExercise(ex.id)}
+                pressedScale={0.985}
                 accessibilityRole="button"
                 accessibilityLabel={`Select ${ex.name}`}
-                style={[
+                contentStyle={[
                   styles.pickerRow,
                   idx < pickerResults.length - 1 && styles.rowHairlineBottom,
-                  { borderBottomColor: palette.borderSubtle },
+                  { borderBottomColor: palette.hairline },
                 ]}
               >
                 <View style={styles.flexMin}>
                   <Text
                     numberOfLines={1}
+                    maxFontSizeMultiplier={1.25}
                     style={[styles.pickerName, { color: palette.textPrimary }]}
                   >
                     {ex.name}
                   </Text>
                   <Text
                     numberOfLines={1}
+                    maxFontSizeMultiplier={1.25}
                     style={[styles.pickerMeta, { color: palette.textMuted }]}
                   >
                     {formatMuscleLabel(ex.primaryMuscle)} · {ex.equipment}
                   </Text>
                 </View>
                 <Plus size={16} strokeWidth={2} color={palette.textSecondary} />
-              </Pressable>
+              </TactilePressable>
             ))
           )}
         </ScrollView>
@@ -543,6 +548,7 @@ export function SplitBalanceDiffSheet({
   return (
     <View style={styles.flexOne}>
       <ScrollView
+        ref={diffScrollRef}
         style={styles.flexOne}
         contentContainerStyle={styles.diffScrollContent}
         keyboardShouldPersistTaps="handled"
@@ -567,7 +573,10 @@ export function SplitBalanceDiffSheet({
           <Text style={[styles.eyebrow, { color: palette.textMuted }]}>
             TRAINING STYLE
           </Text>
-          <Text style={[styles.styleTitle, { color: palette.textPrimary }]}>
+          <Text
+            maxFontSizeMultiplier={1.25}
+            style={[styles.styleTitle, { color: palette.textPrimary }]}
+          >
             {proposal.philosophy.label}
           </Text>
           <Text style={[styles.styleSub, { color: palette.textSecondary }]}>
@@ -584,32 +593,15 @@ export function SplitBalanceDiffSheet({
             {splitBalancer.TRAINING_PHILOSOPHY_OPTIONS.map((opt) => {
               const active = proposal.philosophy.style === opt.id;
               return (
-                <Pressable
+                <ChoiceChip
                   key={opt.id}
+                  label={opt.shortLabel}
+                  selected={active}
                   onPress={() => {
-                    tactile.navTap();
                     setCommitError(null);
                     setOverrideStyle(opt.id);
                   }}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: active, checked: active }}
-                  style={[
-                    styles.styleChip,
-                    {
-                      backgroundColor: active ? palette.textPrimary : palette.surface,
-                      borderColor: active ? palette.textPrimary : palette.borderSubtle,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.styleChipText,
-                      { color: active ? palette.bg : palette.textSecondary },
-                    ]}
-                  >
-                    {opt.shortLabel}
-                  </Text>
-                </Pressable>
+                />
               );
             })}
           </ScrollView>
@@ -622,7 +614,14 @@ export function SplitBalanceDiffSheet({
               <Text style={[styles.eyebrow, { color: palette.textMuted }]}>
                 WEEKLY MUSCLE COVERAGE
               </Text>
-              <Text style={[styles.coverageHeadline, { color: palette.textPrimary }]}>
+              <Text
+                maxFontSizeMultiplier={1.25}
+                style={[
+                  styles.coverageHeadline,
+                  TABULAR_NUMS_STYLE,
+                  { color: palette.textPrimary },
+                ]}
+              >
                 {beforeCoverage.muscles.filter((m) => m.status === 'optimal').length}/
                 {beforeCoverage.totalGroups}
                 {'  →  '}
@@ -647,11 +646,13 @@ export function SplitBalanceDiffSheet({
             ]}
           >
             <View style={styles.dayHeaderRow}>
-              <Pressable
+              <TactilePressable
                 onPress={() => handleToggleDay(dayDiff.dayId)}
+                pressedScale={0.985}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: dayDiff.enabled }}
-                style={styles.dayToggleRow}
+                style={styles.flexMin}
+                contentStyle={styles.dayToggleRow}
               >
                 <View
                   style={[
@@ -672,6 +673,7 @@ export function SplitBalanceDiffSheet({
                 </View>
                 <View style={styles.flexMin}>
                   <Text
+                    maxFontSizeMultiplier={1.25}
                     style={[styles.dayTitle, { color: palette.textPrimary }]}
                     numberOfLines={2}
                   >
@@ -684,27 +686,28 @@ export function SplitBalanceDiffSheet({
                     {dayDiff.proposedLifts.length === 1 ? 'exercise' : 'exercises'}
                   </Text>
                 </View>
-              </Pressable>
+              </TactilePressable>
 
-              <Pressable
+              <TactilePressable
                 onPress={() => {
                   tactile.navTap();
                   setPickerMode({ kind: 'add', dayId: dayDiff.dayId });
                 }}
                 hitSlop={10}
+                pressedScale={0.94}
                 accessibilityRole="button"
                 accessibilityLabel={`Add exercise to ${dayDiff.dayTitle}`}
-                style={[
+                contentStyle={[
                   styles.smallBtn,
                   { backgroundColor: palette.well, borderColor: palette.border },
                 ]}
               >
                 <Plus size={14} strokeWidth={2.2} color={palette.textSecondary} />
                 <Text style={[styles.smallBtnText, { color: palette.textSecondary }]}>Add</Text>
-              </Pressable>
+              </TactilePressable>
             </View>
 
-            <View style={[styles.dayLiftList, { borderTopColor: palette.borderSubtle }]}>
+            <View style={[styles.dayLiftList, { borderTopColor: palette.hairline }]}>
               {dayDiff.proposedLifts.map((lift, liftIdx) => {
                 const def = getExerciseById(lift.exerciseId, customExercises);
                 const exName = def?.name ?? lift.exerciseId;
@@ -716,12 +719,13 @@ export function SplitBalanceDiffSheet({
                       styles.liftDiffRow,
                       !isLast && styles.rowHairlineBottom,
                       {
-                        borderBottomColor: palette.borderSubtle,
+                        borderBottomColor: palette.hairline,
                       },
                     ]}
                   >
                     <View style={styles.flexMin}>
                       <Text
+                        maxFontSizeMultiplier={1.25}
                         style={[styles.liftName, { color: palette.textPrimary }]}
                         numberOfLines={2}
                       >
@@ -735,37 +739,39 @@ export function SplitBalanceDiffSheet({
                     </View>
 
                     <View style={styles.liftControls}>
-                      <Pressable
+                      <TactilePressable
                         onPress={() => handleAdjustSets(dayDiff.dayId, liftIdx, -1)}
                         hitSlop={8}
+                        pressedScale={0.9}
                         accessibilityRole="button"
                         accessibilityLabel={`Decrease sets for ${exName}`}
-                        style={[
+                        contentStyle={[
                           styles.iconCtrl,
-                          { backgroundColor: palette.surface, borderColor: palette.border },
+                          { backgroundColor: palette.well, borderColor: palette.border },
                         ]}
                       >
                         <Minus size={13} strokeWidth={2.2} color={palette.textSecondary} />
-                      </Pressable>
+                      </TactilePressable>
                       <Text
                         style={[styles.setsBadge, TABULAR_NUMS_STYLE, { color: palette.textPrimary }]}
                       >
                         {lift.sets}
                       </Text>
-                      <Pressable
+                      <TactilePressable
                         onPress={() => handleAdjustSets(dayDiff.dayId, liftIdx, 1)}
                         hitSlop={8}
+                        pressedScale={0.9}
                         accessibilityRole="button"
                         accessibilityLabel={`Increase sets for ${exName}`}
-                        style={[
+                        contentStyle={[
                           styles.iconCtrl,
-                          { backgroundColor: palette.surface, borderColor: palette.border },
+                          { backgroundColor: palette.well, borderColor: palette.border },
                         ]}
                       >
                         <Plus size={13} strokeWidth={2.2} color={palette.textSecondary} />
-                      </Pressable>
+                      </TactilePressable>
 
-                      <Pressable
+                      <TactilePressable
                         onPress={() => {
                           tactile.navTap();
                           setPickerMode({
@@ -775,29 +781,31 @@ export function SplitBalanceDiffSheet({
                           });
                         }}
                         hitSlop={8}
+                        pressedScale={0.9}
                         accessibilityRole="button"
                         accessibilityLabel={`Swap ${exName}`}
-                        style={[
+                        contentStyle={[
                           styles.iconCtrl,
-                          { backgroundColor: palette.surface, borderColor: palette.border },
+                          { backgroundColor: palette.well, borderColor: palette.border },
                         ]}
                       >
                         <ArrowLeftRight size={13} strokeWidth={2} color={palette.textSecondary} />
-                      </Pressable>
+                      </TactilePressable>
 
                       {dayDiff.proposedLifts.length > 1 ? (
-                        <Pressable
+                        <TactilePressable
                           onPress={() => handleRemoveLift(dayDiff.dayId, liftIdx)}
                           hitSlop={8}
+                          pressedScale={0.9}
                           accessibilityRole="button"
                           accessibilityLabel={`Remove ${exName}`}
-                          style={[
+                          contentStyle={[
                             styles.iconCtrl,
-                            { backgroundColor: palette.surface, borderColor: palette.border },
+                            { backgroundColor: palette.well, borderColor: palette.border },
                           ]}
                         >
                           <Trash2 size={13} strokeWidth={2} color={palette.dangerText} />
-                        </Pressable>
+                        </TactilePressable>
                       ) : null}
                     </View>
                   </View>
@@ -920,24 +928,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
-  emptySearchCard: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 16,
-    alignItems: 'center',
-    gap: 8,
-  },
-  emptySearchTitle: {
-    fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 14,
-    textAlign: 'center',
-  },
-  emptySearchSub: {
-    fontFamily: NATIVE_FONT_FAMILY.sansRegular,
-    fontSize: 12.5,
-    lineHeight: 17.5,
-    textAlign: 'center',
-  },
   diffScrollContent: {
     paddingHorizontal: 18,
     paddingTop: 14,
@@ -964,16 +954,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     paddingTop: 12,
-  },
-  styleChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  styleChipText: {
-    fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 12,
   },
   coverageHeader: {
     flexDirection: 'row',
@@ -1023,7 +1003,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   dayLiftList: {
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   liftDiffRow: {
     paddingHorizontal: 2,
@@ -1034,7 +1014,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   rowHairlineBottom: {
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   liftName: {
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
@@ -1052,8 +1032,8 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   iconCtrl: {
-    width: 28,
-    height: 28,
+    width: 30,
+    height: 30,
     borderRadius: 8,
     borderWidth: 1,
     alignItems: 'center',
@@ -1070,7 +1050,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: 9,
     borderWidth: 1,
   },
@@ -1082,7 +1062,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 6,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   subBar: {
     flexDirection: 'row',
@@ -1090,7 +1070,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 18,
     paddingVertical: 12,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   subBarTitle: {
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,

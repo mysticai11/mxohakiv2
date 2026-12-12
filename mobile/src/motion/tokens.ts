@@ -8,85 +8,93 @@
 import { ReduceMotion, type WithSpringConfig } from 'react-native-reanimated';
 
 export const SPRING_PRESETS = {
-  /** Fast, grounded finger press-down with zero overshoot */
+  /** Fast, grounded finger press-down with zero overshoot (~110ms) */
   pressDown: {
-    stiffness: 620,
-    damping: 36,
-    mass: 0.55,
+    stiffness: 680,
+    damping: 38,
+    mass: 0.5,
     overshootClamping: true,
     reduceMotion: ReduceMotion.System,
   } satisfies WithSpringConfig,
 
-  /** Crisp light release for chips, icons, and compact controls */
+  /** Crisp light release for chips, icons, switches, and compact controls (~150ms) */
   pressReleaseQuick: {
-    stiffness: 460,
-    damping: 26,
-    mass: 0.64,
+    stiffness: 520,
+    damping: 30,
+    mass: 0.56,
     reduceMotion: ReduceMotion.System,
   } satisfies WithSpringConfig,
 
-  /** Weighted mechanical release for primary hardware CTAs and cards */
+  /** Weighted mechanical release for primary hardware CTAs and cards (~190ms) */
   pressReleaseHeavy: {
-    stiffness: 380,
-    damping: 24,
-    mass: 0.84,
+    stiffness: 420,
+    damping: 27,
+    mass: 0.72,
     reduceMotion: ReduceMotion.System,
   } satisfies WithSpringConfig,
 
-  /** Velocity-aware ScrubbableRail & dock pill glide */
+  /** Velocity-aware ScrubbableRail & dock pill glide (~165ms) */
   thumb: {
-    stiffness: 450,
-    damping: 33,
-    mass: 0.72,
+    stiffness: 500,
+    damping: 36,
+    mass: 0.65,
     reduceMotion: ReduceMotion.System,
   } satisfies WithSpringConfig,
 
   /** Micro-tilt return for static hero/hub MachinedCards */
   tilt: {
-    stiffness: 380,
-    damping: 28,
-    mass: 0.62,
+    stiffness: 420,
+    damping: 30,
+    mass: 0.58,
     reduceMotion: ReduceMotion.System,
   } satisfies WithSpringConfig,
 
   /** Odometer rolling digit drum */
   drum: {
-    stiffness: 500,
+    stiffness: 520,
     damping: 38,
-    mass: 0.58,
+    mass: 0.55,
     overshootClamping: true,
     reduceMotion: ReduceMotion.System,
   } satisfies WithSpringConfig,
 
   /** Elastic recoil for flywheel coast boundary or button commit punch */
   recoil: {
-    stiffness: 400,
-    damping: 27,
-    mass: 0.78,
+    stiffness: 430,
+    damping: 28,
+    mass: 0.72,
     reduceMotion: ReduceMotion.System,
   } satisfies WithSpringConfig,
 
-  /** Critically-damped zero-bounce settle for PhysicsSheet and backdrop recession */
+  /** Critically-damped zero-bounce settle for PhysicsSheet and backdrop recession (~195ms) */
   settle: {
-    stiffness: 320,
-    damping: 32,
-    mass: 0.85,
+    stiffness: 380,
+    damping: 36,
+    mass: 0.78,
     overshootClamping: true,
     reduceMotion: ReduceMotion.System,
   } satisfies WithSpringConfig,
 
   /** Controlled emphasis pop for earned completion markers */
   pop: {
-    stiffness: 440,
-    damping: 22,
-    mass: 0.72,
+    stiffness: 480,
+    damping: 24,
+    mass: 0.66,
     reduceMotion: ReduceMotion.System,
   } satisfies WithSpringConfig,
 } as const;
 
 export const MOTION_DURATIONS = {
+  /** Instantaneous micro-interaction press feedback ceiling */
+  microPressMs: 160,
+  /** Main 3-tab horizontal glide */
+  navTabGlideMs: 200,
+  /** Fullscreen overlay horizontal push/pop */
+  overlayPushMs: 220,
+  /** Active workout dedicated vertical rise */
+  workoutRiseMs: 240,
   /** Specular sweep across Tier-1 CTA on commit */
-  specularSweepMs: 320,
+  specularSweepMs: 290,
   /** Circular Skia clip theme transition */
   wavefrontRevealMs: 460,
   /** Automatic clean full-screen crossfade fallback if snapshot capture is unavailable */

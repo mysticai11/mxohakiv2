@@ -17,7 +17,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Image,
   Linking,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -33,12 +32,10 @@ import {
 } from '@shopify/react-native-skia';
 import {
   Camera,
-  Check,
   Download,
   Image as ImageIcon,
   Settings,
   Share2,
-  Sparkles,
   Trash2,
   Trophy,
   User,
@@ -52,8 +49,10 @@ import {
 import { buildZeroLossWorkoutRows } from '../../domain/selectors/historyHierarchy';
 import {
   MachinedCard,
-  RecessedWell,
+  ScrubbableRail,
   TactileButton,
+  TactilePressable,
+  TactileSwitch,
   WidgetErrorBoundary,
 } from '../../kit';
 import {
@@ -72,6 +71,7 @@ import {
   formatInlineLoadNoBreak,
   formatInlineTonnageNoBreak,
   formatSessionCountLabel,
+  getPosterTargetSlug,
   type PosterAspect,
   type PosterCardTheme,
   type PosterExportTarget,
@@ -124,16 +124,7 @@ function getPosterPalette(cardTheme: PosterCardTheme, hasFullPhoto: boolean): Po
 }
 
 export function getTargetSlug(target: PosterExportTarget): string {
-  switch (target.scope) {
-    case 'day':
-      return `haki-session-${target.workout.id}-${target.workout.dateKey}`;
-    case 'week':
-      return `haki-week-${target.block.weekStartKey}`;
-    case 'month':
-      return `haki-month-${target.block.monthPrefix}`;
-    case 'quarter':
-      return `haki-quarter-${target.block.id}`;
-  }
+  return getPosterTargetSlug(target);
 }
 
 export function getPosterTargetKey(target: PosterExportTarget): string {
@@ -189,7 +180,7 @@ export function PosterStudioScreen({
   const photoDecodeReady = !photoUri || skiaPhoto !== null;
   const exporting = busyAction !== null;
 
-  const scrollRef = useRef<ScrollView | null>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
   const posterRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const mountedRef = useRef<boolean>(true);
   const photoUriRef = useRef<string | null>(null);
@@ -1261,84 +1252,32 @@ export function PosterStudioScreen({
           <View style={styles.controlsStack}>
             <View style={styles.controlSection}>
               <Text style={[styles.controlLabel, { color: palette.textMuted }]}>FORMAT</Text>
-              <View style={styles.segmentRow}>
-                {(
-                  [
-                    { id: '4:5' as const, label: '4:5 Post' },
-                    { id: '9:16' as const, label: '9:16 Story' },
-                  ] as const
-                ).map((opt) => {
-                  const active = aspect === opt.id;
-                  return (
-                    <Pressable
-                      key={opt.id}
-                      onPress={() => {
-                        setAspect(opt.id);
-                        tactile.navTap();
-                      }}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      style={[
-                        styles.segmentBtn,
-                        {
-                          backgroundColor: active ? palette.textPrimary : palette.well,
-                          borderColor: active ? palette.textPrimary : palette.borderSubtle,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.segmentText,
-                          { color: active ? palette.bg : palette.textPrimary },
-                        ]}
-                      >
-                        {opt.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              <ScrubbableRail
+                options={[
+                  { value: '4:5', label: '4:5 Post' },
+                  { value: '9:16', label: '9:16 Story' },
+                ]}
+                value={aspect}
+                onChange={(v) => setAspect(v as PosterAspect)}
+              />
             </View>
 
             <View style={styles.controlSection}>
               <Text style={[styles.controlLabel, { color: palette.textMuted }]}>CARD LOOK</Text>
-              <View style={[styles.segmentRow, hasFullPhoto && styles.disabledRow]}>
-                {(
-                  [
-                    { id: 'dark' as const, label: 'Dark Carbon' },
-                    { id: 'light' as const, label: 'Daylight Paper' },
-                  ] as const
-                ).map((opt) => {
-                  const active = !hasFullPhoto && cardTheme === opt.id;
-                  return (
-                    <Pressable
-                      key={opt.id}
-                      disabled={hasFullPhoto}
-                      onPress={() => {
-                        setCardTheme(opt.id);
-                        tactile.navTap();
-                      }}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active, disabled: hasFullPhoto }}
-                      style={[
-                        styles.segmentBtn,
-                        {
-                          backgroundColor: active ? palette.textPrimary : palette.well,
-                          borderColor: active ? palette.textPrimary : palette.borderSubtle,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.segmentText,
-                          { color: active ? palette.bg : palette.textPrimary },
-                        ]}
-                      >
-                        {opt.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+              <View
+                pointerEvents={hasFullPhoto ? 'none' : 'auto'}
+                style={hasFullPhoto ? styles.disabledRow : undefined}
+              >
+                <ScrubbableRail
+                  options={[
+                    { value: 'dark', label: 'Dark Carbon' },
+                    { value: 'light', label: 'Daylight Paper' },
+                  ]}
+                  value={hasFullPhoto ? 'dark' : cardTheme}
+                  onChange={(v) => {
+                    if (!hasFullPhoto) setCardTheme(v as PosterCardTheme);
+                  }}
+                />
               </View>
               {hasFullPhoto ? (
                 <Text style={[styles.helperNote, { color: palette.textMuted }]}>
@@ -1353,11 +1292,13 @@ export function PosterStudioScreen({
                 MIRROR SELFIE PHOTO
               </Text>
               <View style={styles.photoActionRow}>
-                <Pressable
+                <TactilePressable
                   onPress={handlePickPhoto}
+                  pressedScale={0.97}
                   accessibilityRole="button"
                   accessibilityLabel={photoUri ? 'Replace mirror selfie photo' : 'Add mirror selfie photo'}
-                  style={[
+                  style={styles.flexOne}
+                  contentStyle={[
                     styles.photoBtn,
                     {
                       backgroundColor: palette.well,
@@ -1373,14 +1314,15 @@ export function PosterStudioScreen({
                   <Text style={[styles.photoBtnText, { color: palette.textPrimary }]}>
                     {photoUri ? 'Replace Photo' : 'Add Photo'}
                   </Text>
-                </Pressable>
+                </TactilePressable>
 
                 {photoUri ? (
-                  <Pressable
+                  <TactilePressable
                     onPress={handleRemovePhoto}
+                    pressedScale={0.92}
                     accessibilityRole="button"
                     accessibilityLabel="Remove photo"
-                    style={[
+                    contentStyle={[
                       styles.removePhotoBtn,
                       {
                         backgroundColor: palette.dangerSoft,
@@ -1389,185 +1331,99 @@ export function PosterStudioScreen({
                     ]}
                   >
                     <Trash2 size={16} color={palette.dangerText} strokeWidth={2} />
-                  </Pressable>
+                  </TactilePressable>
                 ) : null}
               </View>
             </View>
 
             {photoUri ? (
-              <RecessedWell radius={14} padding={12}>
-                <View style={styles.photoFineControls}>
-                  <View style={styles.controlSection}>
-                    <Text style={[styles.controlLabel, { color: palette.textMuted }]}>
-                      FRAMING
-                    </Text>
-                    <View style={styles.segmentRow}>
-                      {(
-                        [
-                          { id: 'full' as const, label: 'Full Bleed' },
-                          { id: 'framed' as const, label: 'Framed 3:4' },
-                        ] as const
-                      ).map((opt) => {
-                        const active = framing === opt.id;
-                        return (
-                          <Pressable
-                            key={opt.id}
-                            onPress={() => {
-                              setFraming(opt.id);
-                              tactile.navTap();
-                            }}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: active }}
-                            style={[
-                              styles.segmentBtn,
-                              {
-                                backgroundColor: active ? palette.textPrimary : palette.elevated,
-                                borderColor: active ? palette.textPrimary : palette.borderSubtle,
-                              },
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                styles.segmentText,
-                                { color: active ? palette.bg : palette.textPrimary },
-                              ]}
-                            >
-                              {opt.label}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  </View>
-
-                  {framing === 'full' ? (
-                    <>
-                      <View style={styles.controlSection}>
-                        <Text style={[styles.controlLabel, { color: palette.textMuted }]}>
-                          FOCAL POINT
-                        </Text>
-                        <View style={styles.segmentRow}>
-                          {(
-                            [
-                              { id: 'top' as const, label: 'Top' },
-                              { id: 'center' as const, label: 'Center' },
-                              { id: 'bottom' as const, label: 'Bottom' },
-                            ] as const
-                          ).map((opt) => {
-                            const active = focal === opt.id;
-                            return (
-                              <Pressable
-                                key={opt.id}
-                                onPress={() => {
-                                  setFocal(opt.id);
-                                  tactile.navTap();
-                                }}
-                                accessibilityRole="button"
-                                accessibilityState={{ selected: active }}
-                                style={[
-                                  styles.segmentBtn,
-                                  {
-                                    backgroundColor: active ? palette.textPrimary : palette.elevated,
-                                    borderColor: active ? palette.textPrimary : palette.borderSubtle,
-                                  },
-                                ]}
-                              >
-                                <Text
-                                  style={[
-                                    styles.segmentText,
-                                    { color: active ? palette.bg : palette.textPrimary },
-                                  ]}
-                                >
-                                  {opt.label}
-                                </Text>
-                              </Pressable>
-                            );
-                          })}
-                        </View>
-                      </View>
-
-                      <View style={styles.controlSection}>
-                        <Text style={[styles.controlLabel, { color: palette.textMuted }]}>
-                          SCRIM CONTRAST
-                        </Text>
-                        <View style={styles.segmentRow}>
-                          {(
-                            [
-                              { id: 'balanced' as const, label: 'Balanced' },
-                              { id: 'deep' as const, label: 'Deep' },
-                            ] as const
-                          ).map((opt) => {
-                            const active = scrim === opt.id;
-                            return (
-                              <Pressable
-                                key={opt.id}
-                                onPress={() => {
-                                  setScrim(opt.id);
-                                  tactile.navTap();
-                                }}
-                                accessibilityRole="button"
-                                accessibilityState={{ selected: active }}
-                                style={[
-                                  styles.segmentBtn,
-                                  {
-                                    backgroundColor: active ? palette.textPrimary : palette.elevated,
-                                    borderColor: active ? palette.textPrimary : palette.borderSubtle,
-                                  },
-                                ]}
-                              >
-                                <Text
-                                  style={[
-                                    styles.segmentText,
-                                    { color: active ? palette.bg : palette.textPrimary },
-                                  ]}
-                                >
-                                  {opt.label}
-                                </Text>
-                              </Pressable>
-                            );
-                          })}
-                        </View>
-                      </View>
-                    </>
-                  ) : null}
+              <View
+                style={[
+                  styles.photoFineControls,
+                  { borderTopColor: palette.hairline },
+                ]}
+              >
+                <View style={styles.controlSection}>
+                  <Text style={[styles.controlLabel, { color: palette.textMuted }]}>
+                    FRAMING
+                  </Text>
+                  <ScrubbableRail
+                    options={[
+                      { value: 'full', label: 'Full Bleed' },
+                      { value: 'framed', label: 'Framed 3:4' },
+                    ]}
+                    value={framing}
+                    onChange={(v) => setFraming(v as PosterPhotoFraming)}
+                  />
                 </View>
-              </RecessedWell>
+
+                {framing === 'full' ? (
+                  <>
+                    <View style={styles.controlSection}>
+                      <Text style={[styles.controlLabel, { color: palette.textMuted }]}>
+                        FOCAL POINT
+                      </Text>
+                      <ScrubbableRail
+                        options={[
+                          { value: 'top', label: 'Top' },
+                          { value: 'center', label: 'Center' },
+                          { value: 'bottom', label: 'Bottom' },
+                        ]}
+                        value={focal}
+                        onChange={(v) => setFocal(v as PosterFocalAnchor)}
+                      />
+                    </View>
+
+                    <View style={styles.controlSection}>
+                      <Text style={[styles.controlLabel, { color: palette.textMuted }]}>
+                        SCRIM CONTRAST
+                      </Text>
+                      <ScrubbableRail
+                        options={[
+                          { value: 'balanced', label: 'Balanced' },
+                          { value: 'deep', label: 'Deep' },
+                        ]}
+                        value={scrim}
+                        onChange={(v) => setScrim(v as PosterScrimStrength)}
+                      />
+                    </View>
+                  </>
+                ) : null}
+              </View>
             ) : null}
 
-            {/* Author Badge Toggle — clean hairline row, no nested box */}
-            <Pressable
-              onPress={() => {
-                setShowAuthor((v) => !v);
-                tactile.navTap();
-              }}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: showAuthor }}
-              accessibilityLabel="Show Author Badge"
+            {/* Author Badge Toggle — clean hairline row with native-feel TactileSwitch */}
+            <View
               style={[
                 styles.toggleRow,
                 {
-                  borderTopColor: palette.borderSubtle,
+                  borderTopColor: palette.hairline,
                 },
               ]}
             >
-              <View style={styles.toggleRowLeft}>
-                <Sparkles size={15} color={palette.textSecondary} strokeWidth={2} />
-                <Text style={[styles.toggleRowLabel, { color: palette.textPrimary }]}>
+              <View style={styles.flexMin}>
+                <Text
+                  maxFontSizeMultiplier={1.25}
+                  style={[styles.toggleRowLabel, { color: palette.textPrimary }]}
+                >
                   Show Author Badge
                 </Text>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.toggleRowSub, { color: palette.textMuted }]}
+                >
+                  Display {authorLabel} in poster header
+                </Text>
               </View>
-              <View
-                style={[
-                  styles.checkBox,
-                  {
-                    backgroundColor: showAuthor ? palette.accent : 'transparent',
-                    borderColor: showAuthor ? palette.accent : palette.borderStrong,
-                  },
-                ]}
-              >
-                {showAuthor ? <Check size={13} color={palette.accentInk} strokeWidth={2.6} /> : null}
-              </View>
-            </Pressable>
+              <TactileSwitch
+                value={showAuthor}
+                onValueChange={(next) => {
+                  setShowAuthor(next);
+                  tactile.toggleSnap(next);
+                }}
+                accessibilityLabel="Show Author Badge"
+              />
+            </View>
           </View>
         </MachinedCard>
 
@@ -1592,14 +1448,15 @@ export function PosterStudioScreen({
               {notice.text}
             </Text>
             {notice.permissionDenied ? (
-              <Pressable
+              <TactilePressable
                 onPress={() => {
                   tactile.navTap();
                   void Linking.openSettings();
                 }}
+                pressedScale={0.95}
                 accessibilityRole="button"
                 accessibilityLabel="Open device settings to allow photo access"
-                style={[
+                contentStyle={[
                   styles.openSettingsBtn,
                   {
                     backgroundColor: palette.surface,
@@ -1611,7 +1468,7 @@ export function PosterStudioScreen({
                 <Text style={[styles.openSettingsText, { color: palette.dangerText }]}>
                   Open Settings
                 </Text>
-              </Pressable>
+              </TactilePressable>
             ) : null}
           </View>
         ) : null}
@@ -1658,6 +1515,9 @@ export function PosterStudioScreen({
 
 const styles = StyleSheet.create({
   root: {
+    flex: 1,
+  },
+  flexOne: {
     flex: 1,
   },
   scroll: {
@@ -1912,9 +1772,12 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 0.8,
   },
-  segmentRow: {
-    flexDirection: 'row',
-    gap: 8,
+  flexOne: {
+    flex: 1,
+  },
+  flexMin: {
+    flex: 1,
+    minWidth: 0,
   },
   disabledRow: {
     opacity: 0.45,
@@ -1924,25 +1787,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16.5,
   },
-  segmentBtn: {
-    flex: 1,
-    minHeight: 40,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-  },
-  segmentText: {
-    fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 12,
-  },
   photoActionRow: {
     flexDirection: 'row',
     gap: 8,
   },
   photoBtn: {
-    flex: 1,
     minHeight: 44,
     borderRadius: 12,
     borderWidth: 1,
@@ -1965,32 +1814,27 @@ const styles = StyleSheet.create({
   },
   photoFineControls: {
     gap: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 12,
   },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 44,
-    borderTopWidth: 1,
+    minHeight: 48,
+    borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: 12,
     paddingHorizontal: 2,
-  },
-  toggleRowLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
   toggleRowLabel: {
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
-    fontSize: 13,
+    fontSize: 13.5,
   },
-  checkBox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
+  toggleRowSub: {
+    fontFamily: NATIVE_FONT_FAMILY.sansRegular,
+    fontSize: 11.5,
+    marginTop: 2,
   },
   noticeBanner: {
     borderRadius: 12,
@@ -2021,7 +1865,7 @@ const styles = StyleSheet.create({
   },
   stickyFooter: {
     paddingTop: 12,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   footerActionRow: {
     flexDirection: 'row',

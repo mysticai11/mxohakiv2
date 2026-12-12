@@ -15,7 +15,6 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -25,7 +24,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Calendar,
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -53,10 +51,12 @@ import type {
 import type { ExerciseDefinition, WeightUnit } from '../../domain/types';
 import {
   ChoiceChip,
+  EmptySearchState,
   MachinedCard,
-  RecessedWell,
+  ScrubbableRail,
   TactileButton,
   TactilePressable,
+  TactileSwitch,
 } from '../../kit';
 import { pickImportDocument } from '../../native/files';
 import { tactile } from '../../native/tactile';
@@ -178,7 +178,7 @@ export function SmartTextImportScreen({
   const [step, setStep] = useState<ImportStep>('input');
   const [rawText, setRawText] = useState<string>('');
   const [showExamples, setShowExamples] = useState<boolean>(false);
-  const scrollRef = React.useRef<ScrollView | null>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView> | null>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -580,10 +580,18 @@ export function SmartTextImportScreen({
           <ChevronLeft size={20} color={palette.textPrimary} strokeWidth={2.2} />
         </TactilePressable>
         <View style={styles.headerTitleCol}>
-          <Text style={[styles.headerTitle, { color: palette.textPrimary }]}>
+          <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.25}
+            style={[styles.headerTitle, { color: palette.textPrimary }]}
+          >
             Import Workouts
           </Text>
-          <Text style={[styles.headerSubtitle, { color: palette.textMuted }]}>
+          <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.25}
+            style={[styles.headerSubtitle, { color: palette.textMuted }]}
+          >
             Paste workout notes or load CSV files
           </Text>
         </View>
@@ -604,45 +612,18 @@ export function SmartTextImportScreen({
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
-          {/* Mode Selector — single balanced equal-width row */}
+          {/* Mode Selector — tactile 3-segment ScrubbableRail */}
           {step !== 'committed' ? (
             <View style={styles.modeSection}>
-              <View style={styles.modeRow}>
-                {MODE_OPTIONS.map((opt) => {
-                  const selected = mode === opt.id;
-                  return (
-                    <Pressable
-                      key={opt.id}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected, checked: selected }}
-                      onPress={() => {
-                        setMode(opt.id);
-                        setNotice(null);
-                        tactile.navTap();
-                      }}
-                      style={[
-                        styles.modePill,
-                        {
-                          backgroundColor: selected ? palette.textPrimary : palette.elevated,
-                          borderColor: selected ? palette.textPrimary : palette.borderSubtle,
-                        },
-                      ]}
-                    >
-                      <Text
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.82}
-                        style={[
-                          styles.modePillText,
-                          { color: selected ? palette.bg : palette.textPrimary },
-                        ]}
-                      >
-                        {opt.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              <ScrubbableRail
+                options={MODE_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
+                value={mode}
+                onChange={(nextMode) => {
+                  setMode(nextMode);
+                  setNotice(null);
+                }}
+                accessibilityLabel="Import mode"
+              />
               <Text style={[styles.modeDesc, { color: palette.textMuted }]}>
                 {activeModeMeta.desc}
               </Text>
@@ -837,9 +818,10 @@ export function SmartTextImportScreen({
                           const isSelected = cell.dateKey === selectedAnchorDateKey;
                           const isToday = cell.dateKey === todayKey;
                           return (
-                            <Pressable
+                            <TactilePressable
                               key={cell.key}
                               disabled={isFuture}
+                              pressedScale={0.9}
                               onPress={() => {
                                 handleSelectAnchorDate(cell.dateKey!);
                                 setInputCalendarOpen(false);
@@ -847,8 +829,9 @@ export function SmartTextImportScreen({
                               accessibilityRole="button"
                               accessibilityLabel={`Select ${cell.dateKey}`}
                               accessibilityState={{ selected: isSelected, disabled: isFuture }}
-                              style={[
-                                styles.inlineCalCell,
+                              style={styles.inlineCalCell}
+                              contentStyle={[
+                                styles.inlineCalCellInner,
                                 isSelected && {
                                   backgroundColor: palette.accent,
                                   borderRadius: 9,
@@ -876,7 +859,7 @@ export function SmartTextImportScreen({
                               >
                                 {cell.dayNumber}
                               </Text>
-                            </Pressable>
+                            </TactilePressable>
                           );
                         })}
                       </View>
@@ -893,14 +876,19 @@ export function SmartTextImportScreen({
                     WORKOUT NOTES OR CSV
                   </Text>
                   {rawText.length > 0 ? (
-                    <Pressable
+                    <TactilePressable
+                      hitSlop={8}
+                      pressedScale={0.94}
+                      accessibilityRole="button"
+                      accessibilityLabel="Clear notes"
                       onPress={() => {
+                        tactile.navTap();
                         setRawText('');
                         setNotice(null);
                       }}
                     >
                       <Text style={[styles.clearText, { color: palette.textMuted }]}>Clear</Text>
-                    </Pressable>
+                    </TactilePressable>
                   ) : null}
                 </View>
 
@@ -925,9 +913,13 @@ export function SmartTextImportScreen({
                 />
 
                 <View style={styles.fileRow}>
-                  <Pressable
+                  <TactilePressable
                     onPress={handleLoadFile}
-                    style={[
+                    pressedScale={0.97}
+                    accessibilityRole="button"
+                    accessibilityLabel="Load CSV or TXT file"
+                    style={styles.fileBtnFlex}
+                    contentStyle={[
                       styles.fileBtn,
                       {
                         backgroundColor: palette.well,
@@ -939,16 +931,22 @@ export function SmartTextImportScreen({
                     <Text style={[styles.fileBtnText, { color: palette.textPrimary }]}>
                       Load .CSV or .TXT File
                     </Text>
-                  </Pressable>
+                  </TactilePressable>
                 </View>
               </View>
             </MachinedCard>
 
             {/* Collapsible Example Snippets */}
             <MachinedCard radius={16} padding={14}>
-              <Pressable
-                onPress={() => setShowExamples((v) => !v)}
-                style={styles.exampleToggleRow}
+              <TactilePressable
+                onPress={() => {
+                  tactile.navTap();
+                  setShowExamples((v) => !v);
+                }}
+                pressedScale={0.98}
+                accessibilityRole="button"
+                accessibilityLabel="Toggle example notes or CSV"
+                contentStyle={styles.exampleToggleRow}
               >
                 <View style={styles.exampleLeft}>
                   <FileText size={16} color={palette.accentBright} strokeWidth={2} />
@@ -961,19 +959,21 @@ export function SmartTextImportScreen({
                 ) : (
                   <ChevronDown size={18} color={palette.textMuted} strokeWidth={2} />
                 )}
-              </Pressable>
+              </TactilePressable>
 
               {showExamples ? (
-                <View style={[styles.exampleList, { borderTopColor: palette.borderSubtle }]}>
-                  <Pressable
+                <View style={[styles.exampleList, { borderTopColor: palette.hairline }]}>
+                  <TactilePressable
+                    pressedScale={0.985}
+                    accessibilityRole="button"
                     onPress={() => {
                       setRawText(REAL_WORLD_PHONE_NOTE_FIXTURE);
                       setNotice(null);
                       tactile.navTap();
                     }}
-                    style={[
+                    contentStyle={[
                       styles.exampleBtn,
-                      { borderBottomColor: palette.borderSubtle },
+                      { borderBottomColor: palette.hairline },
                     ]}
                   >
                     <Text style={[styles.exampleBtnTitle, { color: palette.textPrimary }]}>
@@ -982,18 +982,20 @@ export function SmartTextImportScreen({
                     <Text style={[styles.exampleBtnSub, { color: palette.textMuted }]}>
                       Bench, incline DB, pulldown, row, delts, biceps & triceps
                     </Text>
-                  </Pressable>
+                  </TactilePressable>
 
-                  <Pressable
+                  <TactilePressable
+                    pressedScale={0.985}
+                    accessibilityRole="button"
                     onPress={() => {
                       setRawText(QUICK_BASELINE_EXAMPLE);
                       setMode('baseline');
                       setNotice(null);
                       tactile.navTap();
                     }}
-                    style={[
+                    contentStyle={[
                       styles.exampleBtn,
-                      { borderBottomColor: palette.borderSubtle },
+                      { borderBottomColor: palette.hairline },
                     ]}
                   >
                     <Text style={[styles.exampleBtnTitle, { color: palette.textPrimary }]}>
@@ -1002,16 +1004,18 @@ export function SmartTextImportScreen({
                     <Text style={[styles.exampleBtnSub, { color: palette.textMuted }]}>
                       4 core exercises to seed your working loads
                     </Text>
-                  </Pressable>
+                  </TactilePressable>
 
-                  <Pressable
+                  <TactilePressable
+                    pressedScale={0.985}
+                    accessibilityRole="button"
                     onPress={() => {
                       setRawText(QUICK_CSV_EXAMPLE);
                       setMode('history');
                       setNotice(null);
                       tactile.navTap();
                     }}
-                    style={styles.exampleBtnLast}
+                    contentStyle={styles.exampleBtnLast}
                   >
                     <Text style={[styles.exampleBtnTitle, { color: palette.textPrimary }]}>
                       Strong / Hevy CSV Sample
@@ -1019,7 +1023,7 @@ export function SmartTextImportScreen({
                     <Text style={[styles.exampleBtnSub, { color: palette.textMuted }]}>
                       Standard exported CSV rows
                     </Text>
-                  </Pressable>
+                  </TactilePressable>
                 </View>
               ) : null}
             </MachinedCard>
@@ -1035,7 +1039,10 @@ export function SmartTextImportScreen({
                   <Text style={[styles.sectionEyebrow, { color: palette.textMuted }]}>
                     {formatDetectedFormatLabel(detectedFormat).toUpperCase()}
                   </Text>
-                  <Text style={[styles.summaryHeadline, { color: palette.textPrimary }]}>
+                  <Text
+                    maxFontSizeMultiplier={1.25}
+                    style={[styles.summaryHeadline, TABULAR_NUMS_STYLE, { color: palette.textPrimary }]}
+                  >
                     {formatSessionCountLabel(activeTotals.sessionCount)} ·{' '}
                     {formatExerciseCountLabel(activeTotals.exerciseCount)} ·{' '}
                     {activeTotals.setCount} sets
@@ -1044,108 +1051,68 @@ export function SmartTextImportScreen({
 
                 {activeTotals.setCount > 0 ? (
                   <View style={styles.unitToggleWrap}>
-                    {(['kg', 'lb'] as const).map((u) => {
-                      const active = batchUnit === u;
-                      return (
-                        <Pressable
-                          key={u}
-                          onPress={() => handleSwitchBatchUnit(u)}
-                          style={[
-                            styles.unitChip,
-                            {
-                              backgroundColor: active ? palette.textPrimary : palette.well,
-                              borderColor: active ? palette.textPrimary : palette.borderSubtle,
-                            },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.unitChipText,
-                              { color: active ? palette.bg : palette.textPrimary },
-                            ]}
-                          >
-                            {u.toUpperCase()}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
+                    {(['kg', 'lb'] as const).map((u) => (
+                      <ChoiceChip
+                        key={u}
+                        label={u.toUpperCase()}
+                        selected={batchUnit === u}
+                        onPress={() => handleSwitchBatchUnit(u)}
+                      />
+                    ))}
                   </View>
                 ) : null}
               </View>
 
               {mode === 'baseline' ? (
-                <Pressable
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: seedPR }}
-                  onPress={() => {
-                    setSeedPR((v) => !v);
-                    tactile.navTap();
-                  }}
-                  style={[
-                    styles.optionToggle,
-                    { backgroundColor: palette.well, borderColor: palette.hairline },
-                  ]}
-                >
-                  <Text style={[styles.optionToggleText, { color: palette.textPrimary }]}>
+                <View style={[styles.optionToggle, { borderTopColor: palette.hairline }]}>
+                  <Text
+                    maxFontSizeMultiplier={1.25}
+                    style={[styles.optionToggleText, { color: palette.textPrimary }]}
+                  >
                     Also seed Personal Records from these weights
                   </Text>
-                  <View
-                    style={[
-                      styles.checkBox,
-                      {
-                        backgroundColor: seedPR ? palette.accent : 'transparent',
-                        borderColor: seedPR ? palette.accent : palette.borderStrong,
-                      },
-                    ]}
-                  >
-                    {seedPR ? <Check size={12} color={palette.accentInk} strokeWidth={2.5} /> : null}
-                  </View>
-                </Pressable>
+                  <TactileSwitch
+                    value={seedPR}
+                    onValueChange={(next) => {
+                      tactile.toggleSnap(next);
+                      setSeedPR(next);
+                    }}
+                    accessibilityLabel="Also seed Personal Records from these weights"
+                  />
+                </View>
               ) : null}
 
               {mode === 'retro_session' ? (
-                <Pressable
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: markTodayComplete }}
-                  onPress={() => {
-                    setMarkTodayComplete((v) => !v);
-                    tactile.navTap();
-                  }}
-                  style={[
-                    styles.optionToggle,
-                    { backgroundColor: palette.well, borderColor: palette.hairline },
-                  ]}
-                >
-                  <Text style={[styles.optionToggleText, { color: palette.textPrimary }]}>
+                <View style={[styles.optionToggle, { borderTopColor: palette.hairline }]}>
+                  <Text
+                    maxFontSizeMultiplier={1.25}
+                    style={[styles.optionToggleText, { color: palette.textPrimary }]}
+                  >
                     Mark today’s planned workout complete
                   </Text>
-                  <View
-                    style={[
-                      styles.checkBox,
-                      {
-                        backgroundColor: markTodayComplete ? palette.accent : 'transparent',
-                        borderColor: markTodayComplete ? palette.accent : palette.borderStrong,
-                      },
-                    ]}
-                  >
-                    {markTodayComplete ? (
-                      <Check size={12} color={palette.accentInk} strokeWidth={2.5} />
-                    ) : null}
-                  </View>
-                </Pressable>
+                  <TactileSwitch
+                    value={markTodayComplete}
+                    onValueChange={(next) => {
+                      tactile.toggleSnap(next);
+                      setMarkTodayComplete(next);
+                    }}
+                    accessibilityLabel="Mark today's planned workout complete"
+                  />
+                </View>
               ) : null}
             </MachinedCard>
 
             {unparsedNotes.length > 0 ? (
               <MachinedCard radius={16} padding={12}>
-                <Pressable
+                <TactilePressable
                   onPress={() => {
                     tactile.navTap();
                     setSkippedExpanded((v) => !v);
                   }}
+                  pressedScale={0.98}
                   accessibilityRole="button"
                   accessibilityLabel={`Skipped lines (${unparsedNotes.length})`}
-                  style={styles.skippedHeaderRow}
+                  contentStyle={styles.skippedHeaderRow}
                 >
                   <Text style={[styles.skippedHeaderTitle, { color: palette.textSecondary }]}>
                     Skipped lines ({unparsedNotes.length})
@@ -1155,7 +1122,7 @@ export function SmartTextImportScreen({
                   ) : (
                     <ChevronDown size={16} color={palette.textMuted} strokeWidth={2} />
                   )}
-                </Pressable>
+                </TactilePressable>
                 {skippedExpanded ? (
                   <View style={[styles.skippedBody, { borderTopColor: palette.hairline }]}>
                     {unparsedNotes.map((line, i) => (
@@ -1178,10 +1145,16 @@ export function SmartTextImportScreen({
                 <View style={styles.sessionStack}>
                   <View style={styles.sessionHeadRow}>
                     <View style={styles.sessionTitleWrap}>
-                      <Text style={[styles.sessionTitle, { color: palette.textPrimary }]}>
+                      <Text
+                        maxFontSizeMultiplier={1.25}
+                        style={[styles.sessionTitle, { color: palette.textPrimary }]}
+                      >
                         {sess.title}
                       </Text>
-                      <Text style={[styles.sessionMeta, { color: palette.textMuted }]}>
+                      <Text
+                        maxFontSizeMultiplier={1.25}
+                        style={[styles.sessionMeta, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}
+                      >
                         {formatImportDateLabel(sess.dateKey, todayKey)} ({sess.dateKey}) ·{' '}
                         {sess.durationMinutes} min · {sess.completedTime}
                       </Text>
@@ -1322,17 +1295,19 @@ export function SmartTextImportScreen({
                               const isFuture = isDateKeyAfter(cell.dateKey, todayKey);
                               const isSelected = cell.dateKey === sess.dateKey;
                               return (
-                                <Pressable
+                                <TactilePressable
                                   key={cell.key}
                                   disabled={isFuture}
+                                  pressedScale={0.9}
                                   onPress={() => {
                                     handleOverrideSessionDate(sess.id, cell.dateKey!);
                                     setPreviewCalendarSessionId(null);
                                   }}
                                   accessibilityRole="button"
                                   accessibilityLabel={`Set ${sess.title} date to ${cell.dateKey}`}
-                                  style={[
-                                    styles.inlineCalCell,
+                                  style={styles.inlineCalCell}
+                                  contentStyle={[
+                                    styles.inlineCalCellInner,
                                     isSelected && {
                                       backgroundColor: palette.accent,
                                       borderRadius: 9,
@@ -1354,7 +1329,7 @@ export function SmartTextImportScreen({
                                   >
                                     {cell.dayNumber}
                                   </Text>
-                                </Pressable>
+                                </TactilePressable>
                               );
                             })}
                           </View>
@@ -1364,7 +1339,7 @@ export function SmartTextImportScreen({
                   ) : null}
 
                   {mode === 'retro_session' ? (
-                    <RecessedWell radius={12} padding={10}>
+                    <View style={[styles.retroEditWrap, { borderTopColor: palette.hairline }]}>
                       <View style={styles.retroEditRow}>
                         <View style={styles.retroField}>
                           <Text style={[styles.retroLabel, { color: palette.textMuted }]}>
@@ -1406,7 +1381,7 @@ export function SmartTextImportScreen({
                               TABULAR_NUMS_STYLE,
                               {
                                 color: palette.textPrimary,
-                                backgroundColor: palette.elevated,
+                                backgroundColor: palette.well,
                                 borderColor: palette.hairline,
                               },
                             ]}
@@ -1431,18 +1406,19 @@ export function SmartTextImportScreen({
                               TABULAR_NUMS_STYLE,
                               {
                                 color: palette.textPrimary,
-                                backgroundColor: palette.elevated,
+                                backgroundColor: palette.well,
                                 borderColor: palette.hairline,
                               },
                             ]}
                           />
                         </View>
                       </View>
-                    </RecessedWell>
+                    </View>
                   ) : null}
 
                   {sess.isDuplicate ? (
-                    <Pressable
+                    <TactilePressable
+                      pressedScale={0.985}
                       onPress={() => {
                         updateSession(sess.id, (prev) => ({
                           ...prev,
@@ -1451,7 +1427,7 @@ export function SmartTextImportScreen({
                         tactile.navTap();
                       }}
                       accessibilityRole="button"
-                      style={[
+                      contentStyle={[
                         styles.dupBanner,
                         {
                           backgroundColor: palette.warningSoft,
@@ -1463,7 +1439,7 @@ export function SmartTextImportScreen({
                         Possible duplicate ({sess.duplicateReason ?? 'already logged'}) —{' '}
                         {sess.skipDuplicate ? 'Skipping' : 'Will import anyway'}
                       </Text>
-                    </Pressable>
+                    </TactilePressable>
                   ) : null}
 
                   {!sess.skipDuplicate
@@ -1480,13 +1456,14 @@ export function SmartTextImportScreen({
                             style={[
                               styles.blockBox,
                               blockIdx > 0 && styles.blockBoxDivider,
-                              { borderTopColor: palette.borderSubtle },
+                              { borderTopColor: palette.hairline },
                             ]}
                           >
                             <View style={styles.blockHeaderRow}>
                               <View style={styles.blockTitleCol}>
                                 <Text
                                   numberOfLines={1}
+                                  maxFontSizeMultiplier={1.25}
                                   style={[styles.blockTitle, { color: palette.textPrimary }]}
                                 >
                                   {resolvedName}
@@ -1499,12 +1476,15 @@ export function SmartTextImportScreen({
                                       : `Matched from "${block.rawName}"`}
                                 </Text>
                               </View>
-                              <Pressable
+                              <TactilePressable
+                                pressedScale={0.94}
+                                accessibilityRole="button"
                                 onPress={() => {
+                                  tactile.navTap();
                                   setPickingBlockKey(isPicking ? null : blockKey);
                                   setCatalogSearch('');
                                 }}
-                                style={[
+                                contentStyle={[
                                   styles.matchBtn,
                                   {
                                     backgroundColor: palette.elevated,
@@ -1517,7 +1497,7 @@ export function SmartTextImportScreen({
                                 >
                                   {isPicking ? 'Done' : 'Match'}
                                 </Text>
-                              </Pressable>
+                              </TactilePressable>
                             </View>
 
                             {isPicking ? (
@@ -1549,7 +1529,9 @@ export function SmartTextImportScreen({
                                   />
                                 </View>
 
-                                <Pressable
+                                <TactilePressable
+                                  pressedScale={0.98}
+                                  accessibilityRole="button"
                                   onPress={() => {
                                     updateBlock(sess.id, block.id, (prev) => ({
                                       ...prev,
@@ -1559,7 +1541,7 @@ export function SmartTextImportScreen({
                                     setPickingBlockKey(null);
                                     tactile.navTap();
                                   }}
-                                  style={[
+                                  contentStyle={[
                                     styles.customKeepBtn,
                                     {
                                       backgroundColor: palette.accentSoft,
@@ -1576,38 +1558,20 @@ export function SmartTextImportScreen({
                                   >
                                     Keep "{block.rawName}" as Custom Exercise
                                   </Text>
-                                </Pressable>
+                                </TactilePressable>
 
                                 <View style={styles.catalogResults}>
                                   {filteredCatalog.length === 0 ? (
-                                    <View style={styles.emptySearchWrap}>
-                                      <Text
-                                        style={[
-                                          styles.emptySearchText,
-                                          { color: palette.textMuted },
-                                        ]}
-                                      >
-                                        No exercises match "{catalogSearch.trim()}".
-                                      </Text>
-                                      <Pressable
-                                        onPress={() => setCatalogSearch('')}
-                                        hitSlop={6}
-                                        accessibilityRole="button"
-                                      >
-                                        <Text
-                                          style={[
-                                            styles.emptySearchClear,
-                                            { color: palette.accentBright },
-                                          ]}
-                                        >
-                                          Clear search
-                                        </Text>
-                                      </Pressable>
-                                    </View>
+                                    <EmptySearchState
+                                      query={catalogSearch.trim()}
+                                      onClear={() => setCatalogSearch('')}
+                                    />
                                   ) : (
                                     filteredCatalog.slice(0, 6).map((cat) => (
-                                      <Pressable
+                                      <TactilePressable
                                         key={cat.id}
+                                        pressedScale={0.985}
+                                        accessibilityRole="button"
                                         onPress={() => {
                                           updateBlock(sess.id, block.id, (prev) => ({
                                             ...prev,
@@ -1624,13 +1588,14 @@ export function SmartTextImportScreen({
                                           setPickingBlockKey(null);
                                           tactile.navTap();
                                         }}
-                                        style={[
+                                        contentStyle={[
                                           styles.catalogOption,
                                           { borderBottomColor: palette.hairline },
                                         ]}
                                       >
                                         <Text
                                           numberOfLines={1}
+                                          maxFontSizeMultiplier={1.25}
                                           style={[
                                             styles.catalogOptionName,
                                             { color: palette.textPrimary },
@@ -1646,7 +1611,7 @@ export function SmartTextImportScreen({
                                         >
                                           {cat.equipment}
                                         </Text>
-                                      </Pressable>
+                                      </TactilePressable>
                                     ))
                                   )}
                                 </View>
@@ -1839,10 +1804,11 @@ export function SmartTextImportScreen({
                                         </Text>
                                       </View>
                                     ) : null}
-                                    <Pressable
+                                    <TactilePressable
                                       accessibilityRole="button"
                                       accessibilityLabel="Delete set"
                                       hitSlop={6}
+                                      pressedScale={0.9}
                                       onPress={() => {
                                         updateBlock(sess.id, block.id, (prev) => ({
                                           ...prev,
@@ -1850,10 +1816,11 @@ export function SmartTextImportScreen({
                                         }));
                                         tactile.navTap();
                                       }}
-                                      style={styles.deleteSetBtn}
+                                      style={styles.deleteSetWrap}
+                                      contentStyle={styles.deleteSetBtn}
                                     >
                                       <Trash2 size={14} color={palette.textMuted} strokeWidth={2} />
-                                    </Pressable>
+                                    </TactilePressable>
                                   </View>
                                 );
                               })}
@@ -1993,7 +1960,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: SPACING.screenHorizontal,
     paddingBottom: 12,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   backBtn: {
     width: 42,
@@ -2027,26 +1994,6 @@ const styles = StyleSheet.create({
   },
   modeSection: {
     gap: 8,
-  },
-  modeRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  modePill: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 38,
-    borderRadius: 11,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-  },
-  modePillText: {
-    fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 12,
-    textAlign: 'center',
   },
   modeDesc: {
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,
@@ -2096,8 +2043,10 @@ const styles = StyleSheet.create({
   fileRow: {
     flexDirection: 'row',
   },
-  fileBtn: {
+  fileBtnFlex: {
     flex: 1,
+  },
+  fileBtn: {
     minHeight: 42,
     borderRadius: 12,
     borderWidth: 1,
@@ -2126,11 +2075,11 @@ const styles = StyleSheet.create({
   },
   exampleList: {
     marginTop: 12,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   exampleBtn: {
     paddingVertical: 12,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 2,
   },
   exampleBtnLast: {
@@ -2154,6 +2103,7 @@ const styles = StyleSheet.create({
   },
   summaryCol: {
     flex: 1,
+    minWidth: 0,
     gap: 3,
   },
   summaryHeadline: {
@@ -2163,43 +2113,23 @@ const styles = StyleSheet.create({
   unitToggleWrap: {
     flexDirection: 'row',
     gap: 6,
-  },
-  unitChip: {
-    minWidth: 42,
-    height: 32,
-    borderRadius: 9,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 8,
-  },
-  unitChipText: {
-    fontFamily: NATIVE_FONT_FAMILY.monoSemiBold,
-    fontSize: 11,
+    flexShrink: 0,
   },
   optionToggle: {
     marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
-    minHeight: 42,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
+    gap: 12,
+    minHeight: 40,
   },
   optionToggleText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
-    fontSize: 12,
-  },
-  checkBox: {
-    width: 20,
-    height: 20,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
+    fontSize: 12.5,
   },
   sessionStack: {
     gap: 12,
@@ -2219,6 +2149,10 @@ const styles = StyleSheet.create({
   sessionMeta: {
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 12,
+  },
+  retroEditWrap: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 10,
   },
   retroEditRow: {
     flexDirection: 'row',
@@ -2256,7 +2190,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   blockBoxDivider: {
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: 12,
   },
   blockHeaderRow: {
@@ -2330,7 +2264,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 8,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 8,
   },
   catalogOptionName: {
@@ -2413,8 +2347,10 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     lineHeight: 16,
   },
-  deleteSetBtn: {
+  deleteSetWrap: {
     marginLeft: 'auto',
+  },
+  deleteSetBtn: {
     width: 32,
     height: 32,
     alignItems: 'center',
@@ -2447,23 +2383,10 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 6,
   },
-  emptySearchWrap: {
-    alignItems: 'center',
-    paddingVertical: 12,
-    gap: 6,
-  },
-  emptySearchText: {
-    fontFamily: NATIVE_FONT_FAMILY.sansRegular,
-    fontSize: 12.5,
-  },
-  emptySearchClear: {
-    fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 12.5,
-  },
   stickyFooter: {
     paddingHorizontal: SPACING.screenHorizontal,
     paddingTop: 12,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   stickyFooterSplit: {
     flexDirection: 'row',
@@ -2571,6 +2494,9 @@ const styles = StyleSheet.create({
   inlineCalCell: {
     width: '14.2857%',
     height: 34,
+  },
+  inlineCalCellInner: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

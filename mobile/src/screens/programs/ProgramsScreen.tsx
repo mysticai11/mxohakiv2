@@ -13,7 +13,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -50,6 +49,7 @@ import type {
   TrainingProgram,
 } from '../../domain/types';
 import {
+  ChoiceChip,
   DepthCard,
   DraggableReorderRow,
   EmptySearchState,
@@ -306,19 +306,23 @@ export function ProgramsScreen({
           {trainingDaysCount} WORKOUT {trainingDaysCount === 1 ? 'DAY' : 'DAYS'} · {restDaysCount} REST{' '}
           {restDaysCount === 1 ? 'DAY' : 'DAYS'}
         </Text>
-        <Text style={[styles.screenTitle, { color: palette.textPrimary }]}>
+        <Text
+          maxFontSizeMultiplier={1.25}
+          style={[styles.screenTitle, { color: palette.textPrimary }]}
+        >
           {program?.name ?? 'Training Program'}
         </Text>
 
         <View style={styles.headerActionRow}>
-          <Pressable
+          <TactilePressable
+            pressedScale={0.96}
             onPress={() => {
               tactile.navTap();
               openFullscreenOverlay({ id: 'smart_import', initialMode: 'history' });
             }}
             accessibilityRole="button"
             accessibilityLabel="Import workouts"
-            style={[
+            contentStyle={[
               styles.headerPillBtn,
               {
                 backgroundColor: palette.surface,
@@ -330,9 +334,10 @@ export function ProgramsScreen({
             <Text style={[styles.headerPillText, { color: palette.textPrimary }]}>
               Import
             </Text>
-          </Pressable>
+          </TactilePressable>
 
-          <Pressable
+          <TactilePressable
+            pressedScale={0.96}
             onPress={() => {
               tactile.navTap();
               openPhase5Sheet({
@@ -344,7 +349,7 @@ export function ProgramsScreen({
             }}
             accessibilityRole="button"
             accessibilityLabel="Change Split"
-            style={[
+            contentStyle={[
               styles.headerPillBtn,
               {
                 backgroundColor: palette.surface,
@@ -355,7 +360,7 @@ export function ProgramsScreen({
             <Text style={[styles.headerPillText, { color: palette.textPrimary }]}>
               Change Split
             </Text>
-          </Pressable>
+          </TactilePressable>
         </View>
       </View>
 
@@ -377,19 +382,20 @@ export function ProgramsScreen({
           >
             {undoSnapshot.message}
           </Text>
-          <Pressable
+          <TactilePressable
+            pressedScale={0.95}
             onPress={() => void handleUndoProgramChange()}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel="Undo program change"
-            style={[
+            contentStyle={[
               styles.undoBtn,
               { backgroundColor: palette.accentSoft, borderColor: palette.accentBorder },
             ]}
           >
             <RotateCcw size={13} strokeWidth={2.2} color={palette.accentBright} />
             <Text style={[styles.undoBtnText, { color: palette.accentBright }]}>Undo</Text>
-          </Pressable>
+          </TactilePressable>
         </View>
       ) : null}
 
@@ -426,7 +432,7 @@ export function ProgramsScreen({
               {ex.name}
             </Text>
             <Text
-              style={[styles.liftRowSub, { color: palette.textMuted }]}
+              style={[styles.liftRowSub, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}
               numberOfLines={1}
             >
               {formatMuscleLabel(ex.primaryMuscle)} · {ex.equipment} · {ex.reps} reps
@@ -506,14 +512,15 @@ export function ProgramsScreen({
                   />
                 </View>
 
-                <Pressable
+                <TactilePressable
+                  pressedScale={0.96}
                   onPress={() => {
                     tactile.navTap();
                     openFullscreenOverlay({ id: 'exercise_baselines' });
                   }}
                   accessibilityRole="button"
                   accessibilityLabel="Manage Exercise Baselines"
-                  style={[
+                  contentStyle={[
                     styles.baselinesQuickBtn,
                     { backgroundColor: palette.surface, borderColor: palette.border },
                   ]}
@@ -522,7 +529,7 @@ export function ProgramsScreen({
                   <Text style={[styles.baselinesQuickBtnText, { color: palette.textPrimary }]}>
                     Baselines
                   </Text>
-                </Pressable>
+                </TactilePressable>
               </View>
 
               {/* Horizontal Muscle Filter Chips with Theme-Aware Soft Right-Edge Fade */}
@@ -532,72 +539,26 @@ export function ProgramsScreen({
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.filterChipsRow}
                 >
-                  <Pressable
+                  <ChoiceChip
+                    label="All"
+                    selected={libraryMuscle === 'all'}
                     onPress={() => {
-                      tactile.navTap();
                       setLibraryMuscle('all');
                       setLibraryVisibleCount(LIBRARY_PAGE_SIZE);
                     }}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: libraryMuscle === 'all' }}
-                    style={[
-                      styles.filterChip,
-                      {
-                        backgroundColor:
-                          libraryMuscle === 'all' ? palette.textPrimary : palette.surface,
-                        borderColor:
-                          libraryMuscle === 'all' ? palette.textPrimary : palette.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.filterChipText,
-                        {
-                          color:
-                            libraryMuscle === 'all'
-                              ? palette.bg
-                              : palette.textSecondary,
-                        },
-                      ]}
-                    >
-                      All
-                    </Text>
-                  </Pressable>
+                  />
 
-                  {CANONICAL_MUSCLE_ORDER.map((m) => {
-                    const active = libraryMuscle === m;
-                    return (
-                      <Pressable
-                        key={m}
-                        onPress={() => {
-                          tactile.navTap();
-                          setLibraryMuscle(m);
-                          setLibraryVisibleCount(LIBRARY_PAGE_SIZE);
-                        }}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: active }}
-                        style={[
-                          styles.filterChip,
-                          {
-                            backgroundColor: active ? palette.textPrimary : palette.surface,
-                            borderColor: active ? palette.textPrimary : palette.border,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.filterChipText,
-                            {
-                              color: active ? palette.bg : palette.textSecondary,
-                            },
-                          ]}
-                        >
-                          {formatMuscleLabel(m)}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
+                  {CANONICAL_MUSCLE_ORDER.map((m) => (
+                    <ChoiceChip
+                      key={m}
+                      label={formatMuscleLabel(m)}
+                      selected={libraryMuscle === m}
+                      onPress={() => {
+                        setLibraryMuscle(m);
+                        setLibraryVisibleCount(LIBRARY_PAGE_SIZE);
+                      }}
+                    />
+                  ))}
                 </ScrollView>
 
                 <LinearGradient
@@ -705,9 +666,10 @@ export function ProgramsScreen({
                   const chipLabel = mappedDay ? shortDayCalendarLabel(mappedDay) : 'Rest';
 
                   return (
-                    <Pressable
+                    <TactilePressable
                       key={dayKey}
                       disabled={!mappedDay}
+                      pressedScale={0.94}
                       onPress={() => {
                         if (!mappedDay) return;
                         tactile.navTap();
@@ -716,7 +678,8 @@ export function ProgramsScreen({
                       accessibilityRole="button"
                       accessibilityState={{ selected: isSelected, disabled: !mappedDay }}
                       accessibilityLabel={`${MON_FIRST_LETTERS[idx]} ${chipLabel}`}
-                      style={[
+                      style={styles.dayChipWrap}
+                      contentStyle={[
                         styles.dayChip,
                         {
                           backgroundColor: isSelected
@@ -733,6 +696,7 @@ export function ProgramsScreen({
                       ]}
                     >
                       <Text
+                        maxFontSizeMultiplier={1.15}
                         style={[
                           styles.dayChipWeekday,
                           {
@@ -748,6 +712,7 @@ export function ProgramsScreen({
                         numberOfLines={1}
                         adjustsFontSizeToFit
                         minimumFontScale={0.78}
+                        maxFontSizeMultiplier={1.15}
                         style={[
                           styles.dayChipName,
                           {
@@ -761,7 +726,7 @@ export function ProgramsScreen({
                       >
                         {chipLabel}
                       </Text>
-                    </Pressable>
+                    </TactilePressable>
                   );
                 })}
               </View>
@@ -772,7 +737,11 @@ export function ProgramsScreen({
               <DepthCard depthMultiplier={0.75} tiltEnabled padding={16} radius={20}>
                 <View style={styles.dayDetailHeader}>
                   <View style={styles.flexMin}>
-                    <Text style={[styles.dayDetailTitle, { color: palette.textPrimary }]}>
+                    <Text
+                      numberOfLines={2}
+                      maxFontSizeMultiplier={1.25}
+                      style={[styles.dayDetailTitle, { color: palette.textPrimary }]}
+                    >
                       {activeDay.title}
                     </Text>
                     <Text
@@ -787,7 +756,8 @@ export function ProgramsScreen({
                     </Text>
                   </View>
 
-                  <Pressable
+                  <TactilePressable
+                    pressedScale={0.95}
                     onPress={() => {
                       tactile.navTap();
                       openPhase5Sheet({ id: 'add_program_exercise', dayId: activeDay.id });
@@ -795,7 +765,7 @@ export function ProgramsScreen({
                     hitSlop={6}
                     accessibilityRole="button"
                     accessibilityLabel={`Add exercise to ${activeDay.title}`}
-                    style={[
+                    contentStyle={[
                       styles.addExBtn,
                       { backgroundColor: palette.well, borderColor: palette.borderSubtle },
                     ]}
@@ -804,7 +774,7 @@ export function ProgramsScreen({
                     <Text style={[styles.addExText, { color: palette.textSecondary }]}>
                       Add
                     </Text>
-                  </Pressable>
+                  </TactilePressable>
                 </View>
 
                 {/* Exercise Rows — gesture-first drag reorder + swipe-to-remove */}
@@ -845,7 +815,9 @@ export function ProgramsScreen({
                             >
                               {dragHandle}
 
-                              <Pressable
+                              <TactilePressable
+                                pressedScale={0.985}
+                                pressedOpacity={0.84}
                                 onPress={() => {
                                   tactile.navTap();
                                   openPhase5Sheet({
@@ -856,6 +828,7 @@ export function ProgramsScreen({
                                 accessibilityRole="button"
                                 accessibilityLabel={`${exName}, ${formatProgramExerciseSubtitle(lift)}`}
                                 style={styles.liftRowBody}
+                                contentStyle={styles.liftRowBodyInner}
                               >
                                 <Text
                                   style={[styles.liftRowTitle, { color: palette.textPrimary }]}
@@ -872,7 +845,7 @@ export function ProgramsScreen({
                                 >
                                   {formatProgramExerciseSubtitle(lift)}
                                 </Text>
-                              </Pressable>
+                              </TactilePressable>
 
                               <ChevronRight
                                 size={15}
@@ -965,10 +938,14 @@ export function ProgramsScreen({
                   return (
                     <View key={row.muscle} style={styles.muscleRow}>
                       <View style={styles.muscleRowTop}>
-                        <Text style={[styles.muscleName, { color: palette.textPrimary }]}>
+                        <Text
+                          numberOfLines={1}
+                          style={[styles.muscleName, { color: palette.textPrimary }]}
+                        >
                           {formatMuscleLabel(row.muscle)}
                         </Text>
                         <Text
+                          numberOfLines={1}
                           style={[
                             styles.muscleSets,
                             TABULAR_NUMS_STYLE,
@@ -1011,9 +988,6 @@ const styles = StyleSheet.create({
     gap: 14,
     marginBottom: 12,
   },
-  listGap8: {
-    height: 8,
-  },
   showMoreWrap: {
     marginTop: 12,
   },
@@ -1046,7 +1020,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 38,
+    minHeight: 40,
     paddingHorizontal: 13,
     paddingVertical: 8,
     borderRadius: 11,
@@ -1076,6 +1050,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
+    minHeight: 34,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 9,
@@ -1086,7 +1061,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   sectionStack: {
-    gap: 14,
+    gap: 16,
   },
   emptyProgramStack: {
     gap: 6,
@@ -1095,9 +1070,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 4,
   },
-  dayChip: {
+  dayChipWrap: {
     flex: 1,
     minWidth: 0,
+  },
+  dayChip: {
     minHeight: 46,
     borderRadius: 10,
     borderWidth: 1,
@@ -1136,7 +1113,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    minHeight: 36,
+    minHeight: 38,
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: 10,
@@ -1148,7 +1125,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   liftList: {
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   liftRowCard: {
     paddingLeft: 2,
@@ -1159,11 +1136,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   liftRowDivider: {
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   liftRowBody: {
     flex: 1,
     minWidth: 0,
+  },
+  liftRowBodyInner: {
     gap: 3,
   },
   liftRowTitle: {
@@ -1174,19 +1153,6 @@ const styles = StyleSheet.create({
   liftRowSub: {
     fontFamily: NATIVE_FONT_FAMILY.monoRegular,
     fontSize: 11.5,
-  },
-  reorderCol: {
-    flexDirection: 'row',
-    gap: 5,
-    flexShrink: 0,
-  },
-  reorderBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   dayCtaWrap: {
     marginTop: 14,
@@ -1212,10 +1178,10 @@ const styles = StyleSheet.create({
   },
   muscleBarList: {
     marginTop: 12,
-    gap: 11,
+    gap: 12,
   },
   muscleRow: {
-    gap: 5,
+    gap: 6,
   },
   muscleRowTop: {
     flexDirection: 'row',
@@ -1226,10 +1192,12 @@ const styles = StyleSheet.create({
   muscleName: {
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 13,
+    flexShrink: 1,
   },
   muscleSets: {
     fontFamily: NATIVE_FONT_FAMILY.monoRegular,
     fontSize: 11.5,
+    flexShrink: 0,
   },
   barTrack: {
     height: 6,
@@ -1250,14 +1218,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     height: 44,
-    borderRadius: 13,
+    borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 13,
   },
   baselinesQuickBtn: {
     height: 44,
     paddingHorizontal: 12,
-    borderRadius: 13,
+    borderRadius: 12,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1281,18 +1249,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     paddingRight: 28,
-  },
-  filterChip: {
-    minHeight: 36,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
-    borderWidth: 1,
-    justifyContent: 'center',
-  },
-  filterChipText: {
-    fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 12,
   },
   filterRightFade: {
     position: 'absolute',

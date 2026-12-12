@@ -14,7 +14,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -24,7 +23,6 @@ import {
 import {
   ArrowLeft,
   ArrowLeftRight,
-  Check,
   Clock,
   Minus,
   Plus,
@@ -46,9 +44,12 @@ import type { SessionDraftLift } from '../../domain/splitBalancer';
 import type { ExerciseDefinition, ProgramDay } from '../../domain/types';
 import {
   DraggableReorderRow,
+  EmptySearchState,
   RecessedWell,
   SwipeableRow,
   TactileButton,
+  TactilePressable,
+  TactileSwitch,
 } from '../../kit';
 import { tactile } from '../../native/tactile';
 import { useActiveSessionStore } from '../../state/activeSessionStore';
@@ -125,8 +126,8 @@ function DraftExerciseCard({
               styles.exerciseRow,
               { backgroundColor: isDragging ? palette.elevated : palette.surface },
               !isLast && {
-                borderBottomWidth: 1,
-                borderBottomColor: palette.borderSubtle,
+                borderBottomWidth: StyleSheet.hairlineWidth,
+                borderBottomColor: palette.hairline,
               },
             ]}
           >
@@ -137,21 +138,23 @@ function DraftExerciseCard({
               <View style={styles.cardTitleWrap}>
                 <Text
                   numberOfLines={2}
+                  maxFontSizeMultiplier={1.25}
                   style={[styles.cardExerciseName, { color: palette.textPrimary }]}
                 >
                   {name}
                 </Text>
               </View>
 
-              <Pressable
+              <TactilePressable
                 onPress={() => {
                   tactile.navTap();
                   onOpenSwap(index);
                 }}
                 hitSlop={10}
+                pressedScale={0.92}
                 accessibilityRole="button"
                 accessibilityLabel={`Swap ${name}`}
-                style={[
+                contentStyle={[
                   styles.smallIconBtn,
                   {
                     backgroundColor: palette.well,
@@ -160,18 +163,23 @@ function DraftExerciseCard({
                 ]}
               >
                 <ArrowLeftRight size={14} strokeWidth={2} color={palette.textSecondary} />
-              </Pressable>
+              </TactilePressable>
             </View>
 
       {/* Row 2: Metadata Left + Pinned [-] N sets [+] Stepper Right */}
       <View style={styles.cardRow2}>
         <View style={styles.cardMetaCol}>
-          <Text numberOfLines={1} style={[styles.cardMetaText, { color: palette.textMuted }]}>
+          <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.25}
+            style={[styles.cardMetaText, { color: palette.textMuted }]}
+          >
             {muscleLabel} · {equipLabel} · {lift.repMin}–{lift.repMax} reps
           </Text>
           {lift.rationale ? (
             <Text
               numberOfLines={1}
+              maxFontSizeMultiplier={1.25}
               style={[styles.cardRationale, { color: palette.copperText }]}
             >
               {lift.rationale}
@@ -188,21 +196,24 @@ function DraftExerciseCard({
             },
           ]}
         >
-          <Pressable
+          <TactilePressable
             disabled={lift.sets <= 1}
             onPress={() => {
               tactile.navTap();
               onStepSets(index, -1);
             }}
             hitSlop={8}
+            pressedScale={0.9}
             accessibilityRole="button"
             accessibilityLabel={`Decrease sets for ${name}`}
-            style={[styles.setStepBtn, { opacity: lift.sets <= 1 ? 0.3 : 1 }]}
+            contentStyle={[styles.setStepBtn, { opacity: lift.sets <= 1 ? 0.3 : 1 }]}
           >
             <Minus size={14} strokeWidth={2.2} color={palette.textPrimary} />
-          </Pressable>
+          </TactilePressable>
 
           <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.2}
             style={[
               styles.setStepLabel,
               TABULAR_NUMS_STYLE,
@@ -212,19 +223,20 @@ function DraftExerciseCard({
             {lift.sets} {lift.sets === 1 ? 'set' : 'sets'}
           </Text>
 
-              <Pressable
+              <TactilePressable
                 disabled={lift.sets >= 12}
                 onPress={() => {
                   tactile.navTap();
                   onStepSets(index, 1);
                 }}
                 hitSlop={8}
+                pressedScale={0.9}
                 accessibilityRole="button"
                 accessibilityLabel={`Increase sets for ${name}`}
-                style={[styles.setStepBtn, { opacity: lift.sets >= 12 ? 0.3 : 1 }]}
+                contentStyle={[styles.setStepBtn, { opacity: lift.sets >= 12 ? 0.3 : 1 }]}
               >
                 <Plus size={14} strokeWidth={2.2} color={palette.textPrimary} />
-              </Pressable>
+              </TactilePressable>
             </View>
           </View>
           </View>
@@ -288,6 +300,16 @@ export function PreWorkoutPreviewSheet({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [removedUndo, setRemovedUndo] = useState<RemovedUndoState | null>(null);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mainScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+  const subScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    if (subMode === 'list') {
+      mainScrollRef.current?.scrollTo({ y: 0, animated: false });
+    } else {
+      subScrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+  }, [subMode]);
 
   useEffect(() => {
     return () => {
@@ -561,7 +583,7 @@ export function PreWorkoutPreviewSheet({
       <View style={styles.container}>
         {/* Sub-view Top Return + Pinned Search Input */}
         <View style={styles.subHeader}>
-          <Pressable
+          <TactilePressable
             onPress={() => {
               Keyboard.dismiss();
               tactile.navTap();
@@ -569,14 +591,19 @@ export function PreWorkoutPreviewSheet({
               setSwapIndex(null);
             }}
             hitSlop={10}
+            pressedScale={0.97}
             accessibilityRole="button"
-            style={styles.backRowBtn}
+            contentStyle={styles.backRowBtn}
           >
             <ArrowLeft size={16} strokeWidth={2.2} color={palette.textPrimary} />
-            <Text style={[styles.backRowLabel, { color: palette.textPrimary }]}>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.25}
+              style={[styles.backRowLabel, { color: palette.textPrimary }]}
+            >
               {isSwap ? `Swap ${swapTargetDef?.name ?? 'Exercise'}` : 'Add Exercise'}
             </Text>
-          </Pressable>
+          </TactilePressable>
 
           <View
             style={[
@@ -600,6 +627,7 @@ export function PreWorkoutPreviewSheet({
         </View>
 
         <ScrollView
+          ref={subScrollRef}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
@@ -619,10 +647,12 @@ export function PreWorkoutPreviewSheet({
                 {top3Swaps.map(({ candidate, def, convertedKg, perSide }, idx) => {
                   const isLast = idx === top3Swaps.length - 1;
                   return (
-                    <Pressable
+                    <TactilePressable
                       key={candidate.exerciseId}
                       onPress={() => handleConfirmSwap(candidate.exerciseId, convertedKg)}
-                      style={[
+                      pressedScale={0.985}
+                      accessibilityRole="button"
+                      contentStyle={[
                         styles.pickRow,
                         !isLast && {
                           borderBottomWidth: StyleSheet.hairlineWidth,
@@ -633,12 +663,14 @@ export function PreWorkoutPreviewSheet({
                       <View style={styles.pickRowMain}>
                         <Text
                           numberOfLines={1}
+                          maxFontSizeMultiplier={1.25}
                           style={[styles.pickName, { color: palette.textPrimary }]}
                         >
                           {candidate.name}
                         </Text>
                         <Text
                           numberOfLines={1}
+                          maxFontSizeMultiplier={1.25}
                           style={[styles.pickMeta, { color: palette.textMuted }]}
                         >
                           {candidate.equipment} · {candidate.reasons[0] ?? 'Matched pattern'}
@@ -646,6 +678,8 @@ export function PreWorkoutPreviewSheet({
                       </View>
                       {convertedKg !== null && convertedKg > 0 && !def?.bodyweight ? (
                         <Text
+                          numberOfLines={1}
+                          maxFontSizeMultiplier={1.2}
                           style={[
                             styles.convertedBadge,
                             TABULAR_NUMS_STYLE,
@@ -656,7 +690,7 @@ export function PreWorkoutPreviewSheet({
                           {perSide ? '/side' : ''}
                         </Text>
                       ) : null}
-                    </Pressable>
+                    </TactilePressable>
                   );
                 })}
               </View>
@@ -668,20 +702,10 @@ export function PreWorkoutPreviewSheet({
               {searchQuery.trim().length > 0 ? 'SEARCH RESULTS' : 'EXERCISE LIBRARY'}
             </Text>
             {filteredCatalog.length === 0 ? (
-              <View style={styles.emptySearchBox}>
-                <Text style={[styles.emptySearchText, { color: palette.textMuted }]}>
-                  No exercises match "{searchQuery.trim()}".
-                </Text>
-                <Pressable
-                  onPress={() => setSearchQuery('')}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                >
-                  <Text style={[styles.emptySearchClear, { color: palette.accentBright }]}>
-                    Clear search
-                  </Text>
-                </Pressable>
-              </View>
+              <EmptySearchState
+                query={searchQuery.trim()}
+                onClear={() => setSearchQuery('')}
+              />
             ) : (
               <View
                 style={[
@@ -692,8 +716,10 @@ export function PreWorkoutPreviewSheet({
                 {filteredCatalog.map((ex, idx) => {
                   const isLast = idx === filteredCatalog.length - 1;
                   return (
-                    <Pressable
+                    <TactilePressable
                       key={ex.id}
+                      pressedScale={0.985}
+                      accessibilityRole="button"
                       onPress={() => {
                         if (isSwap && swapTargetLift) {
                           const est = swap.estimateSwapLoad({
@@ -712,7 +738,7 @@ export function PreWorkoutPreviewSheet({
                           handleAddExercise(ex);
                         }
                       }}
-                      style={[
+                      contentStyle={[
                         styles.pickRow,
                         !isLast && {
                           borderBottomWidth: StyleSheet.hairlineWidth,
@@ -723,19 +749,21 @@ export function PreWorkoutPreviewSheet({
                       <View style={styles.pickRowMain}>
                         <Text
                           numberOfLines={1}
+                          maxFontSizeMultiplier={1.25}
                           style={[styles.pickName, { color: palette.textPrimary }]}
                         >
                           {ex.name}
                         </Text>
                         <Text
                           numberOfLines={1}
+                          maxFontSizeMultiplier={1.25}
                           style={[styles.pickMeta, { color: palette.textMuted }]}
                         >
                           {formatMuscleLabel(ex.primaryMuscle)} · {ex.equipment}
                         </Text>
                       </View>
                       <Plus size={16} strokeWidth={2} color={palette.textSecondary} />
-                    </Pressable>
+                    </TactilePressable>
                   );
                 })}
               </View>
@@ -751,26 +779,32 @@ export function PreWorkoutPreviewSheet({
     <View style={styles.container}>
       {/* Single-Row Top Utility Pills (Compact fit — zero right-edge clip on 35 min) */}
       <View style={styles.utilityRow}>
-        <Pressable
+        <TactilePressable
           onPress={handleBalanceToday}
+          pressedScale={0.95}
           accessibilityRole="button"
           accessibilityLabel="Balance Session"
-          style={[
+          contentStyle={[
             styles.utilityPill,
             { backgroundColor: palette.surface, borderColor: palette.border },
           ]}
         >
           <Sparkles size={12} strokeWidth={2} color={palette.copperText} />
-          <Text numberOfLines={1} style={[styles.utilityPillText, { color: palette.textPrimary }]}>
+          <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.2}
+            style={[styles.utilityPillText, { color: palette.textPrimary }]}
+          >
             Balance Session
           </Text>
-        </Pressable>
+        </TactilePressable>
 
-        <Pressable
+        <TactilePressable
           onPress={() => handleTrimDuration(25)}
+          pressedScale={0.95}
           accessibilityRole="button"
           accessibilityLabel="Trim to 25 minutes"
-          style={[
+          contentStyle={[
             styles.utilityPill,
             { backgroundColor: palette.surface, borderColor: palette.border },
           ]}
@@ -778,17 +812,19 @@ export function PreWorkoutPreviewSheet({
           <Clock size={11.5} strokeWidth={2} color={palette.textSecondary} />
           <Text
             numberOfLines={1}
+            maxFontSizeMultiplier={1.2}
             style={[styles.utilityPillText, TABULAR_NUMS_STYLE, { color: palette.textPrimary }]}
           >
             25 min
           </Text>
-        </Pressable>
+        </TactilePressable>
 
-        <Pressable
+        <TactilePressable
           onPress={() => handleTrimDuration(35)}
+          pressedScale={0.95}
           accessibilityRole="button"
           accessibilityLabel="Trim to 35 minutes"
-          style={[
+          contentStyle={[
             styles.utilityPill,
             { backgroundColor: palette.surface, borderColor: palette.border },
           ]}
@@ -796,24 +832,26 @@ export function PreWorkoutPreviewSheet({
           <Clock size={11.5} strokeWidth={2} color={palette.textSecondary} />
           <Text
             numberOfLines={1}
+            maxFontSizeMultiplier={1.2}
             style={[styles.utilityPillText, TABULAR_NUMS_STYLE, { color: palette.textPrimary }]}
           >
             35 min
           </Text>
-        </Pressable>
+        </TactilePressable>
 
         {isModified ? (
-          <Pressable
+          <TactilePressable
             onPress={handleReset}
+            pressedScale={0.92}
             accessibilityRole="button"
             accessibilityLabel="Reset session"
-            style={[
+            contentStyle={[
               styles.utilityResetBtn,
               { backgroundColor: palette.surface, borderColor: palette.border },
             ]}
           >
             <RotateCcw size={12} strokeWidth={2} color={palette.textSecondary} />
-          </Pressable>
+          </TactilePressable>
         ) : null}
       </View>
 
@@ -853,19 +891,27 @@ export function PreWorkoutPreviewSheet({
           >
             <Text
               numberOfLines={1}
+              maxFontSizeMultiplier={1.25}
               style={[styles.undoText, { color: palette.textSecondary }]}
             >
               Removed {removedUndo.name}
             </Text>
-            <Pressable onPress={handleUndoRemove} hitSlop={10}>
+            <TactilePressable
+              onPress={handleUndoRemove}
+              hitSlop={10}
+              pressedScale={0.94}
+              accessibilityRole="button"
+              accessibilityLabel="Undo remove exercise"
+            >
               <Text style={[styles.undoBtnText, { color: palette.accentBright }]}>Undo</Text>
-            </Pressable>
+            </TactilePressable>
           </View>
         </View>
       ) : null}
 
       {/* Grouped Hairline Exercise List (Zero Box-Inside-Box) */}
       <ScrollView
+        ref={mainScrollRef}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
@@ -918,33 +964,23 @@ export function PreWorkoutPreviewSheet({
           },
         ]}
       >
-        <Pressable
-          onPress={() => {
-            tactile.navTap();
-            setAlsoUpdateRoutine((v) => !v);
-          }}
-          hitSlop={6}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: alsoUpdateRoutine }}
-          style={styles.routineToggleRow}
-        >
-          <View
-            style={[
-              styles.checkboxBox,
-              {
-                backgroundColor: alsoUpdateRoutine ? palette.accent : 'transparent',
-                borderColor: alsoUpdateRoutine ? palette.accent : palette.borderStrong,
-              },
-            ]}
+        <View style={styles.routineToggleRow}>
+          <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.25}
+            style={[styles.routineToggleLabel, { color: palette.textSecondary }]}
           >
-            {alsoUpdateRoutine ? (
-              <Check size={12} strokeWidth={2.6} color={palette.ctaText} />
-            ) : null}
-          </View>
-          <Text style={[styles.routineToggleLabel, { color: palette.textSecondary }]}>
             Also update my weekly routine
           </Text>
-        </Pressable>
+          <TactileSwitch
+            value={alsoUpdateRoutine}
+            onValueChange={(next) => {
+              tactile.toggleSnap(next);
+              setAlsoUpdateRoutine(next);
+            }}
+            accessibilityLabel="Also update my weekly routine"
+          />
+        </View>
 
         <TactileButton
           label={
@@ -1046,20 +1082,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  upDownStack: {
-    gap: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  orderBtn: {
-    width: 28,
-    height: 24,
-    borderRadius: 7,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   cardTitleWrap: {
     flex: 1,
     minWidth: 0,
@@ -1068,12 +1090,6 @@ const styles = StyleSheet.create({
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
     fontSize: 14.5,
     lineHeight: 19,
-  },
-  cardIconActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexShrink: 0,
   },
   smallIconBtn: {
     width: 34,
@@ -1129,24 +1145,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 8,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     gap: 10,
   },
   routineToggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    minHeight: 32,
-  },
-  checkboxBox: {
-    width: 20,
-    height: 20,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    minHeight: 36,
   },
   routineToggleLabel: {
+    flex: 1,
+    minWidth: 0,
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 13,
   },
@@ -1236,18 +1247,5 @@ const styles = StyleSheet.create({
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 12.5,
     lineHeight: 17,
-  },
-  emptySearchBox: {
-    alignItems: 'center',
-    paddingVertical: 20,
-    gap: 6,
-  },
-  emptySearchText: {
-    fontFamily: NATIVE_FONT_FAMILY.sansRegular,
-    fontSize: 13,
-  },
-  emptySearchClear: {
-    fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 13,
   },
 });

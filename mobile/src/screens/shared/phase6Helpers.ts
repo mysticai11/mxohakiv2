@@ -184,6 +184,34 @@ export type PosterExportTarget =
   | { readonly scope: 'month'; readonly block: MonthlyHistoryBlock }
   | { readonly scope: 'quarter'; readonly block: QuarterHistoryBlock };
 
+export function getPosterTargetSlug(target: PosterExportTarget): string {
+  switch (target.scope) {
+    case 'day':
+      return `haki-session-${target.workout.id}-${target.workout.dateKey}`;
+    case 'week':
+      return `haki-week-${target.block.weekStartKey}`;
+    case 'month':
+      return `haki-month-${target.block.monthPrefix}`;
+    case 'quarter':
+      return `haki-quarter-${target.block.id}`;
+  }
+}
+
+export function buildTimestampedPosterFilename(
+  baseSlug: string,
+  timestampMs: number = Date.now()
+): string {
+  const safeBase =
+    baseSlug
+      .trim()
+      .replace(/\.png$/i, '')
+      .replace(/[^a-zA-Z0-9._-]/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'haki-poster';
+  const safeStamp = Math.max(0, Math.floor(Number.isFinite(timestampMs) ? timestampMs : Date.now()));
+  return `${safeBase}-${safeStamp}.png`;
+}
+
 /**
  * Formats tonnage with a non-breaking space (`80\u00A0kg` / `1.2t`) so unit never orphan-wraps.
  */
@@ -216,6 +244,36 @@ export function formatExerciseCountLabel(count: number): string {
 export function formatSessionCountLabel(count: number): string {
   const n = Math.max(0, Math.round(Number.isFinite(count) ? count : 0));
   return `${n} ${n === 1 ? 'session' : 'sessions'}`;
+}
+
+/**
+ * Deterministic base slug for Poster Studio exports (day/week/month/quarter).
+ */
+export function getPosterTargetSlug(target: PosterExportTarget): string {
+  switch (target.scope) {
+    case 'day':
+      return `haki-session-${target.workout.id}-${target.workout.dateKey}`;
+    case 'week':
+      return `haki-week-${target.block.weekStartKey}`;
+    case 'month':
+      return `haki-month-${target.block.monthPrefix}`;
+    case 'quarter':
+      return `haki-quarter-${target.block.id}`;
+  }
+}
+
+/**
+ * Builds a sanitized timestamped PNG filename so repeated exports never collide or serve stale cache files.
+ */
+export function buildTimestampedPosterFilename(baseSlug: string, timestampMs: number): string {
+  const cleaned = baseSlug
+    .trim()
+    .replace(/\.png$/i, '')
+    .replace(/[^a-zA-Z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+  const safeBase = cleaned || 'haki-poster';
+  return `${safeBase}-${Math.trunc(timestampMs)}.png`;
 }
 
 /* ───────────────────────────────────────────────────────────────────────────

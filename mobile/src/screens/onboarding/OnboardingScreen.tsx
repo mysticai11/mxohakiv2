@@ -23,15 +23,16 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, ChevronLeft, FileText, Sparkles } from 'lucide-react-native';
+import { Check, ChevronLeft, FileText } from 'lucide-react-native';
 import { getLocalDateKey, kgToUnit, unitToKg } from '../../domain';
 import type { VolumeLandmarkPreset } from '../../domain/fatigue';
 import { createProgramFromTemplate, PROGRAM_TEMPLATES } from '../../domain/programs/library';
 import type { GymSetup, ProfileGoal, WeightUnit } from '../../domain/types';
 import {
   FlywheelStepper,
+  IconButton,
   MachinedCard,
-  RecessedWell,
+  ScrubbableRail,
   TactileButton,
   TactilePressable,
 } from '../../kit';
@@ -61,6 +62,11 @@ const WEEKDAY_COLUMNS: readonly { readonly jsKey: string; readonly letter: strin
   { jsKey: '6', letter: 'S' },
   { jsKey: '0', letter: 'S' },
 ];
+
+const UNIT_RAIL_OPTIONS = [
+  { value: 'kg', label: 'Kilograms (kg)' },
+  { value: 'lb', label: 'Pounds (lb)' },
+] as const;
 
 const GOAL_CARDS: readonly {
   readonly id: ProfileGoal;
@@ -135,7 +141,7 @@ export function OnboardingScreen({
   const [templateId, setTemplateId] = useState<string>('prime_hypertrophy_5');
   const [saving, setSaving] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const scrollRef = React.useRef<ScrollView | null>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView> | null>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -153,7 +159,6 @@ export function OnboardingScreen({
       const converted = Math.round(kgToUnit(kgVal, nextUnit));
       setUnit(nextUnit);
       setWeightDisplay(converted);
-      tactile.navTap();
     },
     [unit, weightDisplay]
   );
@@ -272,24 +277,18 @@ export function OnboardingScreen({
       >
         <View style={styles.topRow}>
           {step > 1 ? (
-            <TactilePressable
-              onPress={handleBack}
-              hitSlop={8}
-              pressedScale={0.94}
-              accessibilityRole="button"
+            <IconButton
               accessibilityLabel="Previous step"
-              contentStyle={[
-                styles.backBtn,
-                { backgroundColor: palette.elevated, borderColor: palette.hairline },
-              ]}
-            >
-              <ChevronLeft size={19} color={palette.textPrimary} strokeWidth={2.2} />
-            </TactilePressable>
+              onPress={handleBack}
+              size={44}
+              icon={<ChevronLeft size={20} color={palette.textPrimary} strokeWidth={2.2} />}
+            />
           ) : (
             <Text style={[styles.brandMark, { color: palette.textPrimary }]}>HAKI</Text>
           )}
           <View style={styles.topRightRow}>
             <Text
+              maxFontSizeMultiplier={1.25}
               style={[styles.stepCounter, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}
             >
               Step {step} of 4
@@ -362,7 +361,10 @@ export function OnboardingScreen({
           {step === 1 ? (
             <View style={styles.stepStack}>
               <View style={styles.heroBlock}>
-                <Text style={[styles.heroTitle, { color: palette.textPrimary }]}>
+                <Text
+                  maxFontSizeMultiplier={1.25}
+                  style={[styles.heroTitle, { color: palette.textPrimary }]}
+                >
                   Set up your training studio
                 </Text>
                 <Text style={[styles.heroSubtitle, { color: palette.textSecondary }]}>
@@ -394,40 +396,12 @@ export function OnboardingScreen({
 
                   <View style={styles.fieldBlock}>
                     <Text style={[styles.eyebrow, { color: palette.textMuted }]}>WEIGHT UNIT</Text>
-                    <View style={styles.unitRow}>
-                      {(
-                        [
-                          { id: 'kg' as const, label: 'Kilograms (kg)' },
-                          { id: 'lb' as const, label: 'Pounds (lb)' },
-                        ] as const
-                      ).map((opt) => {
-                        const active = unit === opt.id;
-                        return (
-                          <Pressable
-                            key={opt.id}
-                            accessibilityRole="radio"
-                            accessibilityState={{ selected: active, checked: active }}
-                            onPress={() => handleToggleUnit(opt.id)}
-                            style={[
-                              styles.unitBtn,
-                              {
-                                backgroundColor: active ? palette.textPrimary : palette.well,
-                                borderColor: active ? palette.textPrimary : palette.hairline,
-                              },
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                styles.unitBtnText,
-                                { color: active ? palette.bg : palette.textPrimary },
-                              ]}
-                            >
-                              {opt.label}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
+                    <ScrubbableRail
+                      accessibilityLabel="Weight unit"
+                      options={UNIT_RAIL_OPTIONS}
+                      value={unit}
+                      onChange={(next) => handleToggleUnit(next as WeightUnit)}
+                    />
                   </View>
 
                   <View style={styles.fieldBlock}>
@@ -453,15 +427,16 @@ export function OnboardingScreen({
                   {GOAL_CARDS.map((opt) => {
                     const active = goal === opt.id;
                     return (
-                      <Pressable
+                      <TactilePressable
                         key={opt.id}
+                        pressedScale={0.985}
                         accessibilityRole="radio"
                         accessibilityState={{ selected: active, checked: active }}
                         onPress={() => {
                           setGoal(opt.id);
                           tactile.navTap();
                         }}
-                        style={[
+                        contentStyle={[
                           styles.optionCard,
                           {
                             backgroundColor: active ? palette.copperSoft : palette.elevated,
@@ -480,19 +455,20 @@ export function OnboardingScreen({
                         {active ? (
                           <Check size={17} color={palette.accentBright} strokeWidth={2.5} />
                         ) : null}
-                      </Pressable>
+                      </TactilePressable>
                     );
                   })}
                 </View>
               </View>
 
-              <Pressable
+              <TactilePressable
+                pressedScale={0.985}
                 onPress={() => {
                   tactile.navTap();
                   onOpenSmartImport();
                 }}
                 accessibilityRole="button"
-                style={[
+                contentStyle={[
                   styles.importJumpCard,
                   { backgroundColor: palette.elevated, borderColor: palette.border },
                 ]}
@@ -501,7 +477,7 @@ export function OnboardingScreen({
                 <Text style={[styles.importJumpText, { color: palette.textPrimary }]}>
                   Already have workout notes or Strong/Hevy CSV? Import now
                 </Text>
-              </Pressable>
+              </TactilePressable>
             </View>
           ) : null}
 
@@ -509,7 +485,10 @@ export function OnboardingScreen({
           {step === 2 ? (
             <View style={styles.stepStack}>
               <View style={styles.heroBlock}>
-                <Text style={[styles.heroTitle, { color: palette.textPrimary }]}>
+                <Text
+                  maxFontSizeMultiplier={1.25}
+                  style={[styles.heroTitle, { color: palette.textPrimary }]}
+                >
                   Experience & equipment
                 </Text>
                 <Text style={[styles.heroSubtitle, { color: palette.textSecondary }]}>
@@ -523,15 +502,16 @@ export function OnboardingScreen({
                   {EXPERIENCE_CARDS.map((opt) => {
                     const active = experience === opt.id;
                     return (
-                      <Pressable
+                      <TactilePressable
                         key={opt.id}
+                        pressedScale={0.985}
                         accessibilityRole="radio"
                         accessibilityState={{ selected: active, checked: active }}
                         onPress={() => {
                           setExperience(opt.id);
                           tactile.navTap();
                         }}
-                        style={[
+                        contentStyle={[
                           styles.optionCard,
                           {
                             backgroundColor: active ? palette.copperSoft : palette.elevated,
@@ -550,7 +530,7 @@ export function OnboardingScreen({
                         {active ? (
                           <Check size={17} color={palette.accentBright} strokeWidth={2.5} />
                         ) : null}
-                      </Pressable>
+                      </TactilePressable>
                     );
                   })}
                 </View>
@@ -562,15 +542,16 @@ export function OnboardingScreen({
                   {EQUIPMENT_CARDS.map((opt) => {
                     const active = equipment === opt.id;
                     return (
-                      <Pressable
+                      <TactilePressable
                         key={opt.id}
+                        pressedScale={0.985}
                         accessibilityRole="radio"
                         accessibilityState={{ selected: active, checked: active }}
                         onPress={() => {
                           setEquipment(opt.id);
                           tactile.navTap();
                         }}
-                        style={[
+                        contentStyle={[
                           styles.optionCard,
                           {
                             backgroundColor: active ? palette.copperSoft : palette.elevated,
@@ -589,7 +570,7 @@ export function OnboardingScreen({
                         {active ? (
                           <Check size={17} color={palette.accentBright} strokeWidth={2.5} />
                         ) : null}
-                      </Pressable>
+                      </TactilePressable>
                     );
                   })}
                 </View>
@@ -601,7 +582,10 @@ export function OnboardingScreen({
           {step === 3 ? (
             <View style={styles.stepStack}>
               <View style={styles.heroBlock}>
-                <Text style={[styles.heroTitle, { color: palette.textPrimary }]}>
+                <Text
+                  maxFontSizeMultiplier={1.25}
+                  style={[styles.heroTitle, { color: palette.textPrimary }]}
+                >
                   Pick your weekly split
                 </Text>
                 <Text style={[styles.heroSubtitle, { color: palette.textSecondary }]}>
@@ -613,15 +597,16 @@ export function OnboardingScreen({
                 {PROGRAM_TEMPLATES.map((tpl) => {
                   const active = templateId === tpl.id;
                   return (
-                    <Pressable
+                    <TactilePressable
                       key={tpl.id}
+                      pressedScale={0.985}
                       accessibilityRole="radio"
                       accessibilityState={{ selected: active, checked: active }}
                       onPress={() => {
                         setTemplateId(tpl.id);
                         tactile.navTap();
                       }}
-                      style={[
+                      contentStyle={[
                         styles.splitCard,
                         {
                           backgroundColor: active ? palette.copperSoft : palette.elevated,
@@ -634,7 +619,13 @@ export function OnboardingScreen({
                           <Text style={[styles.splitTitle, { color: palette.textPrimary }]}>
                             {tpl.name}
                           </Text>
-                          <Text style={[styles.splitMeta, { color: palette.textMuted }]}>
+                          <Text
+                            style={[
+                              styles.splitMeta,
+                              TABULAR_NUMS_STYLE,
+                              { color: palette.textMuted },
+                            ]}
+                          >
                             {tpl.daysPerWeek} workout days · {7 - tpl.daysPerWeek} rest days
                           </Text>
                         </View>
@@ -671,7 +662,7 @@ export function OnboardingScreen({
                           );
                         })}
                       </View>
-                    </Pressable>
+                    </TactilePressable>
                   );
                 })}
               </View>
@@ -682,15 +673,13 @@ export function OnboardingScreen({
           {step === 4 ? (
             <View style={styles.stepStack}>
               <View style={styles.heroBlock}>
-                <View
-                  style={[
-                    styles.readyBadge,
-                    { backgroundColor: palette.accentSoft, borderColor: palette.accent },
-                  ]}
+                <Text style={[styles.eyebrow, { color: palette.accentBright }]}>
+                  READY TO LAUNCH
+                </Text>
+                <Text
+                  maxFontSizeMultiplier={1.25}
+                  style={[styles.heroTitle, { color: palette.textPrimary }]}
                 >
-                  <Sparkles size={20} color={palette.accentBright} strokeWidth={2} />
-                </View>
-                <Text style={[styles.heroTitle, { color: palette.textPrimary }]}>
                   Your plan is ready
                 </Text>
                 <Text style={[styles.heroSubtitle, { color: palette.textSecondary }]}>
@@ -702,7 +691,10 @@ export function OnboardingScreen({
                 <View style={styles.summaryList}>
                   <View style={styles.summaryRow}>
                     <Text style={[styles.summaryKey, { color: palette.textMuted }]}>Athlete</Text>
-                    <Text style={[styles.summaryVal, { color: palette.textPrimary }]}>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.summaryVal, { color: palette.textPrimary }]}
+                    >
                       {name.trim() || 'Athlete'}
                     </Text>
                   </View>
@@ -712,6 +704,7 @@ export function OnboardingScreen({
                       Starting Bodyweight
                     </Text>
                     <Text
+                      numberOfLines={1}
                       style={[
                         styles.summaryVal,
                         TABULAR_NUMS_STYLE,
@@ -724,14 +717,22 @@ export function OnboardingScreen({
                   <View style={[styles.summarySep, { backgroundColor: palette.hairline }]} />
                   <View style={styles.summaryRow}>
                     <Text style={[styles.summaryKey, { color: palette.textMuted }]}>Goal</Text>
-                    <Text style={[styles.summaryVal, { color: palette.textPrimary }]}>{goal}</Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.summaryVal, { color: palette.textPrimary }]}
+                    >
+                      {goal}
+                    </Text>
                   </View>
                   <View style={[styles.summarySep, { backgroundColor: palette.hairline }]} />
                   <View style={styles.summaryRow}>
                     <Text style={[styles.summaryKey, { color: palette.textMuted }]}>
                       Equipment
                     </Text>
-                    <Text style={[styles.summaryVal, { color: palette.textPrimary }]}>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.summaryVal, { color: palette.textPrimary }]}
+                    >
                       {EQUIPMENT_CARDS.find((e) => e.id === equipment)?.title ?? 'Full Gym'}
                     </Text>
                   </View>
@@ -740,39 +741,42 @@ export function OnboardingScreen({
                     <Text style={[styles.summaryKey, { color: palette.textMuted }]}>
                       Active Split
                     </Text>
-                    <Text style={[styles.summaryVal, { color: palette.accentBright }]}>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.summaryVal, { color: palette.accentBright }]}
+                    >
                       {selectedTemplate.name}
                     </Text>
                   </View>
                 </View>
 
-                <View style={styles.readyDotsWrap}>
-                  <RecessedWell radius={12} padding={10}>
-                    <View style={styles.weekDotsRow}>
-                      {WEEKDAY_COLUMNS.map((col, idx) => {
-                        const slot = selectedTemplate.weekSchedule[col.jsKey];
-                        const isTrain = Boolean(slot && !slot.rest && slot.dayId);
-                        return (
-                          <View key={`ready-${idx}`} style={styles.weekDotCell}>
-                            <Text style={[styles.weekDotLetter, { color: palette.textMuted }]}>
-                              {col.letter}
-                            </Text>
-                            <View
-                              style={[
-                                styles.weekDotPip,
-                                {
-                                  backgroundColor: isTrain
-                                    ? palette.accent
-                                    : palette.borderStrong,
-                                  opacity: isTrain ? 1 : 0.35,
-                                },
-                              ]}
-                            />
-                          </View>
-                        );
-                      })}
-                    </View>
-                  </RecessedWell>
+                <View
+                  style={[styles.readyDotsWrap, { borderTopColor: palette.hairline }]}
+                >
+                  <View style={styles.weekDotsRow}>
+                    {WEEKDAY_COLUMNS.map((col, idx) => {
+                      const slot = selectedTemplate.weekSchedule[col.jsKey];
+                      const isTrain = Boolean(slot && !slot.rest && slot.dayId);
+                      return (
+                        <View key={`ready-${idx}`} style={styles.weekDotCell}>
+                          <Text style={[styles.weekDotLetter, { color: palette.textMuted }]}>
+                            {col.letter}
+                          </Text>
+                          <View
+                            style={[
+                              styles.weekDotPip,
+                              {
+                                backgroundColor: isTrain
+                                  ? palette.accent
+                                  : palette.borderStrong,
+                                opacity: isTrain ? 1 : 0.35,
+                              },
+                            ]}
+                          />
+                        </View>
+                      );
+                    })}
+                  </View>
                 </View>
               </MachinedCard>
             </View>
@@ -819,7 +823,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 38,
+    minHeight: 44,
   },
   topRightRow: {
     flexDirection: 'row',
@@ -827,27 +831,21 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   cancelBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 9,
+    minHeight: 36,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
     borderWidth: 1,
+    justifyContent: 'center',
   },
   cancelBtnText: {
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 12,
+    fontSize: 12.5,
   },
   brandMark: {
     fontFamily: NATIVE_FONT_FAMILY.displaySemiBold,
     fontSize: 20,
     letterSpacing: 1.8,
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   stepCounter: {
     fontFamily: NATIVE_FONT_FAMILY.monoMedium,
@@ -882,19 +880,10 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   stepStack: {
-    gap: 18,
+    gap: 16,
   },
   heroBlock: {
     gap: 6,
-  },
-  readyBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
   },
   heroTitle: {
     fontFamily: NATIVE_FONT_FAMILY.displaySemiBold,
@@ -910,11 +899,11 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   fieldBlock: {
-    gap: 7,
+    gap: 8,
   },
   eyebrow: {
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 10,
+    fontSize: 10.5,
     letterSpacing: 0.9,
   },
   nameInput: {
@@ -925,63 +914,48 @@ const styles = StyleSheet.create({
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
     fontSize: 15,
   },
-  unitRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  goalSection: {
     gap: 8,
   },
-  unitBtn: {
-    flexGrow: 1,
-    minWidth: 120,
-    minHeight: 40,
-    borderRadius: 11,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-  },
-  unitBtnText: {
-    fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 13,
-  },
-  goalSection: {
-    gap: 10,
-  },
   optionList: {
-    gap: 10,
+    gap: 8,
   },
   optionCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
+    minHeight: 56,
     borderRadius: 14,
     borderWidth: 1,
     padding: 14,
   },
   optionTextCol: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   optionTitle: {
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 14,
+    fontSize: 14.5,
   },
   optionDesc: {
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,
-    fontSize: 12,
+    fontSize: 12.5,
     lineHeight: 17,
   },
   importJumpCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    minHeight: 48,
     borderRadius: 14,
     borderWidth: 1,
     padding: 14,
   },
   importJumpText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 13,
     lineHeight: 18,
@@ -1000,6 +974,7 @@ const styles = StyleSheet.create({
   },
   splitTitleCol: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   splitTitle: {
@@ -1012,8 +987,8 @@ const styles = StyleSheet.create({
   },
   splitSummary: {
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 12.5,
+    lineHeight: 17.5,
   },
   weekDotsRow: {
     flexDirection: 'row',
@@ -1036,7 +1011,7 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   summaryList: {
-    gap: 10,
+    gap: 12,
   },
   summaryRow: {
     flexDirection: 'row',
@@ -1047,20 +1022,25 @@ const styles = StyleSheet.create({
   summaryKey: {
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 13,
+    flexShrink: 0,
   },
   summaryVal: {
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
     fontSize: 14,
+    flexShrink: 1,
+    textAlign: 'right',
   },
   summarySep: {
-    height: 1,
+    height: StyleSheet.hairlineWidth,
   },
   readyDotsWrap: {
     marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   stickyFooter: {
     paddingHorizontal: SPACING.screenHorizontal,
     paddingTop: 12,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

@@ -27,7 +27,9 @@ import { ChevronLeft, X } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
+  Easing,
   interpolate,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -129,6 +131,9 @@ export function PhysicsSheetPortal({
 
   useEffect(() => {
     if (activeSheet) {
+      cancelAnimation(translateYSV);
+      cancelAnimation(backdropSV);
+      cancelAnimation(motionDepth.sheetProgress);
       if (!isVisible) {
         translateYSV.value = windowHeight;
       }
@@ -136,21 +141,40 @@ export function PhysicsSheetPortal({
       setIsVisible(true);
       tactile.glide(true);
       translateYSV.value = withSpring(0, SPRING_PRESETS.settle);
-      backdropSV.value = withTiming(1, { duration: 220 });
+      backdropSV.value = withTiming(1, {
+        duration: 190,
+        easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
+      });
       motionDepth.sheetProgress.value = withSpring(1, SPRING_PRESETS.settle);
     } else if (isVisible) {
       Keyboard.dismiss();
+      cancelAnimation(translateYSV);
+      cancelAnimation(backdropSV);
+      cancelAnimation(motionDepth.sheetProgress);
       const offscreenY = Math.max(windowHeight * 0.72, sheetHeightSV.value + 64);
-      backdropSV.value = withTiming(0, { duration: 190 });
+      backdropSV.value = withTiming(0, {
+        duration: 175,
+        easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
+      });
       if (!isPhase5SheetCurrentlyOpen()) {
         motionDepth.sheetProgress.value = withSpring(0, SPRING_PRESETS.settle);
       }
-      translateYSV.value = withTiming(offscreenY, { duration: 220 }, (finished) => {
-        'worklet';
-        if (finished) {
-          scheduleOnRN(finalizeUnmount);
+      translateYSV.value = withTiming(
+        offscreenY,
+        {
+          duration: 195,
+          easing: Easing.out(Easing.cubic),
+          reduceMotion: ReduceMotion.System,
+        },
+        (finished) => {
+          'worklet';
+          if (finished) {
+            scheduleOnRN(finalizeUnmount);
+          }
         }
-      });
+      );
     }
   }, [
     activeSheet,
@@ -176,7 +200,8 @@ export function PhysicsSheetPortal({
   const dragDismissGesture = useMemo(
     () =>
       Gesture.Pan()
-        .activeOffsetY([-6, 6])
+        .activeOffsetY([8, 999])
+        .failOffsetX([-20, 20])
         .onStart(() => {
           'worklet';
           cancelAnimation(translateYSV);

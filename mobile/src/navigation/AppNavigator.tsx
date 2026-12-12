@@ -27,8 +27,10 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronRight, Dumbbell, History, LayoutGrid } from 'lucide-react-native';
 import Animated, {
+  cancelAnimation,
   Easing,
   FadeInDown,
+  FadeInRight,
   interpolate,
   ReduceMotion,
   useAnimatedStyle,
@@ -51,6 +53,7 @@ import { WorkoutDetailScreen } from '../screens/history/WorkoutDetailScreen';
 import { SmartTextImportScreen } from '../screens/import/SmartTextImportScreen';
 import { OnboardingScreen } from '../screens/onboarding/OnboardingScreen';
 import { ProgramsScreen } from '../screens/programs/ProgramsScreen';
+import { ExerciseBaselinesScreen } from '../screens/settings/ExerciseBaselinesScreen';
 import { SettingsVaultScreen } from '../screens/settings/SettingsVaultScreen';
 import { TrainScreen } from '../screens/train/TrainScreen';
 import { ActiveWorkoutScreen } from '../screens/workout/ActiveWorkoutScreen';
@@ -170,23 +173,27 @@ function AnimatedDockTabButton({
   return (
     <Pressable
       onPressIn={() => {
+        cancelAnimation(pressSV);
+        cancelAnimation(impactScaleSV);
+        cancelAnimation(impactOpacitySV);
         pressSV.value = withSpring(1, SPRING_PRESETS.pressDown);
         impactScaleSV.value = 0.35;
         impactScaleSV.value = withTiming(1.38, {
-          duration: 200,
+          duration: 180,
           easing: Easing.out(Easing.cubic),
           reduceMotion: ReduceMotion.System,
         });
         impactOpacitySV.value = withSequence(
-          withTiming(1, { duration: 32, reduceMotion: ReduceMotion.System }),
+          withTiming(1, { duration: 28, reduceMotion: ReduceMotion.System }),
           withTiming(0, {
-            duration: 180,
+            duration: 160,
             easing: Easing.out(Easing.cubic),
             reduceMotion: ReduceMotion.System,
           })
         );
       }}
       onPressOut={() => {
+        cancelAnimation(pressSV);
         pressSV.value = withSpring(0, SPRING_PRESETS.pressReleaseQuick);
       }}
       onPress={onPress}
@@ -272,8 +279,9 @@ export function AppNavigator(): React.ReactElement {
   const dockVisibleSV = useSharedValue(dockHidden ? 0 : 1);
 
   useEffect(() => {
+    cancelAnimation(dockVisibleSV);
     dockVisibleSV.value = withTiming(dockHidden ? 0 : 1, {
-      duration: 180,
+      duration: 220,
       easing: Easing.out(Easing.cubic),
       reduceMotion: ReduceMotion.System,
     });
@@ -289,10 +297,20 @@ export function AppNavigator(): React.ReactElement {
     const dir = activeIndex >= prevIdx ? 1 : -1;
     if (prevIdx !== activeIndex) {
       prevTabIndexRef.current = activeIndex;
-      tabFadeSV.value = 0.72;
-      tabShiftSV.value = dir * 12;
-      tabFadeSV.value = withTiming(1, { duration: 190, easing: Easing.out(Easing.cubic) });
-      tabShiftSV.value = withSpring(0, SPRING_PRESETS.pressReleaseQuick);
+      cancelAnimation(tabFadeSV);
+      cancelAnimation(tabShiftSV);
+      tabFadeSV.value = 0.7;
+      tabShiftSV.value = dir * 14;
+      tabFadeSV.value = withTiming(1, {
+        duration: 200,
+        easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
+      });
+      tabShiftSV.value = withTiming(0, {
+        duration: 200,
+        easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
+      });
     }
 
     if (dockTrackWidth <= 0) return;
@@ -357,7 +375,7 @@ export function AppNavigator(): React.ReactElement {
 
   const dockVisibilityStyle = useAnimatedStyle(() => ({
     opacity: dockVisibleSV.value,
-    transform: [{ translateY: interpolate(dockVisibleSV.value, [0, 1], [24, 0]) }],
+    transform: [{ translateY: interpolate(dockVisibleSV.value, [0, 1], [28, 0]) }],
   }));
 
   const pillAnimatedStyle = useAnimatedStyle(() => {
@@ -537,10 +555,13 @@ export function AppNavigator(): React.ReactElement {
           </View>
       </Animated.View>
 
-      {/* Full-Screen Opaque Active Workout Screen (Layer 20) */}
+      {/* Full-Screen Opaque Active Workout Screen (Layer 20 — Dedicated Vertical Rise 28dp / 240ms) */}
       {showFullWorkout && !activeOverlay && !isFirstBootPending ? (
         <Animated.View
-          entering={FadeInDown.duration(210).withInitialValues({ transform: [{ translateY: 20 }] }).reduceMotion(ReduceMotion.System)}
+          entering={FadeInDown.duration(240)
+            .easing(Easing.out(Easing.cubic))
+            .withInitialValues({ transform: [{ translateY: 28 }], opacity: 0.85 })
+            .reduceMotion(ReduceMotion.System)}
           style={[styles.workoutFullscreenLayer, { backgroundColor: palette.bg }]}
         >
           <ActiveWorkoutScreen />
@@ -568,11 +589,14 @@ export function AppNavigator(): React.ReactElement {
         </View>
       ) : null}
 
-      {/* Layer 20 Fullscreen Context Overlays */}
+      {/* Layer 20 Fullscreen Context Overlays (Unified Horizontal Push 24dp / 220ms) */}
       {activeOverlay ? (
         <Animated.View
           key={activeOverlay.id}
-          entering={FadeInDown.duration(200).withInitialValues({ transform: [{ translateY: 18 }] }).reduceMotion(ReduceMotion.System)}
+          entering={FadeInRight.duration(220)
+            .easing(Easing.out(Easing.cubic))
+            .withInitialValues({ transform: [{ translateX: 24 }], opacity: 0.72 })
+            .reduceMotion(ReduceMotion.System)}
           style={[styles.contextOverlayLayer, { backgroundColor: palette.bg }]}
         >
           {activeOverlay.id === 'settings_vault' ? (
@@ -582,6 +606,8 @@ export function AppNavigator(): React.ReactElement {
                 openFullscreenOverlay({ id: 'smart_import', initialMode: 'history' })
               }
             />
+          ) : activeOverlay.id === 'exercise_baselines' ? (
+            <ExerciseBaselinesScreen onBack={closeFullscreenOverlay} />
           ) : activeOverlay.id === 'smart_import' ? (
             <SmartTextImportScreen
               initialMode={activeOverlay.initialMode}
@@ -593,7 +619,7 @@ export function AppNavigator(): React.ReactElement {
               startInEditMode={activeOverlay.startInEditMode}
               onClose={closeFullscreenOverlay}
             />
-          ) : (
+          ) : activeOverlay.id === 'onboarding' ? (
             <OnboardingScreen
               allowDismiss={Boolean(activeOverlay.allowDismiss)}
               onCancel={activeOverlay.allowDismiss ? closeFullscreenOverlay : undefined}
@@ -602,7 +628,7 @@ export function AppNavigator(): React.ReactElement {
                 openFullscreenOverlay({ id: 'smart_import', initialMode: 'history' })
               }
             />
-          )}
+          ) : null}
         </Animated.View>
       ) : null}
     </Animated.View>

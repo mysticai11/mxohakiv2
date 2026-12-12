@@ -7,9 +7,8 @@
  *   dual-unit rounded Estimated 1-Rep Max ledger (`0.5 kg` / `1 lb`).
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -31,7 +30,13 @@ import {
   unitToKg,
 } from '../../domain';
 import { selectPRLedgerEntries } from '../../domain/selectors/train';
-import { FlywheelStepper, RecessedWell, SwipeableRow, TactileButton } from '../../kit';
+import {
+  FlywheelStepper,
+  RecessedWell,
+  SwipeableRow,
+  TactileButton,
+  TactilePressable,
+} from '../../kit';
 import { tactile } from '../../native/tactile';
 import { useActiveSessionStore } from '../../state/activeSessionStore';
 import { usePreferencesStore } from '../../state/preferencesStore';
@@ -72,6 +77,11 @@ export function WeightTrendSheetBody(): React.ReactElement {
   const [draftDisplay, setDraftDisplay] = useState<number>(initialDisplay);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
 
   // Sync draftDisplay whenever unit or latest canonical weigh-in updates (UX-032)
   useEffect(() => {
@@ -155,6 +165,7 @@ export function WeightTrendSheetBody(): React.ReactElement {
 
   return (
     <ScrollView
+      ref={scrollRef}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.sheetScroll}
@@ -181,6 +192,8 @@ export function WeightTrendSheetBody(): React.ReactElement {
               CURRENT WEIGHT
             </Text>
             <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.25}
               style={[
                 styles.bigMono,
                 TABULAR_NUMS_STYLE,
@@ -278,18 +291,19 @@ export function WeightTrendSheetBody(): React.ReactElement {
           <Text style={[styles.undoStripText, { color: palette.textPrimary }]}>
             Removed {formatBodyweight(lastDeletedWeight.weightKg, unit)}
           </Text>
-          <Pressable
+          <TactilePressable
             onPress={() => void handleUndoDelete()}
             hitSlop={10}
+            pressedScale={0.94}
             accessibilityRole="button"
             accessibilityLabel="Undo deleted weigh-in"
-            style={styles.undoActionBtn}
+            contentStyle={styles.undoActionBtn}
           >
             <RotateCcw size={13} strokeWidth={2.2} color={palette.accentBright} />
             <Text style={[styles.undoActionText, { color: palette.accentBright }]}>
               Undo
             </Text>
-          </Pressable>
+          </TactilePressable>
         </View>
       ) : null}
 
@@ -299,12 +313,7 @@ export function WeightTrendSheetBody(): React.ReactElement {
           <Text style={[styles.eyebrow, { color: palette.textMuted }]}>
             RECENT WEIGH-INS
           </Text>
-          <View
-            style={[
-              styles.unifiedGroup,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
-          >
+          <View style={[styles.hairlineList, { borderTopColor: palette.hairline }]}>
             {recentDesc.map((entry, idx) => {
               const isLast = idx === recentDesc.length - 1;
               return (
@@ -317,7 +326,7 @@ export function WeightTrendSheetBody(): React.ReactElement {
                   <View
                     style={[
                       styles.entryRow,
-                      { backgroundColor: palette.surface },
+                      { backgroundColor: palette.elevated },
                       !isLast && {
                         borderBottomWidth: StyleSheet.hairlineWidth,
                         borderBottomColor: palette.hairline,
@@ -334,7 +343,10 @@ export function WeightTrendSheetBody(): React.ReactElement {
                       >
                         {formatBodyweight(entry.weightKg, unit)}
                       </Text>
-                      <Text style={[styles.entryDate, { color: palette.textMuted }]}>
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.entryDate, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}
+                      >
                         {formatDateShort(entry.dateKey)}
                         {entry.note ? ` · ${entry.note}` : ''}
                       </Text>
@@ -390,9 +402,15 @@ export function StrengthRecordsSheetBody(): React.ReactElement {
     () => ironPassport.stamps.filter((s) => !s.achievedDateKey).slice(0, 6),
     [ironPassport.stamps]
   );
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
 
   return (
     <ScrollView
+      ref={scrollRef}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.sheetScroll}
     >
@@ -474,12 +492,7 @@ export function StrengthRecordsSheetBody(): React.ReactElement {
             Complete your first workout to populate personal strength records.
           </Text>
         ) : (
-          <View
-            style={[
-              styles.unifiedGroup,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
-          >
+          <View style={[styles.hairlineList, { borderTopColor: palette.hairline }]}>
             {ledger.slice(0, 40).map((entry, idx, arr) => {
               const isLast = idx === arr.length - 1;
               return (
@@ -496,12 +509,16 @@ export function StrengthRecordsSheetBody(): React.ReactElement {
                   <View style={styles.prTopRow}>
                     <View style={styles.flexMin}>
                       <Text
+                        maxFontSizeMultiplier={1.25}
                         style={[styles.prName, { color: palette.textPrimary }]}
                         numberOfLines={2}
                       >
                         {entry.exerciseName}
                       </Text>
-                      <Text style={[styles.entryDate, { color: palette.textMuted }]}>
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.entryDate, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}
+                      >
                         {formatDateShort(entry.dateKey)}
                         {entry.topWeightKg && entry.topWeightKg > 0
                           ? ` · Top ${formatLoadWithUnit(entry.topWeightKg, unit)} × ${entry.topReps}`
@@ -510,6 +527,7 @@ export function StrengthRecordsSheetBody(): React.ReactElement {
                     </View>
                     <View style={styles.prRightCol}>
                       <Text
+                        maxFontSizeMultiplier={1.25}
                         style={[
                           styles.prE1rm,
                           TABULAR_NUMS_STYLE,
@@ -616,14 +634,12 @@ const styles = StyleSheet.create({
   listGroup: {
     gap: 8,
   },
-  unifiedGroup: {
-    borderRadius: 14,
-    borderWidth: 1,
-    overflow: 'hidden',
+  hairlineList: {
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   entryRow: {
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingHorizontal: 2,
+    paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -637,14 +653,6 @@ const styles = StyleSheet.create({
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,
     fontSize: 12,
     marginTop: 2,
-  },
-  trashBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   milestoneHeader: {
     flexDirection: 'row',
@@ -674,7 +682,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   prRow: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 2,
     paddingVertical: 12,
   },
   prTopRow: {

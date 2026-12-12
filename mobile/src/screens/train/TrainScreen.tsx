@@ -40,7 +40,6 @@ import type { AnatomyRegionId } from '../../graphics/anatomy/anatomyVectors';
 import { SculptedAnatomyStage } from '../../instruments';
 import {
   DepthCard,
-  RecessedWell,
   SafeScreen,
   TactileButton,
   TactilePressable,
@@ -108,6 +107,7 @@ function LiveResumeTelemetry(): React.ReactElement | null {
           { color: palette.textPrimary },
         ]}
         numberOfLines={1}
+        maxFontSizeMultiplier={1.2}
       >
         {formatElapsedClock(elapsedSec)} · {completedSets}/{totalSets}
       </Text>
@@ -367,8 +367,18 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
         {/* Clean Serene Top Bar */}
         <View style={styles.topBar}>
           <View style={styles.brandGroup}>
-            <Text style={[styles.wordmark, { color: palette.textPrimary }]}>HAKI</Text>
-            <Text style={[styles.weekLabel, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.25}
+              style={[styles.wordmark, { color: palette.textPrimary }]}
+            >
+              HAKI
+            </Text>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.2}
+              style={[styles.weekLabel, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}
+            >
               Week {blockWeek?.weekNumber ?? 1}
             </Text>
           </View>
@@ -400,6 +410,7 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
                   { color: palette.textPrimary },
                 ]}
                 numberOfLines={1}
+                maxFontSizeMultiplier={1.2}
               >
                 {bodyweightLabel}
               </Text>
@@ -467,6 +478,8 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
                   >
                     <View style={[styles.readinessDot, { backgroundColor: readinessTint }]} />
                     <Text
+                      numberOfLines={1}
+                      maxFontSizeMultiplier={1.2}
                       style={[
                         styles.readinessText,
                         TABULAR_NUMS_STYLE,
@@ -483,6 +496,7 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
               <Text
                 style={[styles.heroTitle, { color: palette.textPrimary }]}
                 numberOfLines={2}
+                maxFontSizeMultiplier={1.25}
               >
                 {heroTitle}
               </Text>
@@ -544,8 +558,16 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
               </Text>
             </View>
 
-            {/* Recessed M T W T F S S Weekday Dot Tray */}
-            <RecessedWell radius={14} padding={10}>
+            {/* Clean Hairline-Framed M T W T F S S Weekday Dot Tray (no nested card) */}
+            <View
+              style={[
+                styles.weekDotTray,
+                {
+                  backgroundColor: palette.well,
+                  borderColor: palette.hairline,
+                },
+              ]}
+            >
               <View style={styles.weekDotRow}>
                 {WEEKDAY_LABELS.map((wd, idx) => {
                   const dateKey = weekDateKeys[idx] ?? '';
@@ -569,6 +591,7 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
                       }`}
                     >
                       <Text
+                        maxFontSizeMultiplier={1.2}
                         style={[
                           styles.dayLetter,
                           {
@@ -608,13 +631,19 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
                   );
                 })}
               </View>
-            </RecessedWell>
+            </View>
 
             <View style={styles.weekCopyStack}>
-              <Text style={[styles.weekHeadline, { color: palette.textPrimary }]}>
+              <Text
+                numberOfLines={1}
+                style={[styles.weekHeadline, { color: palette.textPrimary }]}
+              >
                 {weeklyCopy.headline}
               </Text>
-              <Text style={[styles.weekDetail, { color: palette.textMuted }]}>
+              <Text
+                numberOfLines={2}
+                style={[styles.weekDetail, { color: palette.textMuted }]}
+              >
                 {weeklyCopy.detail}
               </Text>
             </View>
@@ -665,6 +694,7 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     gap: 8,
     minWidth: 0,
+    flexShrink: 1,
   },
   wordmark: {
     fontFamily: NATIVE_FONT_FAMILY.displaySemiBold,
@@ -822,16 +852,21 @@ const styles = StyleSheet.create({
     fontFamily: NATIVE_FONT_FAMILY.monoMedium,
     fontSize: 12,
   },
+  weekDotTray: {
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+  },
   weekDotRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 6,
   },
   dayCell: {
+    flex: 1,
     alignItems: 'center',
     gap: 8,
-    minWidth: 32,
   },
   dayLetter: {
     fontFamily: NATIVE_FONT_FAMILY.monoMedium,

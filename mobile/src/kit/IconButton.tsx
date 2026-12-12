@@ -1,12 +1,13 @@
 /**
- * HAKI IconButton — Accessible >= 48dp Effective Touch-Target Icon Control
+ * HAKI IconButton — Accessible >= 48dp Effective Touch-Target Icon Control with GPU Spring Physics
  *
  * Guarantees:
  * - Required `accessibilityLabel` + `accessibilityRole="button"`.
  * - Auto-computes `hitSlop` so effective touch area is always >= 48×48dp even for
  *   36×36dp compact visual buttons.
- * - Routes feedback strictly through `tactile` (zero raw `haptics`/`audio` imports).
- * - Zero `TouchableOpacity`, zero `android_ripple`.
+ * - GPU-only spring compression (`scale: 0.92`, `translateY: 1`) with immediate
+ *   `cancelAnimation` on rapid re-taps (honors ReduceMotion).
+ * - Routes feedback strictly through `tactile`.
  */
 
 import React, { useCallback } from 'react';
@@ -16,6 +17,13 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
+import { SPRING_PRESETS } from '../motion/tokens';
 import { tactile } from '../native/tactile';
 import { useTheme } from '../theme';
 
@@ -51,6 +59,7 @@ export function IconButton({
   testID,
 }: IconButtonProps): React.ReactElement {
   const { palette } = useTheme();
+  const pressSV = useSharedValue(0);
   const pad = Math.max(0, Math.ceil((MIN_TOUCH_TARGET_DP - size) / 2));
   const resolvedRadius = radius ?? Math.round(size / 2);
 
@@ -73,6 +82,18 @@ export function IconButton({
     borderColor = palette.danger;
   }
 
+  const handlePressIn = useCallback(() => {
+    if (disabled) return;
+    cancelAnimation(pressSV);
+    pressSV.value = withSpring(1, SPRING_PRESETS.pressDown);
+  }, [disabled, pressSV]);
+
+  const handlePressOut = useCallback(() => {
+    if (disabled) return;
+    cancelAnimation(pressSV);
+    pressSV.value = withSpring(0, SPRING_PRESETS.pressReleaseQuick);
+  }, [disabled, pressSV]);
+
   const handlePress = useCallback(() => {
     if (disabled) return;
     if (!silent) {
@@ -81,8 +102,17 @@ export function IconButton({
     onPress?.();
   }, [disabled, onPress, silent]);
 
+  const animatedStyle = useAnimatedStyle(() => {
+    const p = pressSV.value;
+    return {
+      transform: [{ scale: 1 - p * 0.08 }, { translateY: p * 1 }],
+    };
+  });
+
   return (
     <Pressable
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
       onPress={handlePress}
       disabled={disabled}
       hitSlop={pad > 0 ? pad : undefined}
@@ -91,21 +121,25 @@ export function IconButton({
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled, selected }}
       testID={testID}
-      style={({ pressed }) => [
-        styles.base,
-        {
-          width: size,
-          height: size,
-          borderRadius: resolvedRadius,
-          backgroundColor,
-          borderColor,
-          borderWidth,
-          opacity: disabled ? 0.38 : pressed ? 0.78 : 1,
-        },
-        style,
-      ]}
+      style={style}
     >
-      {icon}
+      <Animated.View
+        style={[
+          styles.base,
+          {
+            width: size,
+            height: size,
+            borderRadius: resolvedRadius,
+            backgroundColor,
+            borderColor,
+            borderWidth,
+            opacity: disabled ? 0.38 : 1,
+          },
+          animatedStyle,
+        ]}
+      >
+        {icon}
+      </Animated.View>
     </Pressable>
   );
 }

@@ -10,7 +10,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -40,7 +39,13 @@ import {
   swap,
 } from '../../domain';
 import type { WorkoutExercise } from '../../domain/types';
-import { DraggableReorderRow, SwipeableRow, TactileButton } from '../../kit';
+import {
+  DraggableReorderRow,
+  EmptySearchState,
+  SwipeableRow,
+  TactileButton,
+  TactilePressable,
+} from '../../kit';
 import { tactile } from '../../native/tactile';
 import { useActiveSessionStore } from '../../state/activeSessionStore';
 import { usePreferencesStore } from '../../state/preferencesStore';
@@ -72,6 +77,11 @@ export function WorkoutQueueSheetBody({
     readonly index: number;
   } | null>(null);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -130,23 +140,29 @@ export function WorkoutQueueSheetBody({
             { backgroundColor: palette.surface, borderColor: palette.borderStrong },
           ]}
         >
-          <Text numberOfLines={1} style={[styles.queueUndoText, { color: palette.textSecondary }]}>
+          <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.25}
+            style={[styles.queueUndoText, { color: palette.textSecondary }]}
+          >
             Removed {removedUndo.exercise.name}
           </Text>
-          <Pressable
+          <TactilePressable
             onPress={handleUndoRemove}
             hitSlop={10}
+            pressedScale={0.94}
             accessibilityRole="button"
             accessibilityLabel="Undo remove exercise"
-            style={styles.queueUndoBtn}
+            contentStyle={styles.queueUndoBtn}
           >
             <RotateCcw size={13} strokeWidth={2.2} color={palette.accentBright} />
             <Text style={[styles.queueUndoBtnText, { color: palette.accentBright }]}>Undo</Text>
-          </Pressable>
+          </TactilePressable>
         </View>
       ) : null}
 
       <ScrollView
+        ref={scrollRef}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
@@ -194,8 +210,8 @@ export function WorkoutQueueSheetBody({
                             backgroundColor: isDragging ? palette.surface : palette.elevated,
                             ...(!isLast
                               ? {
-                                  borderBottomWidth: 1,
-                                  borderBottomColor: palette.borderSubtle,
+                                  borderBottomWidth: StyleSheet.hairlineWidth,
+                                  borderBottomColor: palette.hairline,
                                 }
                               : {}),
                           },
@@ -203,7 +219,7 @@ export function WorkoutQueueSheetBody({
                   >
                     {dragHandle}
 
-                    <Pressable
+                    <TactilePressable
                       onPress={() => {
                         tactile.navTap();
                         const nextUnlogged = ex.sets.findIndex((s) => !s.isCompleted);
@@ -213,11 +229,15 @@ export function WorkoutQueueSheetBody({
                         );
                         onClose();
                       }}
-                      style={styles.queueMainPress}
+                      pressedScale={0.985}
+                      accessibilityRole="button"
+                      style={styles.queueMainFlex}
+                      contentStyle={styles.queueMainPress}
                     >
                       <View style={styles.queueTitleRow}>
                         <Text
                           numberOfLines={1}
+                          maxFontSizeMultiplier={1.25}
                           style={[styles.queueTitle, { color: palette.textPrimary }]}
                         >
                           {idx + 1}. {ex.name}
@@ -227,6 +247,8 @@ export function WorkoutQueueSheetBody({
                         ) : null}
                       </View>
                       <Text
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={1.25}
                         style={[
                           styles.queueMeta,
                           TABULAR_NUMS_STYLE,
@@ -235,7 +257,7 @@ export function WorkoutQueueSheetBody({
                       >
                         {done}/{total} sets logged
                       </Text>
-                    </Pressable>
+                    </TactilePressable>
                   </View>
                 </SwipeableRow>
               )}
@@ -287,6 +309,16 @@ export function WorkoutSwapSheetBody({
 
   const [query, setQuery] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const swapScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    swapScrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [exerciseIndex]);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
 
   const targetExercise = activeSession?.exercises[exerciseIndex] ?? null;
   const customExercises = useMemo(
@@ -417,6 +449,7 @@ export function WorkoutSwapSheetBody({
       </View>
 
       <ScrollView
+        ref={scrollRef}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
@@ -437,24 +470,28 @@ export function WorkoutSwapSheetBody({
               ]}
             >
               {top3Swaps.map(({ candidate, def, convertedKg, perSide }, idx) => (
-                <Pressable
+                <TactilePressable
                   key={candidate.exerciseId}
+                  pressedScale={0.985}
+                  accessibilityRole="button"
                   onPress={() => void applySwap(candidate.exerciseId, convertedKg, perSide)}
-                  style={[
+                  contentStyle={[
                     styles.pickRowGrouped,
                     idx < top3Swaps.length - 1 && styles.rowHairlineBottom,
-                    { borderBottomColor: palette.borderSubtle },
+                    { borderBottomColor: palette.hairline },
                   ]}
                 >
                   <View style={styles.pickMain}>
                     <Text
                       numberOfLines={1}
+                      maxFontSizeMultiplier={1.25}
                       style={[styles.pickTitle, { color: palette.textPrimary }]}
                     >
                       {candidate.name}
                     </Text>
                     <Text
                       numberOfLines={1}
+                      maxFontSizeMultiplier={1.25}
                       style={[styles.pickMeta, { color: palette.textMuted }]}
                     >
                       {candidate.equipment} · {candidate.reasons[0] ?? 'Matched pattern'}
@@ -462,6 +499,8 @@ export function WorkoutSwapSheetBody({
                   </View>
                   {convertedKg !== null && convertedKg > 0 && !def?.bodyweight ? (
                     <Text
+                      numberOfLines={1}
+                      maxFontSizeMultiplier={1.2}
                       style={[
                         styles.convertedBadge,
                         TABULAR_NUMS_STYLE,
@@ -472,7 +511,7 @@ export function WorkoutSwapSheetBody({
                       {perSide ? '/side' : ''}
                     </Text>
                   ) : null}
-                </Pressable>
+                </TactilePressable>
               ))}
             </View>
           </View>
@@ -494,24 +533,13 @@ export function WorkoutSwapSheetBody({
             {query.trim().length > 0 ? 'SEARCH RESULTS' : 'ALL EXERCISES'}
           </Text>
           {catalogList.length === 0 ? (
-            <View style={styles.emptySearchBox}>
-              <Text style={[styles.emptySearchText, { color: palette.textMuted }]}>
-                No exercises match "{query.trim()}".
-              </Text>
-              <Pressable
-                onPress={() => setQuery('')}
-                hitSlop={8}
-                accessibilityRole="button"
-              >
-                <Text style={[styles.emptySearchClear, { color: palette.copperText }]}>
-                  Clear search
-                </Text>
-              </Pressable>
-            </View>
+            <EmptySearchState query={query.trim()} onClear={() => setQuery('')} />
           ) : (
             catalogList.map((ex, idx) => (
-              <Pressable
+              <TactilePressable
                 key={ex.id}
+                pressedScale={0.985}
+                accessibilityRole="button"
                 onPress={() => {
                   const est = swap.estimateSwapLoad({
                     fromExerciseId: targetExercise.exerciseId,
@@ -526,27 +554,29 @@ export function WorkoutSwapSheetBody({
                   });
                   void applySwap(ex.id, est.startKg, est.perSide);
                 }}
-                style={[
+                contentStyle={[
                   styles.pickRow,
                   idx < catalogList.length - 1 && styles.rowHairlineBottom,
-                  { borderBottomColor: palette.borderSubtle },
+                  { borderBottomColor: palette.hairline },
                 ]}
               >
                 <View style={styles.pickMain}>
                   <Text
                     numberOfLines={1}
+                    maxFontSizeMultiplier={1.25}
                     style={[styles.pickTitle, { color: palette.textPrimary }]}
                   >
                     {ex.name}
                   </Text>
                   <Text
                     numberOfLines={1}
+                    maxFontSizeMultiplier={1.25}
                     style={[styles.pickMeta, { color: palette.textMuted }]}
                   >
                     {formatMuscleLabel(ex.primaryMuscle)} · {ex.equipment}
                   </Text>
                 </View>
-              </Pressable>
+              </TactilePressable>
             ))
           )}
         </View>
@@ -574,6 +604,12 @@ export function WorkoutAddExerciseSheetBody({
 
   const [query, setQuery] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
+
   const allowedEquipment = useMemo(
     () => splitBalancer.getAllowedEquipmentForGymSetup(gymSetup),
     [gymSetup]
@@ -632,6 +668,7 @@ export function WorkoutAddExerciseSheetBody({
       </View>
 
       <ScrollView
+        ref={scrollRef}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
@@ -649,47 +686,38 @@ export function WorkoutAddExerciseSheetBody({
         ) : null}
 
         {items.length === 0 ? (
-          <View style={styles.emptySearchBox}>
-            <Text style={[styles.emptySearchText, { color: palette.textMuted }]}>
-              No exercises match "{query.trim()}".
-            </Text>
-            <Pressable
-              onPress={() => setQuery('')}
-              hitSlop={8}
-              accessibilityRole="button"
-            >
-              <Text style={[styles.emptySearchClear, { color: palette.accentBright }]}>
-                Clear search
-              </Text>
-            </Pressable>
-          </View>
+          <EmptySearchState query={query.trim()} onClear={() => setQuery('')} />
         ) : (
           items.map((ex, idx) => (
-            <Pressable
+            <TactilePressable
               key={ex.id}
+              pressedScale={0.985}
+              accessibilityRole="button"
               onPress={() => void handlePick(ex.id)}
-              style={[
+              contentStyle={[
                 styles.pickRow,
                 idx < items.length - 1 && styles.rowHairlineBottom,
-                { borderBottomColor: palette.borderSubtle },
+                { borderBottomColor: palette.hairline },
               ]}
             >
               <View style={styles.pickMain}>
                 <Text
                   numberOfLines={1}
+                  maxFontSizeMultiplier={1.25}
                   style={[styles.pickTitle, { color: palette.textPrimary }]}
                 >
                   {ex.name}
                 </Text>
                 <Text
                   numberOfLines={1}
+                  maxFontSizeMultiplier={1.25}
                   style={[styles.pickMeta, { color: palette.textMuted }]}
                 >
                   {formatMuscleLabel(ex.primaryMuscle)} · {ex.equipment}
                 </Text>
               </View>
               <Plus size={16} strokeWidth={2} color={palette.textSecondary} />
-            </Pressable>
+            </TactilePressable>
           ))
         )}
       </ScrollView>
@@ -737,6 +765,11 @@ export function WorkoutLiftOptionsSheetBody({
   );
   const [baselineSavedMsg, setBaselineSavedMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
 
   if (!activeSession || !exercise) return null;
 
@@ -764,6 +797,7 @@ export function WorkoutLiftOptionsSheetBody({
 
   return (
     <ScrollView
+      ref={scrollRef}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
@@ -1076,9 +1110,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 8,
   },
-  queueMainPress: {
+  queueMainFlex: {
     flex: 1,
     minWidth: 0,
+  },
+  queueMainPress: {
     gap: 2,
   },
   queueTitleRow: {
@@ -1124,17 +1160,11 @@ const styles = StyleSheet.create({
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
     fontSize: 13,
   },
-  iconBtn: {
-    width: 32,
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   stickyFooter: {
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 8,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   pickRow: {
     flexDirection: 'row',
@@ -1152,7 +1182,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
   rowHairlineBottom: {
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   pickMain: {
     flex: 1,
@@ -1213,18 +1243,5 @@ const styles = StyleSheet.create({
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 12.5,
     lineHeight: 17,
-  },
-  emptySearchBox: {
-    alignItems: 'center',
-    paddingVertical: 20,
-    gap: 6,
-  },
-  emptySearchText: {
-    fontFamily: NATIVE_FONT_FAMILY.sansRegular,
-    fontSize: 13,
-  },
-  emptySearchClear: {
-    fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 13,
   },
 });

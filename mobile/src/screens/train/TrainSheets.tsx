@@ -8,17 +8,15 @@
  * buttons fire on the very first tap while the native keyboard is open.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { Check, Moon, Smartphone, Sun, Volume2, VolumeX, Vibrate } from 'lucide-react-native';
 import {
   compareWeightEntriesChrono,
   computeAnatomy14Recovery,
@@ -37,7 +35,7 @@ import {
   ANATOMY_REGIONS,
   type AnatomyRegionId,
 } from '../../graphics/anatomy/anatomyVectors';
-import { RecessedWell, ScrubbableRail, TactileButton } from '../../kit';
+import { RecessedWell, ScrubbableRail, TactileButton, TactileSwitch } from '../../kit';
 import { tactile } from '../../native/tactile';
 import { useActiveSessionStore } from '../../state/activeSessionStore';
 import { useForegroundClock } from '../../state/useForegroundClock';
@@ -56,6 +54,11 @@ export function LogWeightSheetBody(): React.ReactElement {
   const profile = useActiveSessionStore((s) => s.profile);
   const logWeightEntry = useActiveSessionStore((s) => s.logWeightEntry);
   const closeSheet = useSheetStore((s) => s.closeSheet);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
 
   const todayKey = useMemo(() => getLocalDateKey(Date.now()), []);
   const latestKg = useMemo(
@@ -119,6 +122,7 @@ export function LogWeightSheetBody(): React.ReactElement {
 
   return (
     <ScrollView
+      ref={scrollRef}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
@@ -149,6 +153,7 @@ export function LogWeightSheetBody(): React.ReactElement {
               keyboardType="decimal-pad"
               returnKeyType="done"
               selectTextOnFocus
+              maxFontSizeMultiplier={1.2}
               onSubmitEditing={handleSave}
               style={[
                 styles.weightBigInput,
@@ -204,10 +209,16 @@ export function LogWeightSheetBody(): React.ReactElement {
             RECENT CHECK-INS
           </Text>
           <View style={styles.recentList}>
-            {recentEntries.map((entry) => (
+            {recentEntries.map((entry, idx) => (
               <View
                 key={entry.id}
-                style={[styles.recentRow, { borderColor: palette.hairline }]}
+                style={[
+                  styles.recentRow,
+                  idx < recentEntries.length - 1 && {
+                    borderBottomWidth: StyleSheet.hairlineWidth,
+                    borderBottomColor: palette.hairline,
+                  },
+                ]}
               >
                 <Text style={[styles.recentDate, { color: palette.textSecondary }]}>
                   {formatDateShort(entry.dateKey)}
@@ -245,6 +256,11 @@ export function MuscleDetailSheetBody({
   const profile = useActiveSessionStore((s) => s.profile);
   const gymSetup = usePreferencesStore((s) => s.gymSetup);
   const { nowMs } = useForegroundClock();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [regionId]);
 
   const regionSpec = useMemo(
     () => ANATOMY_REGIONS.find((r) => r.id === regionId) ?? ANATOMY_REGIONS[0]!,
@@ -283,6 +299,7 @@ export function MuscleDetailSheetBody({
 
   return (
     <ScrollView
+      ref={scrollRef}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
@@ -293,10 +310,13 @@ export function MuscleDetailSheetBody({
         <View style={styles.metricRow}>
           <View style={styles.metricCol}>
             <Text style={[styles.metricLabel, { color: palette.textMuted }]}>Recovery</Text>
-            <Text style={[styles.metricBig, TABULAR_NUMS_STYLE, { color: statusColor }]}>
+            <Text
+              maxFontSizeMultiplier={1.25}
+              style={[styles.metricBig, TABULAR_NUMS_STYLE, { color: statusColor }]}
+            >
               {pct}%
             </Text>
-            <Text style={[styles.metricSub, { color: palette.textSecondary }]}>
+            <Text numberOfLines={1} style={[styles.metricSub, { color: palette.textSecondary }]}>
               {statusLabel}
             </Text>
           </View>
@@ -304,6 +324,7 @@ export function MuscleDetailSheetBody({
           <View style={styles.metricCol}>
             <Text style={[styles.metricLabel, { color: palette.textMuted }]}>Ready Horizon</Text>
             <Text
+              numberOfLines={2}
               style={[
                 styles.metricValue,
                 TABULAR_NUMS_STYLE,
@@ -312,24 +333,22 @@ export function MuscleDetailSheetBody({
             >
               {horizonText}
             </Text>
-            <Text style={[styles.metricSub, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.metricSub, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}
+            >
               {sets} {sets === 1 ? 'set' : 'sets'} recent stimulus
             </Text>
           </View>
         </View>
       </RecessedWell>
 
-      {/* Genuine Targeted Exercises */}
+      {/* Genuine Targeted Exercises — Clean Hairline-Divided Rows */}
       <View style={styles.fieldGroup}>
         <Text style={[styles.sectionEyebrow, { color: palette.textMuted }]}>
           TARGETED {regionSpec.shortLabel} EXERCISES
         </Text>
-        <View
-          style={[
-            styles.targetedGroup,
-            { backgroundColor: palette.surface, borderColor: palette.border },
-          ]}
-        >
+        <View style={[styles.targetedList, { borderTopColor: palette.hairline }]}>
           {targetedExercises.map((ex, idx) => {
             const isLast = idx === targetedExercises.length - 1;
             return (
@@ -352,7 +371,7 @@ export function MuscleDetailSheetBody({
                   </Text>
                   <Text
                     numberOfLines={1}
-                    style={[styles.targetedMeta, { color: palette.textMuted }]}
+                    style={[styles.targetedMeta, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}
                   >
                     {formatMuscleLabel(ex.primaryMuscle)} · {ex.equipment} · {ex.reps} reps
                   </Text>
@@ -389,6 +408,11 @@ export function QuickProfileSheetBody({
   const updateProfile = useActiveSessionStore((s) => s.updateProfile);
   const setGymSetup = useActiveSessionStore((s) => s.setGymSetup);
   const setSoundLevel = useActiveSessionStore((s) => s.setSoundLevel);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
 
   const [nameDraft, setNameDraft] = useState<string>(displayName);
 
@@ -422,6 +446,7 @@ export function QuickProfileSheetBody({
 
   return (
     <ScrollView
+      ref={scrollRef}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
@@ -495,118 +520,63 @@ export function QuickProfileSheetBody({
         />
       </View>
 
-      {/* Appearance with Wavefront Reveal */}
+      {/* Appearance */}
       <View style={styles.fieldGroup}>
         <Text style={[styles.sectionEyebrow, { color: palette.textMuted }]}>APPEARANCE</Text>
-        <View style={styles.chipWrapRow}>
-          <TactileButton
-            label="Dark"
-            variant="chip"
-            selected={preference === 'dark'}
-            leftIcon={
-              <Moon
-                size={13}
-                strokeWidth={2}
-                color={preference === 'dark' ? palette.accentBright : palette.textSecondary}
-              />
-            }
-            onPress={(origin) => setThemePreference('dark', origin)}
-          />
-          <TactileButton
-            label="Light"
-            variant="chip"
-            selected={preference === 'light'}
-            leftIcon={
-              <Sun
-                size={13}
-                strokeWidth={2}
-                color={preference === 'light' ? palette.accentBright : palette.textSecondary}
-              />
-            }
-            onPress={(origin) => setThemePreference('light', origin)}
-          />
-          <TactileButton
-            label="System"
-            variant="chip"
-            selected={preference === 'system'}
-            leftIcon={
-              <Smartphone
-                size={13}
-                strokeWidth={2}
-                color={preference === 'system' ? palette.accentBright : palette.textSecondary}
-              />
-            }
-            onPress={(origin) => setThemePreference('system', origin)}
-          />
-        </View>
+        <ScrubbableRail
+          accessibilityLabel="Theme appearance"
+          value={preference}
+          onChange={(next) => setThemePreference(next)}
+          options={[
+            { value: 'dark', label: 'Dark' },
+            { value: 'light', label: 'Light' },
+            { value: 'system', label: 'System' },
+          ]}
+        />
       </View>
 
-      {/* Haptics & Audio */}
+      {/* Haptics & Audio — Clean Hairline Switch Rows */}
       <View style={styles.fieldGroup}>
         <Text style={[styles.sectionEyebrow, { color: palette.textMuted }]}>FEEDBACK</Text>
-        <View style={styles.chipWrapRow}>
-          <Pressable
-            accessibilityRole="switch"
-            accessibilityState={{ checked: hapticsEnabled }}
-            onPress={() => {
-              const next = !hapticsEnabled;
-              void updateProfile({ hapticsEnabled: next });
-              if (next) tactile.magneticSnap();
-            }}
+        <View style={[styles.switchList, { borderTopColor: palette.hairline }]}>
+          <View
             style={[
-              styles.toggleChip,
-              {
-                backgroundColor: hapticsEnabled ? palette.accentSoft : palette.surface,
-                borderColor: hapticsEnabled ? palette.accent : palette.border,
-              },
+              styles.switchRow,
+              { borderBottomColor: palette.hairline },
             ]}
           >
-            <Vibrate
-              size={14}
-              strokeWidth={2}
-              color={hapticsEnabled ? palette.accentBright : palette.textMuted}
+            <View style={styles.switchLabelCol}>
+              <Text style={[styles.switchTitle, { color: palette.textPrimary }]}>Haptics</Text>
+              <Text style={[styles.switchSub, { color: palette.textMuted }]}>
+                Tactile detent feedback on taps and sets
+              </Text>
+            </View>
+            <TactileSwitch
+              value={hapticsEnabled}
+              accessibilityLabel="Toggle haptics"
+              onValueChange={(next) => {
+                void updateProfile({ hapticsEnabled: next });
+              }}
             />
-            <Text
-              style={[
-                styles.toggleChipText,
-                { color: hapticsEnabled ? palette.textPrimary : palette.textSecondary },
-              ]}
-            >
-              Haptics {hapticsEnabled ? 'On' : 'Off'}
-            </Text>
-            {hapticsEnabled ? <Check size={13} strokeWidth={2.2} color={palette.accentBright} /> : null}
-          </Pressable>
+          </View>
 
-          <Pressable
-            accessibilityRole="switch"
-            accessibilityState={{ checked: soundEnabled }}
-            onPress={() => {
-              const nextLevel = soundEnabled ? 'off' : 'subtle';
-              void setSoundLevel(nextLevel);
-              if (nextLevel !== 'off') void tactile.previewSoundLevel(nextLevel);
-            }}
-            style={[
-              styles.toggleChip,
-              {
-                backgroundColor: soundEnabled ? palette.accentSoft : palette.surface,
-                borderColor: soundEnabled ? palette.accent : palette.border,
-              },
-            ]}
-          >
-            {soundEnabled ? (
-              <Volume2 size={14} strokeWidth={2} color={palette.accentBright} />
-            ) : (
-              <VolumeX size={14} strokeWidth={2} color={palette.textMuted} />
-            )}
-            <Text
-              style={[
-                styles.toggleChipText,
-                { color: soundEnabled ? palette.textPrimary : palette.textSecondary },
-              ]}
-            >
-              Audio {soundEnabled ? 'On' : 'Off'}
-            </Text>
-          </Pressable>
+          <View style={styles.switchRowLast}>
+            <View style={styles.switchLabelCol}>
+              <Text style={[styles.switchTitle, { color: palette.textPrimary }]}>Audio Cues</Text>
+              <Text style={[styles.switchSub, { color: palette.textMuted }]}>
+                Subtle chimes for sets, rest, and PRs
+              </Text>
+            </View>
+            <TactileSwitch
+              value={soundEnabled}
+              accessibilityLabel="Toggle audio cues"
+              onValueChange={(next) => {
+                const nextLevel = next ? 'subtle' : 'off';
+                void setSoundLevel(nextLevel);
+                if (next) void tactile.previewSoundLevel('subtle');
+              }}
+            />
+          </View>
         </View>
       </View>
 
@@ -634,7 +604,7 @@ const styles = StyleSheet.create({
     gap: 16,
     paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: 20,
+    paddingBottom: 24,
   },
   weightInputRow: {
     flexDirection: 'row',
@@ -644,6 +614,7 @@ const styles = StyleSheet.create({
   },
   weightCenterInput: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'center',
@@ -652,7 +623,7 @@ const styles = StyleSheet.create({
   weightBigInput: {
     fontFamily: NATIVE_FONT_FAMILY.monoSemiBold,
     fontSize: 30,
-    minWidth: 94,
+    minWidth: 88,
     textAlign: 'center',
     paddingVertical: 4,
   },
@@ -674,7 +645,7 @@ const styles = StyleSheet.create({
   },
   textField: {
     height: 46,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 14,
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,
@@ -685,14 +656,13 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   recentList: {
-    gap: 4,
+    gap: 0,
   },
   recentRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
+    paddingVertical: 10,
   },
   recentDate: {
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,
@@ -709,10 +679,11 @@ const styles = StyleSheet.create({
   },
   metricCol: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   metricSep: {
-    width: 1,
+    width: StyleSheet.hairlineWidth,
     height: 46,
   },
   metricLabel: {
@@ -726,50 +697,61 @@ const styles = StyleSheet.create({
   },
   metricValue: {
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 15.5,
+    lineHeight: 21,
   },
   metricSub: {
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,
     fontSize: 12,
   },
-  targetedGroup: {
-    borderRadius: 14,
-    borderWidth: 1,
-    overflow: 'hidden',
+  targetedList: {
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   targetedRow: {
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 12,
   },
   targetedMain: {
     gap: 2,
+    minWidth: 0,
   },
   targetedName: {
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 14,
+    fontSize: 14.5,
   },
   targetedMeta: {
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,
     fontSize: 12,
   },
-  chipWrapRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+  switchList: {
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  toggleChip: {
+  switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    height: 38,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  toggleChipText: {
-    fontFamily: NATIVE_FONT_FAMILY.sansMedium,
-    fontSize: 12.5,
+  switchRowLast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 12,
+  },
+  switchLabelCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  switchTitle: {
+    fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
+    fontSize: 14.5,
+  },
+  switchSub: {
+    fontFamily: NATIVE_FONT_FAMILY.sansRegular,
+    fontSize: 12,
   },
   errorBanner: {
     borderRadius: 12,

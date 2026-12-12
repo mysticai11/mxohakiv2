@@ -112,7 +112,9 @@ export type Phase5SheetEntry =
       readonly onApplied?: (prevProgram: TrainingProgram, nextLabel: string) => void;
     }
   | { readonly id: 'add_program_exercise'; readonly dayId: string }
-  | { readonly id: 'lift_dossier'; readonly exerciseId: string };
+  | { readonly id: 'lift_dossier'; readonly exerciseId: string }
+  | { readonly id: 'exercise_baseline_edit'; readonly exerciseId: string }
+  | { readonly id: 'settings_profile_edit' };
 
 export type Phase6FullscreenOverlay =
   | { readonly id: 'settings_vault' }

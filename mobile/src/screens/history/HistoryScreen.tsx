@@ -11,7 +11,7 @@
  *   and all feedback routed exclusively through `tactile.ts`.
  */
 
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -60,7 +60,9 @@ import {
   selectPRLedgerEntries,
 } from '../../domain/selectors/train';
 import {
+  ChoiceChip,
   DepthCard,
+  IconButton,
   MachinedCard,
   RecessedWell,
   SafeScreen,
@@ -357,7 +359,10 @@ export function HistoryScreen({
           <Text style={[styles.eyebrow, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}>
             {formatSessionCountLabel(completedWorkoutsDesc.length).toUpperCase()} LOGGED
           </Text>
-          <Text style={[styles.screenTitle, { color: palette.textPrimary }]}>
+          <Text
+            maxFontSizeMultiplier={1.25}
+            style={[styles.screenTitle, { color: palette.textPrimary }]}
+          >
             History
           </Text>
         </View>
@@ -471,21 +476,22 @@ export function HistoryScreen({
           >
             Deleted "{lastDeletedWorkout.name}"
           </Text>
-          <Pressable
+          <TactilePressable
             onPress={() => {
               tactile.hydraulicRelease();
               void restoreWorkout(lastDeletedWorkout);
             }}
             hitSlop={8}
+            pressedScale={0.94}
             accessibilityRole="button"
             accessibilityLabel={`Undo deleting ${lastDeletedWorkout.name}`}
-            style={styles.undoActionBtn}
+            contentStyle={styles.undoActionBtn}
           >
             <RotateCcw size={13} strokeWidth={2.2} color={palette.accentBright} />
             <Text style={[styles.undoActionText, { color: palette.accentBright }]}>
               Undo
             </Text>
-          </Pressable>
+          </TactilePressable>
         </View>
       ) : null}
 
@@ -764,37 +770,17 @@ export function HistoryScreen({
             <View style={styles.timelineHeaderWrap}>
               {topHeaderBlock}
               <View style={styles.chipRow}>
-                {TIMELINE_TIERS.map((tier) => {
-                  const active = periodTier === tier.id;
-                  return (
-                    <Pressable
-                      key={tier.id}
-                      onPress={() => {
-                        tactile.navTap();
-                        setPeriodTier(tier.id);
-                        setTimelineLimit(TIMELINE_PAGE_SIZE);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      style={[
-                        styles.microChip,
-                        {
-                          backgroundColor: active ? palette.elevated : palette.surface,
-                          borderColor: active ? palette.accentBorder : palette.border,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.microChipText,
-                          { color: active ? palette.accentBright : palette.textSecondary },
-                        ]}
-                      >
-                        {tier.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+                {TIMELINE_TIERS.map((tier) => (
+                  <ChoiceChip
+                    key={tier.id}
+                    label={tier.label}
+                    selected={periodTier === tier.id}
+                    onPress={() => {
+                      setPeriodTier(tier.id);
+                      setTimelineLimit(TIMELINE_PAGE_SIZE);
+                    }}
+                  />
+                ))}
               </View>
             </View>
           }
@@ -859,35 +845,33 @@ export function HistoryScreen({
           <View style={styles.sectionStack}>
             <MachinedCard elevation="L1" padding={14} radius={18}>
               <View style={styles.calHeader}>
-                <Pressable
-                  onPress={() => shiftCalMonth(-1)}
-                  hitSlop={10}
-                  accessibilityRole="button"
+                <IconButton
+                  icon={<ChevronLeft size={16} strokeWidth={2} color={palette.textPrimary} />}
                   accessibilityLabel="Previous month"
-                  style={[
-                    styles.calNavBtn,
-                    { backgroundColor: palette.well, borderColor: palette.border },
-                  ]}
-                >
-                  <ChevronLeft size={16} strokeWidth={2} color={palette.textPrimary} />
-                </Pressable>
+                  variant="well"
+                  size={38}
+                  radius={11}
+                  silent
+                  onPress={() => shiftCalMonth(-1)}
+                />
 
-                <Text style={[styles.calMonthTitle, { color: palette.textPrimary }]}>
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.25}
+                  style={[styles.calMonthTitle, { color: palette.textPrimary }]}
+                >
                   {formatMonthYear(monthPrefix)}
                 </Text>
 
-                <Pressable
-                  onPress={() => shiftCalMonth(1)}
-                  hitSlop={10}
-                  accessibilityRole="button"
+                <IconButton
+                  icon={<ChevronRight size={16} strokeWidth={2} color={palette.textPrimary} />}
                   accessibilityLabel="Next month"
-                  style={[
-                    styles.calNavBtn,
-                    { backgroundColor: palette.well, borderColor: palette.border },
-                  ]}
-                >
-                  <ChevronRight size={16} strokeWidth={2} color={palette.textPrimary} />
-                </Pressable>
+                  variant="well"
+                  size={38}
+                  radius={11}
+                  silent
+                  onPress={() => shiftCalMonth(1)}
+                />
               </View>
 
               {/* M T W T F S S Header */}
@@ -981,21 +965,25 @@ export function HistoryScreen({
                 </RecessedWell>
               ) : (
                 selectedDayWorkouts.map((w) => (
-                  <Pressable
+                  <TactilePressable
                     key={w.id}
                     onPress={() => {
                       tactile.glide(true);
                       openFullscreenOverlay({ id: 'workout_detail', workout: w });
                     }}
+                    pressedScale={0.985}
                     accessibilityRole="button"
                     accessibilityLabel={`View ${w.name}`}
-                    style={[
+                    contentStyle={[
                       styles.workoutRowCard,
                       { backgroundColor: palette.surface, borderColor: palette.border },
                     ]}
                   >
                     <View style={styles.flexMin}>
-                      <Text style={[styles.workoutRowTitle, { color: palette.textPrimary }]}>
+                      <Text
+                        numberOfLines={2}
+                        style={[styles.workoutRowTitle, { color: palette.textPrimary }]}
+                      >
                         {w.name}
                       </Text>
                       <Text
@@ -1011,7 +999,7 @@ export function HistoryScreen({
                       </Text>
                     </View>
                     <ChevronRight size={16} strokeWidth={2} color={palette.textMuted} />
-                  </Pressable>
+                  </TactilePressable>
                 ))
               )}
             </View>
@@ -1023,37 +1011,17 @@ export function HistoryScreen({
           <View style={styles.sectionStack}>
             {/* Inline Timeframe Chips */}
             <View style={styles.chipRow}>
-              {STATS_RANGES.map((r) => {
-                const active = statsRange === r.id;
-                return (
-                    <Pressable
-                      key={r.id}
-                      onPress={() => {
-                        tactile.navTap();
-                        setStatsRange(r.id);
-                        setSelectedBarId(null);
-                      }}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    style={[
-                      styles.microChip,
-                      {
-                        backgroundColor: active ? palette.elevated : palette.surface,
-                        borderColor: active ? palette.accentBorder : palette.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.microChipText,
-                        { color: active ? palette.accentBright : palette.textSecondary },
-                      ]}
-                    >
-                      {r.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              {STATS_RANGES.map((r) => (
+                <ChoiceChip
+                  key={r.id}
+                  label={r.label}
+                  selected={statsRange === r.id}
+                  onPress={() => {
+                    setStatsRange(r.id);
+                    setSelectedBarId(null);
+                  }}
+                />
+              ))}
             </View>
 
             {/* 4 Cleanly Stacked 3-Tier Vertical KPI Cards (2×2 Grid, Strictly Contained) */}
@@ -1169,15 +1137,16 @@ export function HistoryScreen({
                       );
                       const isSel = selectedBarId === bar.id;
                       return (
-                        <Pressable
+                        <TactilePressable
                           key={bar.id}
                           onPress={() => {
                             tactile.navTap();
                             setSelectedBarId(isSel ? null : bar.id);
                           }}
+                          pressedScale={0.94}
                           accessibilityRole="button"
                           accessibilityLabel={`${bar.workoutName}, ${formatInlineTonnageNoBreak(bar.volumeKg, unit)}`}
-                          style={styles.barCol}
+                          contentStyle={styles.barCol}
                         >
                           <View style={[styles.barWell, { backgroundColor: palette.well }]}>
                             <View
@@ -1202,7 +1171,7 @@ export function HistoryScreen({
                           >
                             {bar.label}
                           </Text>
-                        </Pressable>
+                        </TactilePressable>
                       );
                     })}
                   </ScrollView>
@@ -1235,10 +1204,16 @@ export function HistoryScreen({
                 {statsOverview.muscles.map((row) => (
                   <View key={row.id} style={styles.muscleRow}>
                     <View style={styles.muscleTopRow}>
-                      <Text style={[styles.muscleLabel, { color: palette.textPrimary }]}>
+                      <Text
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={1.25}
+                        style={[styles.muscleLabel, { color: palette.textPrimary }]}
+                      >
                         {row.label}
                       </Text>
                       <Text
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={1.2}
                         style={[
                           styles.muscleMeta,
                           TABULAR_NUMS_STYLE,
@@ -1533,19 +1508,7 @@ const styles = StyleSheet.create({
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 7,
-  },
-  microChip: {
-    minHeight: 36,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
-    borderWidth: 1,
-    justifyContent: 'center',
-  },
-  microChipText: {
-    fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 12,
+    gap: 8,
   },
   cardList: {
     gap: 10,
@@ -1610,17 +1573,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 12,
   },
-  calNavBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   calMonthTitle: {
     fontFamily: NATIVE_FONT_FAMILY.displaySemiBold,
     fontSize: 17,
+    flexShrink: 1,
+    textAlign: 'center',
   },
   calGridRow: {
     flexDirection: 'row',
@@ -1729,10 +1686,12 @@ const styles = StyleSheet.create({
   muscleLabel: {
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 13,
+    flexShrink: 1,
   },
   muscleMeta: {
     fontFamily: NATIVE_FONT_FAMILY.monoRegular,
     fontSize: 11.5,
+    flexShrink: 0,
   },
   barTrack: {
     height: 6,

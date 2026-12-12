@@ -6,10 +6,9 @@
  * - `LiftDossierSheetBody`: Compact exercise dossier (equipment, muscles, PR, recent history).
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -35,7 +34,7 @@ import {
   unitToKg,
   type SplitPresetId,
 } from '../../domain';
-import { RecessedWell, TactileButton, TactilePressable } from '../../kit';
+import { EmptySearchState, RecessedWell, TactileButton, TactilePressable } from '../../kit';
 import { tactile } from '../../native/tactile';
 import { capturePreDestructiveVaultSnapshot } from '../../native/vaultBackupService';
 import { useActiveSessionStore } from '../../state/activeSessionStore';
@@ -79,6 +78,16 @@ export function ChangeSplitSheetBody({
   const [selectedId, setSelectedId] = useState<SplitPresetId>(currentPresetId);
   const [applying, setApplying] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
 
   const handleApply = async () => {
     if (applying) return;
@@ -106,6 +115,7 @@ export function ChangeSplitSheetBody({
   return (
     <View style={styles.flexOne}>
       <ScrollView
+        ref={scrollRef}
         style={styles.flexOne}
         contentContainerStyle={styles.scrollPad}
         keyboardShouldPersistTaps="handled"
@@ -150,33 +160,21 @@ export function ChangeSplitSheetBody({
             >
               <View style={styles.presetHeader}>
                 <View style={styles.flexMin}>
-                  <View style={styles.presetTitleRow}>
-                    <Text
-                      style={[styles.presetTitle, { color: palette.textPrimary }]}
-                      numberOfLines={2}
-                    >
-                      {preset.name}
-                    </Text>
-                    <View
-                      style={[
-                        styles.dayCountBadge,
-                        {
-                          backgroundColor: isSelected ? palette.accentSoft : palette.well,
-                          borderColor: isSelected ? palette.accentBorder : palette.hairline,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.dayCountBadgeText,
-                          TABULAR_NUMS_STYLE,
-                          { color: isSelected ? palette.accentBright : palette.textSecondary },
-                        ]}
-                      >
-                        {dayCount}-Day
-                      </Text>
-                    </View>
-                  </View>
+                  <Text
+                    style={[styles.presetTitle, { color: palette.textPrimary }]}
+                    numberOfLines={2}
+                  >
+                    {preset.name}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.presetCadenceMeta,
+                      TABULAR_NUMS_STYLE,
+                      { color: isSelected ? palette.accentBright : palette.textMuted },
+                    ]}
+                  >
+                    {dayCount} workout {dayCount === 1 ? 'day' : 'days'} · {Math.max(0, 7 - dayCount)} rest
+                  </Text>
                   <Text style={[styles.presetDesc, { color: palette.textSecondary }]}>
                     {preset.tagline}
                   </Text>
@@ -263,6 +261,16 @@ export function AddProgramExerciseSheetBody({
   const [query, setQuery] = useState('');
   const [savingId, setSavingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [dayId]);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [dayId]);
 
   const customExercises = useMemo(
     () => profile?.customExercises ?? [],
@@ -323,6 +331,7 @@ export function AddProgramExerciseSheetBody({
       </View>
 
       <ScrollView
+        ref={scrollRef}
         style={styles.flexOne}
         contentContainerStyle={styles.scrollPad}
         keyboardShouldPersistTaps="handled"
@@ -344,53 +353,24 @@ export function AddProgramExerciseSheetBody({
         ) : null}
 
         {filtered.length === 0 ? (
-          <View
-            style={[
-              styles.emptySearchCard,
-              { backgroundColor: palette.well, borderColor: palette.border },
-            ]}
-          >
-            <Text style={[styles.emptySearchTitle, { color: palette.textPrimary }]}>
-              No exercises matched "{query.trim()}"
-            </Text>
-            <Text style={[styles.emptySearchSub, { color: palette.textMuted }]}>
-              Try another muscle group, equipment type, or clear your search.
-            </Text>
-            <Pressable
-              onPress={() => {
-                tactile.navTap();
-                setQuery('');
-              }}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Clear search"
-              style={[
-                styles.clearSearchBtn,
-                { backgroundColor: palette.surface, borderColor: palette.borderStrong },
-              ]}
-            >
-              <Text style={[styles.clearSearchText, { color: palette.textPrimary }]}>
-                Clear search
-              </Text>
-            </Pressable>
-          </View>
+          <EmptySearchState
+            query={query.trim()}
+            onClear={() => setQuery('')}
+          />
         ) : (
-          <View
-            style={[
-              styles.exGroup,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
-          >
+          <View style={[styles.exList, { borderTopColor: palette.hairline }]}>
             {filtered.map((ex, idx) => {
               const isLast = idx === filtered.length - 1;
               return (
-                <Pressable
+                <TactilePressable
                   key={ex.id}
+                  pressedScale={0.985}
+                  pressedOpacity={0.82}
                   disabled={savingId !== null}
                   onPress={() => void handleAdd(ex.id)}
                   accessibilityRole="button"
                   accessibilityLabel={`Add ${ex.name}`}
-                  style={[
+                  contentStyle={[
                     styles.exRow,
                     !isLast && {
                       borderBottomWidth: StyleSheet.hairlineWidth,
@@ -402,12 +382,15 @@ export function AddProgramExerciseSheetBody({
                     <Text style={[styles.exName, { color: palette.textPrimary }]} numberOfLines={1}>
                       {ex.name}
                     </Text>
-                    <Text style={[styles.exMeta, { color: palette.textMuted }]} numberOfLines={1}>
+                    <Text
+                      style={[styles.exMeta, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}
+                      numberOfLines={1}
+                    >
                       {formatMuscleLabel(ex.primaryMuscle)} · {ex.equipment} · {ex.reps} reps
                     </Text>
                   </View>
                   <Plus size={16} strokeWidth={2.2} color={palette.accentBright} />
-                </Pressable>
+                </TactilePressable>
               );
             })}
           </View>
@@ -467,6 +450,11 @@ export function LiftDossierSheetBody({
   const [repsDraft, setRepsDraft] = useState<number>(() => savedBaseline?.workingReps ?? 8);
   const [savingBaseline, setSavingBaseline] = useState<boolean>(false);
   const [baselineNotice, setBaselineNotice] = useState<string | null>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [exerciseId]);
 
   useEffect(() => {
     const kg = savedBaseline?.workingWeightKg;
@@ -534,6 +522,7 @@ export function LiftDossierSheetBody({
 
   return (
     <ScrollView
+      ref={scrollRef}
       contentContainerStyle={styles.dossierScroll}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
@@ -543,14 +532,20 @@ export function LiftDossierSheetBody({
         <View style={styles.dossierGrid}>
           <View style={styles.dossierStat}>
             <Text style={[styles.dossierLabel, { color: palette.textMuted }]}>Primary</Text>
-            <Text style={[styles.dossierValue, { color: palette.textPrimary }]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.dossierValue, { color: palette.textPrimary }]}
+            >
               {def ? formatMuscleLabel(def.primaryMuscle) : 'Full Body'}
             </Text>
           </View>
           <View style={[styles.dossierSep, { backgroundColor: palette.hairline }]} />
           <View style={styles.dossierStat}>
             <Text style={[styles.dossierLabel, { color: palette.textMuted }]}>Equipment</Text>
-            <Text style={[styles.dossierValue, { color: palette.textPrimary }]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.dossierValue, { color: palette.textPrimary }]}
+            >
               {def?.equipment ?? 'Free weight'}
             </Text>
           </View>
@@ -558,6 +553,7 @@ export function LiftDossierSheetBody({
           <View style={styles.dossierStat}>
             <Text style={[styles.dossierLabel, { color: palette.textMuted }]}>Est. 1RM</Text>
             <Text
+              numberOfLines={1}
               style={[
                 styles.dossierValue,
                 TABULAR_NUMS_STYLE,
@@ -726,12 +722,7 @@ export function LiftDossierSheetBody({
           <Text style={[styles.eyebrow, { color: palette.textMuted }]}>
             RECENT SESSIONS
           </Text>
-          <View
-            style={[
-              styles.historyGroup,
-              { backgroundColor: palette.surface, borderColor: palette.hairline },
-            ]}
-          >
+          <View style={[styles.historyList, { borderTopColor: palette.hairline }]}>
             {series
               .slice(-6)
               .reverse()
@@ -800,33 +791,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  presetTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
   presetTitle: {
     fontFamily: NATIVE_FONT_FAMILY.displaySemiBold,
     fontSize: 16.5,
     flexShrink: 1,
   },
-  dayCountBadge: {
-    borderRadius: 7,
-    borderWidth: 1,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    flexShrink: 0,
-  },
-  dayCountBadgeText: {
-    fontFamily: NATIVE_FONT_FAMILY.monoSemiBold,
-    fontSize: 10.5,
+  presetCadenceMeta: {
+    fontFamily: NATIVE_FONT_FAMILY.monoMedium,
+    fontSize: 11.5,
+    marginTop: 2,
   },
   presetDesc: {
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,
     fontSize: 12.5,
     lineHeight: 17.5,
-    marginTop: 3,
+    marginTop: 4,
   },
   radioDot: {
     width: 22,
@@ -863,7 +842,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 6,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   searchWrap: {
     paddingHorizontal: 18,
@@ -873,7 +852,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    height: 42,
+    height: 44,
     borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 12,
@@ -884,14 +863,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     paddingVertical: 0,
   },
-  exGroup: {
-    borderRadius: 14,
-    borderWidth: 1,
-    overflow: 'hidden',
+  exList: {
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   exRow: {
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingHorizontal: 4,
+    paddingVertical: 13,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -899,7 +876,7 @@ const styles = StyleSheet.create({
   },
   exName: {
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
-    fontSize: 14,
+    fontSize: 14.5,
   },
   exMeta: {
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,
@@ -908,7 +885,7 @@ const styles = StyleSheet.create({
   },
   dossierScroll: {
     paddingBottom: 18,
-    gap: 14,
+    gap: 16,
   },
   dossierGrid: {
     flexDirection: 'row',
@@ -916,11 +893,13 @@ const styles = StyleSheet.create({
   },
   dossierStat: {
     flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 4,
     alignItems: 'center',
     gap: 4,
   },
   dossierSep: {
-    width: 1,
+    width: StyleSheet.hairlineWidth,
     height: 30,
   },
   dossierLabel: {
@@ -933,10 +912,10 @@ const styles = StyleSheet.create({
     textTransform: 'capitalize',
   },
   baselineCard: {
-    borderRadius: 15,
+    borderRadius: 16,
     borderWidth: 1,
-    padding: 13,
-    gap: 10,
+    padding: 14,
+    gap: 12,
   },
   baselineTopRow: {
     flexDirection: 'row',
@@ -957,14 +936,14 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    height: 42,
+    height: 44,
     borderRadius: 11,
     borderWidth: 1,
     paddingHorizontal: 4,
   },
   baselineStepBtn: {
-    width: 34,
-    height: 34,
+    width: 36,
+    height: 36,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
@@ -985,15 +964,15 @@ const styles = StyleSheet.create({
   baselineRepsGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 42,
+    height: 44,
     borderRadius: 11,
     borderWidth: 1,
     paddingHorizontal: 3,
     gap: 2,
   },
   baselineStepBtnSm: {
-    width: 30,
-    height: 34,
+    width: 32,
+    height: 36,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1021,10 +1000,8 @@ const styles = StyleSheet.create({
   historyBlock: {
     gap: 8,
   },
-  historyGroup: {
-    borderRadius: 14,
-    borderWidth: 1,
-    overflow: 'hidden',
+  historyList: {
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   eyebrow: {
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
@@ -1032,7 +1009,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.9,
   },
   historyRow: {
-    paddingHorizontal: 14,
     paddingVertical: 11,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1061,34 +1037,5 @@ const styles = StyleSheet.create({
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 13,
     lineHeight: 18,
-  },
-  emptySearchCard: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 16,
-    alignItems: 'center',
-    gap: 8,
-  },
-  emptySearchTitle: {
-    fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 14,
-    textAlign: 'center',
-  },
-  emptySearchSub: {
-    fontFamily: NATIVE_FONT_FAMILY.sansRegular,
-    fontSize: 12.5,
-    lineHeight: 17.5,
-    textAlign: 'center',
-  },
-  clearSearchBtn: {
-    marginTop: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  clearSearchText: {
-    fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
-    fontSize: 12.5,
   },
 });

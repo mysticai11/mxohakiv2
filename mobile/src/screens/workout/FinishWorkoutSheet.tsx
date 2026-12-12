@@ -8,7 +8,7 @@
  * - `Keep Lifting` secondary button + visually separated crimson `Discard Workout` with confirmation.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
   ScrollView,
@@ -84,6 +84,11 @@ export function FinishWorkoutSheet({
     [activeSession, initialNowMs]
   );
   const [trimmedToLastSet, setTrimmedToLastSet] = useState<boolean>(false);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
 
   if (!activeSession) return null;
 
@@ -173,6 +178,7 @@ export function FinishWorkoutSheet({
 
   return (
     <ScrollView
+      ref={scrollRef}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
@@ -214,10 +220,16 @@ export function FinishWorkoutSheet({
       ) : (
         <RecessedWell radius={14} padding={12}>
           <View style={styles.summaryRow}>
-            <Text style={[styles.summaryLabel, { color: palette.textSecondary }]}>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.25}
+              style={[styles.summaryLabel, { color: palette.textSecondary }]}
+            >
               Logged Working Sets
             </Text>
             <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.25}
               style={[
                 styles.summaryValue,
                 TABULAR_NUMS_STYLE,
@@ -242,7 +254,10 @@ export function FinishWorkoutSheet({
           ]}
         >
           <View style={styles.forgottenCopy}>
-            <Text style={[styles.forgottenTitle, { color: palette.copperText }]}>
+            <Text
+              maxFontSizeMultiplier={1.25}
+              style={[styles.forgottenTitle, TABULAR_NUMS_STYLE, { color: palette.copperText }]}
+            >
               {forgottenGuard.idleMinutes > 20
                 ? `Last set logged ${forgottenGuard.idleMinutes} min ago`
                 : `Session running for ${formatDuration(forgottenGuard.elapsedMinutes)}`}
@@ -261,7 +276,11 @@ export function FinishWorkoutSheet({
               { backgroundColor: palette.surface, borderColor: palette.copper },
             ]}
           >
-            <Text style={[styles.trimChipText, TABULAR_NUMS_STYLE, { color: palette.copperText }]}>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.25}
+              style={[styles.trimChipText, TABULAR_NUMS_STYLE, { color: palette.copperText }]}
+            >
               Trim to {formatDuration(forgottenGuard.suggestedDurationMinutes)}
             </Text>
           </TactilePressable>
@@ -278,6 +297,8 @@ export function FinishWorkoutSheet({
             </Text>
           </View>
           <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.25}
             style={[
               styles.sectionReadout,
               TABULAR_NUMS_STYLE,
@@ -314,12 +335,14 @@ export function FinishWorkoutSheet({
       </View>
 
       {/* Separate Control 2: Completion Time (clamped <= now) */}
-      <View style={styles.section}>
+      <View style={[styles.section, styles.sectionDivided, { borderTopColor: palette.hairline }]}>
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionEyebrow, { color: palette.textMuted }]}>
             COMPLETION TIME
           </Text>
           <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.25}
             style={[
               styles.sectionReadout,
               TABULAR_NUMS_STYLE,
@@ -349,7 +372,7 @@ export function FinishWorkoutSheet({
       </View>
 
       {/* Optional Session Notes */}
-      <View style={styles.section}>
+      <View style={[styles.section, styles.sectionDivided, { borderTopColor: palette.hairline }]}>
         <Text style={[styles.sectionEyebrow, { color: palette.textMuted }]}>
           SESSION NOTES (OPTIONAL)
         </Text>
@@ -464,7 +487,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
   },
+  summaryHairlineRow: {
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   summaryLabel: {
+    flexShrink: 1,
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 13,
   },
@@ -474,6 +502,10 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: 8,
+  },
+  sectionDivided: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 14,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -518,7 +550,7 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   discardDivider: {
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: 14,
     marginTop: 2,
   },

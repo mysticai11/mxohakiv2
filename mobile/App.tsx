@@ -34,6 +34,7 @@ import {
   openNativeSqliteDatabase,
 } from './src/data/sqliteDatabase';
 import { VaultRepository } from './src/data/vaultRepository';
+import { getExerciseById } from './src/domain';
 import { ANATOMY_REGIONS } from './src/graphics/anatomy/anatomyVectors';
 import {
   PhysicsSheetPortal,
@@ -71,6 +72,8 @@ import {
   LiftDossierSheetBody,
 } from './src/screens/programs/ProgramSheets';
 import { SplitBalanceDiffSheet } from './src/screens/programs/SplitBalanceDiffSheet';
+import { ExerciseBaselineEditSheetBody } from './src/screens/settings/ExerciseBaselinesScreen';
+import { SettingsProfileEditSheetBody } from './src/screens/settings/SettingsVaultScreen';
 import {
   LogWeightSheetBody,
   MuscleDetailSheetBody,
@@ -359,6 +362,28 @@ function HakiLayerCake(): React.ReactElement {
             title: 'Exercise Details',
             subtitle: 'Muscles, history & personal bests',
             content: <LiftDossierSheetBody exerciseId={entry.exerciseId} />,
+          };
+
+        case 'exercise_baseline_edit': {
+          const customExercises = useActiveSessionStore.getState().profile?.customExercises ?? [];
+          const ex = getExerciseById(entry.exerciseId, customExercises);
+          return {
+            title: ex?.name ?? 'Exercise Baseline',
+            subtitle: 'Starting working weight & rep target',
+            content: (
+              <ExerciseBaselineEditSheetBody
+                exerciseId={entry.exerciseId}
+                onClose={closePhase5Sheet}
+              />
+            ),
+          };
+        }
+
+        case 'settings_profile_edit':
+          return {
+            title: 'Edit Profile',
+            subtitle: 'Avatar, display name & training focus',
+            content: <SettingsProfileEditSheetBody onClose={closePhase5Sheet} />,
           };
       }
     },

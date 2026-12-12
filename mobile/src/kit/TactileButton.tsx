@@ -24,6 +24,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -101,6 +102,7 @@ export function TactileButton({
         x: event.nativeEvent.pageX,
         y: event.nativeEvent.pageY,
       };
+      cancelAnimation(pressSV);
       pressSV.value = withSpring(1, SPRING_PRESETS.pressDown);
     },
     [disabled, pressSV]
@@ -116,6 +118,7 @@ export function TactileButton({
       if (dist > 18) {
         // Finger dragged out: cancel press silently without release click
         dragCancelledRef.current = true;
+        cancelAnimation(pressSV);
         pressSV.value = withSpring(0, SPRING_PRESETS.pressReleaseQuick);
       }
     },
@@ -124,6 +127,7 @@ export function TactileButton({
 
   const handlePressOut = useCallback(() => {
     if (disabled) return;
+    cancelAnimation(pressSV);
     pressSV.value = withSpring(
       0,
       isHeavy && !dragCancelledRef.current
@@ -147,6 +151,7 @@ export function TactileButton({
       }
 
       if (variant === 'primary') {
+        cancelAnimation(sweepSV);
         sweepSV.value = -1.2;
         sweepSV.value = withSequence(
           withTiming(1.4, {
