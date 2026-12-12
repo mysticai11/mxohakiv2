@@ -1772,9 +1772,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 0.8,
   },
-  flexOne: {
-    flex: 1,
-  },
   flexMin: {
     flex: 1,
     minWidth: 0,

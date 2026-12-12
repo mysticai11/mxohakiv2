@@ -321,12 +321,6 @@ function PostWorkoutSummaryView({
   });
   const [savingTime, setSavingTime] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const summaryScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
-
-  useEffect(() => {
-    summaryScrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [summary.workout.id]);
-
   // Guardrail 2: Single-fire weighted reveal latch per completed workout ID
   const summaryScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
   const latchedWorkoutIdRef = useRef<string | null>(null);
@@ -849,7 +843,6 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
     setNoteOpen(false);
   }, [activeExercise?.exerciseId, savedNote]);
 
-  const bodyScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
   const prevExIdxRef = useRef<number>(safeExIdx);
   useEffect(() => {
     bodyScrollRef.current?.scrollTo({ y: 0, animated: false });

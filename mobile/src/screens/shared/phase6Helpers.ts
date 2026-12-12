@@ -246,36 +246,6 @@ export function formatSessionCountLabel(count: number): string {
   return `${n} ${n === 1 ? 'session' : 'sessions'}`;
 }
 
-/**
- * Deterministic base slug for Poster Studio exports (day/week/month/quarter).
- */
-export function getPosterTargetSlug(target: PosterExportTarget): string {
-  switch (target.scope) {
-    case 'day':
-      return `haki-session-${target.workout.id}-${target.workout.dateKey}`;
-    case 'week':
-      return `haki-week-${target.block.weekStartKey}`;
-    case 'month':
-      return `haki-month-${target.block.monthPrefix}`;
-    case 'quarter':
-      return `haki-quarter-${target.block.id}`;
-  }
-}
-
-/**
- * Builds a sanitized timestamped PNG filename so repeated exports never collide or serve stale cache files.
- */
-export function buildTimestampedPosterFilename(baseSlug: string, timestampMs: number): string {
-  const cleaned = baseSlug
-    .trim()
-    .replace(/\.png$/i, '')
-    .replace(/[^a-zA-Z0-9._-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80);
-  const safeBase = cleaned || 'haki-poster';
-  return `${safeBase}-${Math.trunc(timestampMs)}.png`;
-}
-
 /* ───────────────────────────────────────────────────────────────────────────
  * 5. Authentic Metric / Imperial Plate Display (Zero 44.09 lb Artifacts)
  * ─────────────────────────────────────────────────────────────────────────── */

@@ -8,8 +8,8 @@ import {
 } from '../analytics';
 import { getExerciseById, normalizeExerciseName } from '../exercises/catalog';
 import { formatSetCount } from '../formatters';
+import type { ExerciseBaseline } from '../textImport/types';
 import type {
-  ExerciseBaseline,
   ExerciseDefinition,
   WeightEntry,
   WorkoutRecord,
@@ -359,7 +359,7 @@ export function selectPRLedgerEntries(
     if (!base || !base.seedPR) continue;
     const wKg = base.workingWeightKg;
     const reps = base.workingReps;
-    if (!Number.isFinite(wKg) || wKg <= 0 || !Number.isFinite(reps) || reps <= 0) continue;
+    if (wKg === null || !Number.isFinite(wKg) || wKg <= 0 || !Number.isFinite(reps) || reps <= 0) continue;
 
     const lookupKey = base.exerciseId;
     let cat = resolvedCatCache.get(lookupKey);
@@ -401,10 +401,11 @@ export function selectPRLedgerEntries(
 
     const syntheticSet: WorkoutSet = {
       id: `baseline_${key}`,
+      setNumber: 1,
       weightKg: wKg,
       reps,
       isCompleted: true,
-      setType: 'normal',
+      setType: 'working',
     };
     if (accumulatePRLedgerSets(acc, [syntheticSet], dateKey)) {
       if (created) {

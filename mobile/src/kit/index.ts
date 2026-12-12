@@ -12,7 +12,6 @@ export {
 } from './TactileButton';
 export { TactilePressable, type TactilePressableProps } from './TactilePressable';
 export { TactileSwitch, type TactileSwitchProps } from './TactileSwitch';
-export { TactileSwitch, type TactileSwitchProps } from './TactileSwitch';
 export {
   ScrubbableRail,
   type ScrubbableRailOption,

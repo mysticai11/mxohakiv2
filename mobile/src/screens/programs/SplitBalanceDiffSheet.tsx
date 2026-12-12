@@ -114,16 +114,6 @@ export function SplitBalanceDiffSheet({
   useEffect(() => {
     if (pickerMode) {
       pickerScrollRef.current?.scrollTo({ y: 0, animated: false });
-    } else {
-      diffScrollRef.current?.scrollTo({ y: 0, animated: false });
-    }
-  }, [pickerMode]);
-  const diffScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
-  const pickerScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
-
-  useEffect(() => {
-    if (pickerMode) {
-      pickerScrollRef.current?.scrollTo({ y: 0, animated: false });
     } else if (phase.kind === 'reviewing_diff') {
       diffScrollRef.current?.scrollTo({ y: 0, animated: false });
     }

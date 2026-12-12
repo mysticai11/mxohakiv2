@@ -83,11 +83,6 @@ export function ChangeSplitSheetBody({
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, []);
-  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
-
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, []);
 
   const handleApply = async () => {
     if (applying) return;
@@ -261,11 +256,6 @@ export function AddProgramExerciseSheetBody({
   const [query, setQuery] = useState('');
   const [savingId, setSavingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
-
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [dayId]);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
 
   useEffect(() => {
