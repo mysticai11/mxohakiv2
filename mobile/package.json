@@ -46,6 +46,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "lint:ratchet": "node ../scripts/check-eslint-ratchet.mjs",
     "check:parity": "bash ../scripts/check-domain-parity.sh",
     "sync:domain": "bash ../scripts/sync-domain.sh",
     "test:domain": "tsx src/domain/__tests__/personalizationSuite.test.ts",

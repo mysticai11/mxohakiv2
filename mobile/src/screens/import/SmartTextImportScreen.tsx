@@ -1549,7 +1549,7 @@ export function SmartTextImportScreen({
                                       { color: palette.accentBright },
                                     ]}
                                   >
-                                    Keep "{block.rawName}" as Custom Exercise
+                                    Keep &ldquo;{block.rawName}&rdquo; as Custom Exercise
                                   </Text>
                                 </TactilePressable>
 

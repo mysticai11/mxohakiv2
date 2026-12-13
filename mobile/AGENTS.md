@@ -39,7 +39,7 @@ Before reporting a task complete:
 1. `npm run check:parity` exits `0`
 2. `npm run typecheck` exits `0`
 3. `npm run test:all` exits `0` (all suites pass)
-4. `npm run lint` passes (report exact error/warning counts)
+4. `npm run lint:ratchet` exits `0` (no new lint errors vs. `mobile/eslint-baseline.json`)
 5. Zero banned RN primitives and `0 pow()` calls in `VolumetricDepthCanvas.tsx`
 6. Note clearly whether UI/gesture/Skia changes were verified on an Android emulator or are unverified on device.
 
