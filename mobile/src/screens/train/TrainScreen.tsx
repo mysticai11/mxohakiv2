@@ -2,7 +2,7 @@
  * HAKI Train Screen — Serene Home (Phase 7 Round 3)
  *
  * Architectural Blueprint:
- * - Clean Top Bar (`paddingHorizontal: 20`): Left `HAKI` wordmark + quiet `Week N`;
+ * - Clean Top Bar (`paddingHorizontal: 16`, `SPACING.screenHorizontal`): Left `HAKI` wordmark + quiet `Week N`;
  *   Right canonical single-source bodyweight pill (`72.0 kg` -> opens `weight_log`) +
  *   `36×36` circular machined Avatar badge (44dp+ touch target via hitSlop -> Settings & Backup).
  * - Two Volumetric `<DepthCard>` surfaces ONLY:

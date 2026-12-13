@@ -80,10 +80,13 @@ import {
   type ParsedSession,
 } from '../domain/textImport';
 import type { SessionDraftLift } from '../domain/splitBalancer';
-import type { SoundLevel } from '../native/audio';
 import { restTimerService } from '../native/restTimerService';
 import { vaultBackupService } from '../native/vaultBackupService';
-import { clearPersistedPreferences, usePreferencesStore } from './preferencesStore';
+import {
+  clearPersistedPreferences,
+  usePreferencesStore,
+  type SoundLevel,
+} from './preferencesStore';
 import { useSheetStore } from './sheetStore';
 
 export interface DeletedSetUndoSnapshot {

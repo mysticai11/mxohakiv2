@@ -415,7 +415,7 @@ export function SlideToLogBar({
       : palette.bg;
 
   const thumbIconColor = isPR
-    ? '#FFFFFF'
+    ? (isDark ? palette.textPrimary : palette.ctaText)
     : isCompleted
       ? palette.accentInk
       : palette.textPrimary;
@@ -452,7 +452,7 @@ export function SlideToLogBar({
       ? palette.accentBright
       : isDark
         ? palette.accent
-        : '#FAF8F4';
+        : palette.ctaText;
 
   return (
     <GestureDetector gesture={gesture}>

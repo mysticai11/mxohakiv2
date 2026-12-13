@@ -62,7 +62,7 @@ export function MuscleBreakdownScreen({
   initialMuscle = null,
   onBack,
 }: MuscleBreakdownScreenProps): React.ReactElement {
-  const { palette, isDark } = useTheme();
+  const { palette } = useTheme();
   const insets = useSafeAreaInsets();
   const { todayKey } = useForegroundClock();
 
@@ -115,8 +115,8 @@ export function MuscleBreakdownScreen({
     });
   }, [filter, initialMuscle, summary.entries]);
 
-  const recoveringColor = isDark ? '#D48754' : '#B85D2A';
-  const fatiguedColor = isDark ? '#DE505B' : '#C93842';
+  const recoveringColor = palette.copper;
+  const fatiguedColor = palette.dangerText;
   const freshColor = palette.accentBright;
 
   return (

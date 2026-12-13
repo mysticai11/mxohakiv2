@@ -103,6 +103,7 @@ import {
 import { usePreferencesStore } from '../../state/preferencesStore';
 import { useRestTimer } from '../../state/useRestTimer';
 import { NATIVE_FONT_FAMILY, TABULAR_NUMS_STYLE, useTheme } from '../../theme';
+import { DARK_CARBON_PALETTE } from '../../theme/tokens';
 import { SlideToLogBar } from './SlideToLogBar';
 import {
   clampCompletionTimestampMs,
@@ -246,7 +247,7 @@ function PocketGuardOverlay({
     >
       <View style={styles.pocketCenter}>
         <View style={styles.pocketBadge}>
-          <Lock size={14} strokeWidth={2} color="#D48754" />
+          <Lock size={14} strokeWidth={2} color={DARK_CARBON_PALETTE.copper} />
           <Text style={styles.pocketBadgeText}>POCKET GUARD</Text>
         </View>
 
