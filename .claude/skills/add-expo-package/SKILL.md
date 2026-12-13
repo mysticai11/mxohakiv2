@@ -20,4 +20,4 @@ description: Workflow and guardrails for adding or updating Expo/RN packages in 
 4. **Sync Lockfile & Verify:**
    - Commit both `mobile/package.json` and `mobile/package-lock.json`.
    - Run `cd mobile && npm ci --include=dev` (must exit `0`), `npm run typecheck`, `npm run test:all`, and `npm run check:parity`.
-5. **Dev Build Note:** Any new native module requires rebuilding the Android dev client (`npx expo run:android` or user-approved EAS build) before testing on device/emulator.
+5. **Dev Build Note:** Any new native module (such as `expo-notifications`) requires rebuilding the Android dev client (`npx expo run:android` or user-approved EAS build) before testing on device/emulator. **Expo Go is NOT valid for testing native notification/SDK 58 modules.**

@@ -57,6 +57,7 @@ import {
   type Phase5SheetEntry,
 } from './src/navigation/Phase5OverlayHost';
 import { deletePersistedMediaFile } from './src/native/files';
+import { restTimerService } from './src/native/restTimerService';
 import { tactile } from './src/native/tactile';
 import {
   StrengthRecordsSheetBody,
@@ -480,6 +481,7 @@ export default function App(): React.ReactElement | null {
         if (rest.endsAtMs !== null && !rest.acknowledged) {
           reconcileRestTimerOnForeground(rest.endsAtMs, () => {
             tactile.restComplete();
+            void restTimerService.cancelIfExpired();
           });
         }
       }

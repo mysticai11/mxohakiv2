@@ -20,6 +20,12 @@ import { VaultRepository } from '../data/vaultRepository';
 import { createWebMemoryDatabase } from '../data/webMemoryDatabase';
 import { parseWorkoutTextOffline } from '../domain/textImport';
 import {
+  resetRestTimerServiceForTesting,
+  restTimerService,
+  setNotificationsModuleForTesting,
+  type NotificationsModuleLike,
+} from '../native/restTimerService';
+import {
   audio,
   HAKI_NATIVE_AUDIO_MODE,
   isAudioPreloaded,
@@ -584,6 +590,65 @@ test('audio: non-interrupting audio mode, preload guard, 0.0 / 0.62 / 1.0 gain s
   }
 
   setAudioDriverForTest(null);
+});
+
+test('restTimerService: channel, contextual permission (no nag), replace on update, cancel on stop/foreground', async () => {
+  resetRestTimerServiceForTesting();
+  const calls: string[] = [];
+  let nextId = 1;
+  let granted = true;
+  let requestCalls = 0;
+
+  const mockNotif: NotificationsModuleLike = {
+    AndroidImportance: { HIGH: 4 },
+    SchedulableTriggerInputTypes: { DATE: 'date' },
+    async setNotificationChannelAsync(id) {
+      calls.push(`channel:${id}`);
+    },
+    async getPermissionsAsync() {
+      return { granted };
+    },
+    async requestPermissionsAsync() {
+      requestCalls += 1;
+      return { granted };
+    },
+    async scheduleNotificationAsync(req) {
+      const id = `notif-${nextId++}`;
+      calls.push(`schedule:${id}:${req.content.body}`);
+      return id;
+    },
+    async cancelScheduledNotificationAsync(id) {
+      calls.push(`cancel:${id}`);
+    },
+  };
+
+  setNotificationsModuleForTesting(mockNotif);
+
+  const future1 = Date.now() + 90_000;
+  await restTimerService.start(future1, 90, 'Bench Press');
+  assert.deepEqual(calls, ['channel:rest-timer', 'schedule:notif-1:Next up: Bench Press']);
+
+  const future2 = Date.now() + 120_000;
+  await restTimerService.update(future2, 120);
+  assert.deepEqual(calls.slice(2), ['cancel:notif-1', 'schedule:notif-2:Next up: Bench Press']);
+
+  await restTimerService.stop();
+  assert.equal(calls[calls.length - 1], 'cancel:notif-2');
+
+  const future3 = Date.now() + 10_000;
+  await restTimerService.start(future3, 10, 'Squat');
+  await restTimerService.cancelIfExpired(future3 + 1);
+  assert.equal(calls[calls.length - 1], 'cancel:notif-3');
+
+  resetRestTimerServiceForTesting();
+  setNotificationsModuleForTesting(mockNotif);
+  granted = false;
+  requestCalls = 0;
+  await restTimerService.start(Date.now() + 60_000, 60, 'Row');
+  await restTimerService.start(Date.now() + 60_000, 60, 'Curl');
+  assert.equal(requestCalls, 1);
+
+  resetRestTimerServiceForTesting();
 });
 
 async function main(): Promise<void> {

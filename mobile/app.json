@@ -72,6 +72,12 @@
           "granularPermissions": ["photo"]
         }
       ],
+      [
+        "expo-notifications",
+        {
+          "color": "#5E9474"
+        }
+      ],
       "expo-sharing"
     ],
     "extra": {
