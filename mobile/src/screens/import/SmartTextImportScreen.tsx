@@ -1341,6 +1341,7 @@ export function SmartTextImportScreen({
                           <TextInput
                             keyboardType="number-pad"
                             returnKeyType="done"
+                            selectTextOnFocus
                             onSubmitEditing={() => Keyboard.dismiss()}
                             value={durationDrafts[sess.id] ?? String(sess.durationMinutes)}
                             onChangeText={(txt) => {
@@ -1640,6 +1641,7 @@ export function SmartTextImportScreen({
                                     <TextInput
                                       keyboardType="decimal-pad"
                                       returnKeyType="done"
+                                      selectTextOnFocus
                                       onSubmitEditing={() => Keyboard.dismiss()}
                                       value={weightVal}
                                       placeholder="BW"
@@ -1688,6 +1690,7 @@ export function SmartTextImportScreen({
                                     <TextInput
                                       keyboardType="number-pad"
                                       returnKeyType="done"
+                                      selectTextOnFocus
                                       onSubmitEditing={() => Keyboard.dismiss()}
                                       value={repsVal}
                                       accessibilityLabel={`${resolvedName} set ${idx + 1} reps`}
