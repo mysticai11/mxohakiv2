@@ -52,6 +52,7 @@ Before reporting a task complete:
 5. **Device Verification:** UI, gesture, or Skia changes require an emulator check (`mobile-mcp` or `.maestro/`) OR an explicit `"not verified on device"` note.
 6. **Native Dependencies & Permissions:** Ask the user before adding any new native dependency or Android permission.
 7. **Lessons Learned Discipline:** Whenever corrected on a mistake, add a one-line entry under **Lessons Learned** below so it is not repeated.
+8. **Handoff Discipline:** Before finishing any task, update `docs/AGENT_HANDOFF.md`.
 
 ## Lessons Learned
 - Leaf-isolate `useRestTimer()` (`RestVernierHairline`, `RestTimerPillLeaf`) so 250 ms timer ticks never re-render `ActiveWorkoutScreen`.
