@@ -73,8 +73,8 @@
 9. **Eliminate remaining hardcoded colors & header padding drift** *(Done in `polish(tokens)`)*
    - **Evidence:** Replaced genuine UI chrome hex drift in `SlideToLogBar.tsx`, `MuscleBreakdownScreen.tsx`, and `ActiveWorkoutScreen.tsx:249` with `tokens.ts` palette values, and synced `TrainScreen.tsx:5` doc comment (`20` → `16`). Intentional `PosterStudioScreen` photo presets and `#000000` OLED Pocket Guard preserved.
    - **Effort:** `S` | **Risk:** Low | **Owner approval required:** No.
-10. **Tactile & audio cleanup + legacy facade consolidation**
-    - **Evidence:** `mobile/src/native/tactile.ts` (`setLatch` uses `medium`/`success`, `restComplete` uses `selection` + `impactLight`, preloaded `air_glide.wav` unused); `mobile/src/native/haptics.ts`, `audio.ts`, and `mobile/src/assets/audioMap.ts` remain only for `SoundLevel` (`activeSessionStore.ts:83`) and `phase2NativeCore.test.ts`.
+10. **Tactile & audio feel tuning (device-dependent)**
+    - **Evidence:** Legacy `haptics.ts`, `audio.ts`, and `audioMap.ts` have been retired and tests migrated to `mobile/src/native/tactile.ts`. Remaining decision (requires phone): whether to adjust `setLatch`/`restComplete` cues or drop unused `air_glide.wav`.
     - **Effort:** `S` | **Risk:** Low | **Owner approval required:** No (test audio/haptics on device).
 11. **First closed-loop `/haki-ui-critique` pass (Dark Carbon, Daylight Paper, `font_scale 1.3`, WCAG 2.2 AA)**
     - **Evidence:** `.agents/skills/haki-ui-critique/SKILL.md` written; awaits `mobile-mcp` global config + Android emulator. Verify `accentInk` contrast, `maxFontSizeMultiplier`, and SC 2.5.7 drag-alternative taps.

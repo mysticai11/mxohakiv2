@@ -54,6 +54,9 @@ npm run lint                       # Full ESLint output
 | `d6460c1` | Hardened `inspectBackupHeader()` against array/wrong-version `.haki` files, removed `signed`/`SHA-256` user-facing jargon, and added corrupt/wrong-version/failed-rollback tests | `tsc`: 0; `test:phase2`: 9/9; `lint:ratchet`: PASS |
 | `685b1a4` | Re-armed or cleared `restTimerService` notifications on mid-workout `hydrate()` restart with pure Node test | `tsc`: 0; `test:phase2`: 10/10; `lint:ratchet`: PASS |
 | `b292cfe` | Replaced genuine UI hex drift (`SlideToLogBar.tsx`, `MuscleBreakdownScreen.tsx`, `ActiveWorkoutScreen.tsx:249`), synced `TrainScreen.tsx:5` doc (`16`), and imported `SoundLevel` from `preferencesStore` | `tsc`: 0; `lint:ratchet`: PASS |
+| `d310922` | Synced `DESIGN.md`, `BACKLOG.md`, and `AGENT_HANDOFF.md` | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
+| `976afc9` | Added `maxFontSizeMultiplier={1.25}` on `RestTimerPillLeaf` & plain-English `"reps left"` RIR accessibility labels | `tsc`: 0 |
+| `61c87e4` | Migrated `phase2NativeCore.test.ts` onto `tactile.ts` (`10/10`) and removed legacy `haptics.ts`, `audio.ts`, and `audioMap.ts` | `tsc`: 0; `test:phase2`: 10/10; `lint:ratchet`: PASS |
 
 **Vite `GEMINI_API_KEY` audit (read-only):** `GEMINI_API_KEY` appears ONLY in `.env.example` — NOT referenced in `vite.config.ts` or `src/` — so it is **not** injected into the client bundle. No `.env` or secret files are tracked or staged.
 
@@ -105,7 +108,7 @@ npm run lint                       # Full ESLint output
 ### 3.7 Design System Inconsistencies (`docs/DESIGN.md` §9)
 - **Tokens:** Genuine UI chrome hex drift (`SlideToLogBar.tsx`, `MuscleBreakdownScreen.tsx`, `ActiveWorkoutScreen.tsx:249`) and `TrainScreen.tsx:5` doc comment (`16`) resolved; intentional `PosterStudioScreen` presets and `#000000` OLED Pocket Guard remain.
 - **Motion:** Some `withTiming` calls omit `reduceMotion` (defaults to `ReduceMotion.System` in Reanimated 4; `0` hits for `ReducedMotionConfig` or `ReduceMotion.Never`).
-- **Haptics & Sound:** Legacy `haptics.ts` / `audio.ts` / `audioMap.ts` remain only for `phase2NativeCore.test.ts` (`activeSessionStore.ts` now imports `SoundLevel` from `preferencesStore`); preloaded `air_glide.wav` is intentionally muted in `tactile.ts`; `setLatch`/`restComplete` differ from proposed target map.
+- **Haptics & Sound:** Legacy `haptics.ts`, `audio.ts`, and `audioMap.ts` are retired (`tactile.ts` is the sole facade); preloaded `air_glide.wav` is intentionally muted in `tactile.ts`; `setLatch`/`restComplete` feel tuning awaits device verification.
 
 ### 3.8 Backlog, Third-Party Audit & Global Skills (`docs/BACKLOG.md`)
 - Installed approved global skills (`react-native-best-practices` @ `59e9d174`, `expo-animation` @ `6ec5639d`) to `~/.gemini/antigravity/skills/` (skipped `expo-design-system`).
