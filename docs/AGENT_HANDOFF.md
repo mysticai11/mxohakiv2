@@ -47,7 +47,9 @@ npm run lint                       # Full ESLint output
 | `f14e966` | Added `expo-notifications` plugin to `mobile/app.json`, non-nagging contextual permission guard + `cancelIfExpired()` in `restTimerService.ts`, `App.tsx` foreground cancel, and pure Node tests in `phase2NativeCore.test.ts` | `test:phase2`: 9/9; `tsc`: 0; `lint:ratchet`: PASS |
 | `eba7015` | Cleaned up `docs/AGENT_HANDOFF.md` & switched `Phase5OverlayHost.tsx:196` `phase5SheetOpenFlag` to `useLayoutEffect` | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
 | `7afe477` | Removed legacy web (`src/`, `public/`, Vite) & Capacitor (`android/`, `android-apk.yml`); promoted `mobile/src/domain/` to canonical | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
-| *Pending* | Added `docs/DESIGN.md`, `.agents/skills/haki-design-system/SKILL.md` (mirrored to `.claude/skills/`), extended `check-domain-parity.sh`, and added design rule in `mobile/AGENTS.md` | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
+| `1c775d3` | Added `docs/DESIGN.md`, `.agents/skills/haki-design-system/SKILL.md` (mirrored to `.claude/skills/`), extended `check-domain-parity.sh`, and added design rule in `mobile/AGENTS.md` | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
+| `007cc53` | Aligned `mobile/app.json` light splash to `#EBE6DC` and synced stale comments in `tokens.ts`, `AppNavigator.tsx`, and `audioMap.ts` | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
+| `05765c4` | Added 5 repo-grounded craft/workflow skills (`haki-motion`, `haki-tactile-audio`, `haki-brand-icon`, `haki-ui-critique`, `polish-feature`), added WCAG 2.2 AA/SC 2.5.7 rules to `haki-design-system`, mirrored to `.claude/skills/`, extended `check-domain-parity.sh` (10 skills), and ignored `.tmp/` | Parity: 0; `tsc`: 0 |
 
 **Vite `GEMINI_API_KEY` audit (read-only):** `GEMINI_API_KEY` appears ONLY in `.env.example` — NOT referenced in `vite.config.ts` or `src/` — so it is **not** injected into the client bundle. No `.env` or secret files are tracked or staged.
 
@@ -97,9 +99,13 @@ npm run lint                       # Full ESLint output
 - `mobile/src/screens/history/HistoryScreen.tsx` (~1,809 LOC)
 
 ### 3.7 Design System Inconsistencies (`docs/DESIGN.md` §9)
-- **Tokens:** Stale header hexes in `tokens.ts`, `app.json` light splash `#F4F2EC` vs `#EBE6DC`, 32 raw hexes in `screens/`, `TrainScreen` header `20` vs `SPACING.screenHorizontal` `16`.
-- **Motion:** `withTiming` missing `ReduceMotion.System` in 3 files; `AppNavigator.tsx` doc comment (`0.935`, `26`) ≠ `MOTION_THRESHOLDS` (`0.976`, `20`).
-- **Haptics & Sound:** Duplicate `haptics.ts` / `audio.ts` alongside `tactile.ts`; JSDoc gain claims (`0.62`/`1.0`) ≠ code (`0.45`/`0.78`); preloaded `air_glide.wav` unused; `setLatch`/`restComplete` differ from proposed target map.
+- **Tokens:** 32 raw hexes remain in `mobile/src/screens/`; `TrainScreen.tsx` header horizontal padding uses `20` vs `SPACING.screenHorizontal` (`16`). *(Light splash `#EBE6DC` and stale comments in `tokens.ts`/`AppNavigator.tsx` were synced in `007cc53`.)*
+- **Motion:** Some `withTiming` calls omit `reduceMotion` (defaults to `ReduceMotion.System` in Reanimated 4; `0` hits for `ReducedMotionConfig` or `ReduceMotion.Never`).
+- **Haptics & Sound:** Legacy `haptics.ts` / `audio.ts` / `audioMap.ts` remain only for `SoundLevel` (`activeSessionStore.ts`) and `phase2NativeCore.test.ts`; JSDoc comments in `audio.ts`/`audioMap.ts` were synced to `0.45`/`0.78`; preloaded `air_glide.wav` is intentionally muted in `tactile.ts`; `setLatch`/`restComplete` differ from proposed target map.
+
+### 3.8 Backlog, Third-Party Audit & Craft Skills (`docs/BACKLOG.md`)
+- Verified research claims against the live repo, audited third-party skill candidates (`callstackincubator/agent-skills`, `expo/skills` — inspected only, NOT installed), and recorded the release/reliability/polish backlog in `docs/BACKLOG.md`.
+- Mirrored 10 skills total in `.agents/skills/` ↔ `.claude/skills/`. Slash-command skills `/verify` and `/plan-split` live in `.agents/skills/{verify,plan-split}/SKILL.md` and activate once `mxohakiv2` is opened as the active Antigravity workspace.
 
 ### 3.6 ESLint Triage List (35 Errors Total in `mobile/eslint-baseline.json`)
 (`set-state-in-effect`: 17, `purity`: 13, `preserve-manual-memoization`: 3, `SettingsVaultScreen.tsx::refs`: 2)
