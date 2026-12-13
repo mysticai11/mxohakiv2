@@ -36,7 +36,7 @@ module.exports = defineConfig([
     ignores: ['node_modules/**', '.expo/**', 'dist/**', 'android/**', 'ios/**'],
   },
   {
-    files: ['eslint.config.js'],
+    files: ['eslint.config.js', 'metro.config.js'],
     languageOptions: {
       globals: {
         __dirname: 'readonly',
