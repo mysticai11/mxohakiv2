@@ -13,7 +13,7 @@
  * - Keeps first-boot `<OnboardingScreen />` mounted (`display: activeOverlay ? 'none' : 'flex'`)
  *   so returning from `"Import now"` preserves typed user fields (`UX-004`).
  * - Layer 0 viewport recession driven by `motionDepth.sheetProgress`:
- *   `scale: 1 -> 0.935`, `translateY: 0 -> 12`, `borderRadius: 0 -> 26`.
+ *   `scale: 1 -> 0.976`, `borderRadius: 0 -> 20`.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';

@@ -11,7 +11,7 @@
  * - Dual-voice `tickPool` (`[detent_tick.wav, detent_tick.wav]`) plus dedicated `glidePlayer`,
  *   `latchPlayer`, and `chimePlayer` with per-player 35 ms in-flight retrigger guards and atomic
  *   `dispose()` cleanup on partial preload failure.
- * - Respects `Off / Subtle / Crisp` gain scaling (`0.0x / 0.62x / 1.0x`) and `70 ms / 24 ms`
+ * - Respects `Off / Subtle / Crisp` gain scaling (`0.0 / 0.45 / 0.78`) and `70 ms / 24 ms`
  *   haptic cooldown windows.
  */
 
@@ -108,7 +108,7 @@ export function resolveTactileRate(massFactor = 1.0, direction = 0): number {
 }
 
 /**
- * Scales a cue's base gain by the user's `Off / Subtle / Crisp` level (`0.0 / 0.62 / 1.0`).
+ * Scales a cue's base gain by the user's `Off / Subtle / Crisp` level (`0.0 / 0.45 / 0.78`).
  */
 export function resolveTactileVolume(baseVolume: number, level: SoundLevel): number {
   const levelGain = TACTILE_SOUND_LEVEL_GAIN[level] ?? 0.0;

@@ -5,7 +5,7 @@
  * - Non-interrupting audio session (`interruptionMode: 'mixWithOthers'`, `playsInSilentMode: false`)
  *   so background Spotify/Apple Music/podcasts never pause or duck and muted devices stay silent.
  * - Eagerly preloads the 5 bundled 44.1 kHz PCM `.wav` cues (`tick`, `light`, `medium`, `heavy`, `success`).
- * - Gain scaling strictly matches HAKI's 3-step control: `off = 0.0`, `subtle = 0.62`, `crisp = 1.0`.
+ * - Gain scaling strictly matches HAKI's 3-step control: `off = 0.0`, `subtle = 0.45`, `crisp = 0.78`.
  * - Every playback resets cleanly (`await player.seekTo(0); player.play();`) inside `try/catch`
  *   so short cues replay reliably on tap #1, #2, #3, and #100, and guards against calling `play()`
  *   before preload completes.
@@ -146,7 +146,7 @@ async function replayPlayerAtGain(cue: MechanicalCueKey, gain: number): Promise<
 }
 
 /**
- * Plays a preloaded mechanical cue at the user's persisted `soundLevel` gain (`0.0 / 0.62 / 1.0`).
+ * Plays a preloaded mechanical cue at the user's persisted `soundLevel` gain (`0.0 / 0.45 / 0.78`).
  */
 export function playCue(cue: MechanicalCueKey): Promise<boolean> {
   const { soundLevel, soundEnabled } = usePreferencesStore.getState();
@@ -158,7 +158,7 @@ export function playCue(cue: MechanicalCueKey): Promise<boolean> {
 
 /**
  * Instant acoustic preview for the 3-step Settings control (`Off / Subtle / Crisp`).
- * Uses the explicitly requested level's gain (`0.0 / 0.62 / 1.0`) rather than waiting on store state.
+ * Uses the explicitly requested level's gain (`0.0 / 0.45 / 0.78`) rather than waiting on store state.
  */
 export async function playSoundPreview(
   level: SoundLevel,
