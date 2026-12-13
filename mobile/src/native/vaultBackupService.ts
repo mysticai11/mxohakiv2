@@ -122,7 +122,7 @@ export const vaultBackupService = {
   ): Promise<AutoBackupWriteResult> {
     return {
       status: 'unsupported',
-      message: 'Use manual signed .haki v4 export until folder auto-backup is configured.',
+      message: 'Use Save Backup File to export an integrity-checked .haki backup.',
     };
   },
   async encryptNative(
@@ -139,7 +139,7 @@ export const vaultBackupService = {
     if (!registeredCryptoPort) {
       return {
         status: 'unsupported',
-        message: 'Native vault encryption is deferred; export signed SHA-256 .haki v4 JSON instead.',
+        message: 'Backup encryption is not enabled in this version; use Save Backup File for an integrity-checked .haki backup.',
       };
     }
     try {

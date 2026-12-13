@@ -378,6 +378,61 @@ test('activeSessionStore: lossless import batch undo & .haki v4 SHA-256 export /
   assert.equal(legacyPreview.summary.checksumStatus, 'legacy_unverified');
   assert.equal(legacyPreview.summary.profilesCount, 1);
 
+  // Corrupt JSON, array root, non-HAKI JSON, and wrong-version files MUST fail without harming DB
+  await assert.rejects(
+    () => repo.previewRestore({ rawInput: '{corrupt json', mode: 'replace' }),
+    /invalid json/i
+  );
+  await assert.rejects(
+    () => repo.previewRestore({ rawInput: '[1, 2, 3]', mode: 'replace' }),
+    /unsupported backup/i
+  );
+  await assert.rejects(
+    () => repo.previewRestore({ rawInput: { foo: 'bar' }, mode: 'replace' }),
+    /not a recognized haki backup/i
+  );
+  await assert.rejects(
+    () =>
+      repo.previewRestore({
+        rawInput: { ...legacyBundle, schemaVersion: 99 } as unknown as Record<string, unknown>,
+        mode: 'replace',
+      }),
+    /unsupported format version/i
+  );
+  await assert.rejects(
+    () =>
+      repo.previewRestore({
+        rawInput: {
+          format: 'HAKI_ENCRYPTED_VAULT',
+          version: 99,
+          ciphertext: 'abc',
+          crypto: { iv: '123' },
+        },
+        mode: 'replace',
+      }),
+    /unsupported version/i
+  );
+
+  // Failed commitRestore mid-transaction MUST roll back cleanly without harming existing workouts
+  const replacePlan = await repo.previewRestore({
+    rawInput: {
+      ...legacyBundle,
+      profiles: [],
+    } as unknown as Record<string, unknown>,
+    mode: 'replace',
+  });
+  await assert.rejects(
+    () =>
+      repo.commitRestore(replacePlan.plan, {
+        beforeCommitHook: async () => {
+          throw new Error('simulated commit failure');
+        },
+      }),
+    /simulated commit failure/
+  );
+  const postFailedRestore = await repo.exportVaultBundle('2026-05-04T12:06:00.000Z');
+  assert.equal(postFailedRestore.profiles[0]?.workouts.length, 1);
+
   // Lossless undoImportBatch removes imported workout and restores empty baselines
   const undone = await store.undoImportBatch(importRes.batchId);
   assert.equal(undone, true);
