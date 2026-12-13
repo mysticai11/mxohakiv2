@@ -16,7 +16,6 @@
     "android": {
       "package": "com.mxohaki.app",
       "versionCode": 2,
-      "edgeToEdgeEnabled": true,
       "softwareKeyboardLayoutMode": "resize",
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
