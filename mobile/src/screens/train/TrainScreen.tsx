@@ -449,6 +449,7 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
 
             {/* 36×36 Circular Machined Avatar Badge (>= 44×44 with hitSlop) */}
             <TactilePressable
+              testID="train-settings-btn"
               onPress={() => {
                 tactile.glide(true);
                 openFullscreenOverlay({ id: 'settings_vault' });
@@ -560,6 +561,7 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
 
           {/* Quiet + Empty Workout Row */}
           <TactilePressable
+            testID="train-empty-workout-btn"
             onPress={handleEmptyWorkoutPress}
             hitSlop={6}
             pressedScale={0.98}

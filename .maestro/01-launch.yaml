@@ -1,0 +1,5 @@
+appId: com.mxohaki.app
+---
+- launchApp
+- assertVisible:
+    text: "HAKI"

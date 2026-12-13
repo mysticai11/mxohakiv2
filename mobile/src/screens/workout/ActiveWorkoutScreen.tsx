@@ -719,6 +719,7 @@ const RestTimerPillLeaf = React.memo(function RestTimerPillLeaf(): React.ReactEl
 
   return (
     <Animated.View
+      testID="workout-rest-pill"
       entering={FadeIn.duration(160)}
       exiting={FadeOut.duration(120)}
       style={[
@@ -784,6 +785,7 @@ const RestTimerPillLeaf = React.memo(function RestTimerPillLeaf(): React.ReactEl
           </>
         ) : null}
         <TactilePressable
+          testID="workout-rest-dismiss-btn"
           onPress={rest.dismissRest}
           hitSlop={10}
           pressedScale={0.9}
@@ -2249,6 +2251,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
             {/* Synchronized Tap-or-Slide Commit Bar (`SlideToLogBar`) */}
             <Animated.View style={ctaShakeStyle}>
               <SlideToLogBar
+                testID="workout-slide-log-bar"
                 label={
                   activeSet.isCompleted
                     ? `Update Set ${safeSetIdx + 1}`

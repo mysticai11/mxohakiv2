@@ -1,0 +1,13 @@
+appId: com.mxohakiv2
+---
+- launchApp
+- tapOn:
+    id: "train-settings-btn"
+- tapOn: "Import Workouts"
+- assertVisible:
+    id: "import-text-input"
+- tapOn:
+    id: "import-text-input"
+- inputText: "Bench press 80kg x8, x8"
+- tapOn: "Preview Import"
+- assertVisible: "1 session"

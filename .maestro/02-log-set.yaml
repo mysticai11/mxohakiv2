@@ -1,0 +1,11 @@
+appId: com.mxohaki.app
+---
+- launchApp
+- tapOn:
+    id: "train-empty-workout-btn"
+- assertVisible:
+    id: "workout-slide-log-bar"
+- tapOn:
+    id: "workout-slide-log-bar"
+- assertVisible:
+    text: "Set 1 logged"

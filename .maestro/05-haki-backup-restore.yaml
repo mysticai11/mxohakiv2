@@ -1,0 +1,11 @@
+appId: com.mxohakiv2
+---
+- launchApp
+- tapOn:
+    id: "train-settings-btn"
+- assertVisible:
+    id: "settings-export-btn"
+- assertVisible:
+    id: "settings-restore-btn"
+- tapOn:
+    id: "settings-export-btn"

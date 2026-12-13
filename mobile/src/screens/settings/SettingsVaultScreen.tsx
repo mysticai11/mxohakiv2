@@ -819,6 +819,7 @@ export function SettingsVaultScreen({
           <View style={[styles.hairline, { backgroundColor: palette.hairline }]} />
 
           <TactilePressable
+            testID="settings-export-btn"
             disabled={busyExport}
             onPress={() => void handleExportBackup()}
             pressedScale={0.985}
@@ -848,6 +849,7 @@ export function SettingsVaultScreen({
           <View style={[styles.hairline, { backgroundColor: palette.hairline }]} />
 
           <TactilePressable
+            testID="settings-restore-btn"
             onPress={() => void handlePickRestoreFile()}
             pressedScale={0.985}
             accessibilityRole="button"

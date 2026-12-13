@@ -885,6 +885,7 @@ export function SmartTextImportScreen({
                 </View>
 
                 <TextInput
+                  testID="import-text-input"
                   multiline
                   textAlignVertical="top"
                   value={rawText}
