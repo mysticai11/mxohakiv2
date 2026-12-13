@@ -643,6 +643,14 @@ export function CreatineCalendarContent({
                 </Text>
               </TactilePressable>
             </View>
+            {tubInputUnit === 'scoops' ? (
+              <Text
+                numberOfLines={1}
+                style={[styles.manualTubHint, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}
+              >
+                1 scoop = {summary.maintenanceDoseGrams}g
+              </Text>
+            ) : null}
           </View>
         </View>
       </View>
@@ -914,6 +922,11 @@ const styles = StyleSheet.create({
   manualTubApplyText: {
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
     fontSize: 13,
+  },
+  manualTubHint: {
+    fontFamily: NATIVE_FONT_FAMILY.sansRegular,
+    fontSize: 11.5,
+    paddingHorizontal: 2,
   },
   kineticsCaption: {
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,

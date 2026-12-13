@@ -54,7 +54,7 @@ function getVolumeCopy(entry: MuscleBreakdownEntry): string {
     case 'near_mrv':
       return 'High volume';
     case 'over_mrv':
-      return 'Above MRV';
+      return 'Very high volume';
   }
 }
 

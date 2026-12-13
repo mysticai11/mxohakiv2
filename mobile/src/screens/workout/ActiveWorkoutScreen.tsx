@@ -1383,6 +1383,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
         unit === 'lb'
           ? Math.round(kgToUnit(ghostModel.ghostWeightKg, 'lb') * 2) / 2
           : Math.round(ghostModel.ghostWeightKg * 4) / 4;
+      displayWeightRef.current = displayVal;
       setOptimisticWeightDisplay(displayVal);
       patch.weightKg = ghostModel.ghostWeightKg;
     }
@@ -2440,6 +2441,17 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
                       x: e.nativeEvent.layout.x,
                       width: e.nativeEvent.layout.width,
                     };
+                    if (idx === safeExIdx && queueViewportWidthRef.current > 0) {
+                      queueScrollRef.current?.scrollTo({
+                        x: Math.max(
+                          0,
+                          e.nativeEvent.layout.x +
+                            e.nativeEvent.layout.width / 2 -
+                            queueViewportWidthRef.current / 2
+                        ),
+                        animated: false,
+                      });
+                    }
                   }}
                 >
                   <TactilePressable

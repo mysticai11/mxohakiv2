@@ -168,8 +168,11 @@ export function DraggableReorderRow({
     ]
   );
 
-  const gripPanGesture = useMemo(() => makeDragPan(60, false), [makeDragPan]);
   const wholeRowPanGesture = useMemo(() => makeDragPan(185, true), [makeDragPan]);
+  const gripPanGesture = useMemo(
+    () => makeDragPan(60, false).blocksExternalGesture(wholeRowPanGesture),
+    [makeDragPan, wholeRowPanGesture]
+  );
 
   const animatedRowStyle = useAnimatedStyle(() => {
     const a = activeSV.value;
