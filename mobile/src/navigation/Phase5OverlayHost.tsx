@@ -24,6 +24,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -193,7 +194,7 @@ export function Phase5OverlayProvider({
   isWorkoutExpandedRef.current = isWorkoutExpanded;
   isPocketGuardLockedRef.current = isPocketGuardLocked;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     phase5SheetOpenFlag = activeSheet !== null;
   }, [activeSheet]);
 
