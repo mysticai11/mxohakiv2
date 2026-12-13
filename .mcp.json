@@ -1,15 +1,19 @@
 {
   "mcpServers": {
     "context7": {
-      "command": "npx",
+      "command": "cmd",
       "args": [
+        "/c",
+        "npx",
         "-y",
         "@upstash/context7-mcp@latest"
       ]
     },
     "mobile-mcp": {
-      "command": "npx",
+      "command": "cmd",
       "args": [
+        "/c",
+        "npx",
         "-y",
         "@mobilenext/mobile-mcp@latest"
       ]

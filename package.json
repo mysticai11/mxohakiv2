@@ -10,7 +10,8 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "check:parity": "bash scripts/check-domain-parity.sh",
-    "sync:domain": "bash scripts/sync-domain.sh"
+    "sync:domain": "bash scripts/sync-domain.sh",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.1",

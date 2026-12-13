@@ -19,6 +19,7 @@ HAKI is an offline-first strength-training and body-tracking Android/mobile app.
 - `npm run lint` — ESLint flat config (`eslint .`)
 - `npm run check:parity` — Verify `src/domain` and `mobile/src/domain` are byte-for-byte identical
 - `npm run sync:domain` — Copy canonical `../src/domain` into `mobile/src/domain` and re-check parity
+- `npm run hooks:install` (from repo root) — Point `core.hooksPath` to tracked `.githooks/`
 - `npx expo install <package>` — Install SDK-compatible Expo packages (always commit `mobile/package-lock.json` and verify `npm ci --include=dev`)
 
 ## Non-Negotiable Invariants

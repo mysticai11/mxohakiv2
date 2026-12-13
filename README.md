@@ -309,10 +309,11 @@ Project-scoped MCP servers are configured in [`.mcp.json`](.mcp.json):
 ### Android Emulator Prerequisites
 1. Install **Android Studio** (SDK Platform Tools + Android 14/15 Emulator image) and ensure `adb` is on your `PATH` (`adb devices` lists the running emulator).
 2. Build or install an Expo development client for `com.mxohaki.app` (`cd mobile && npx expo run:android`, or install a dev-client APK via `adb install`).
-3. Optional git pre-commit hook (runs domain parity + `mobile` typecheck):
+3. Tracked git pre-commit hook (runs domain parity + `mobile` typecheck):
    ```bash
-   cp scripts/git-pre-commit.sh .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+   npm run hooks:install
    ```
+   *(Note: `.mcp.json` uses the Windows `cmd /c npx` wrapper; on macOS/Linux change `"command"` to `"npx"` and drop `"/c"`.)*
 
 <br />
 
