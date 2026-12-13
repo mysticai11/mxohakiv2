@@ -57,6 +57,9 @@ npm run lint                       # Full ESLint output
 | `d310922` | Synced `DESIGN.md`, `BACKLOG.md`, and `AGENT_HANDOFF.md` | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
 | `976afc9` | Added `maxFontSizeMultiplier={1.25}` on `RestTimerPillLeaf` & plain-English `"reps left"` RIR accessibility labels | `tsc`: 0 |
 | `61c87e4` | Migrated `phase2NativeCore.test.ts` onto `tactile.ts` (`10/10`) and removed legacy `haptics.ts`, `audio.ts`, and `audioMap.ts` | `tsc`: 0; `test:phase2`: 10/10; `lint:ratchet`: PASS |
+| `081e7ac` | Recorded a11y polish & legacy audio/haptics removal in docs | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
+| `019f7bc` | Enabled `selectTextOnFocus` across all 7 remaining numeric `<TextInput>` fields (`WorkoutDetailScreen`, `SmartTextImportScreen`, `ProgramSheets`, `CreatineCalendarSheet`) | Parity: 0; `tsc`: 0 |
+| *Audio & Skill Sync* | Removed deprecated `interruptionModeAndroid` from `tactile.ts` / `phase7Round1Engineering.test.ts` / `DESIGN.md` / `haki-tactile-audio` skill | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
 
 **Vite `GEMINI_API_KEY` audit (read-only):** `GEMINI_API_KEY` appears ONLY in `.env.example` — NOT referenced in `vite.config.ts` or `src/` — so it is **not** injected into the client bundle. No `.env` or secret files are tracked or staged.
 

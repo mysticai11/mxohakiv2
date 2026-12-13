@@ -15,11 +15,11 @@ Read `mobile/src/native/tactile.ts` and [`docs/DESIGN.md`](../../../docs/DESIGN.
 - **Respect User Toggles:** All cues must honor `usePreferencesStore` settings surfaced in `mobile/src/screens/settings/SettingsVaultScreen.tsx`:
   - `hapticsEnabled` (`TactileSwitch`)
   - `soundLevel` (`ScrubbableRail`: `off` = `0.0`, `subtle` = `0.45`, `crisp` = `0.78`)
-- **Spotify / Music Safety:** Preserve `TACTILE_AUDIO_MODE` (`interruptionMode: 'mixWithOthers'`, `interruptionModeAndroid: 'mixWithOthers'`, `playsInSilentMode: false`, `shouldPlayInBackground: false`). UI clicks must never pause or duck the user's background music.
+- **Spotify / Music Safety:** Preserve `TACTILE_AUDIO_MODE` (`interruptionMode: 'mixWithOthers'`, `playsInSilentMode: false`, `shouldPlayInBackground: false`). UI clicks must never pause or duck the user's background music.
 - **Preload, Lazy Require & Guarded Retrigger:** Keep `tactile.ts` Node test-runner safe (no top-level `require('*.wav')`; lazy-load inside `preload()`). Preserve cooldowns (`70 ms` global, `24 ms` spinTick) and `35 ms` in-flight audio guard. Never fire haptics per animation frame.
 - **Sound Asset Hygiene (`mobile/assets/audio/`):** All UI sound effects MUST be **under `300 ms`**, preloaded, loudness-normalized, and trimmed with smooth faded tails to prevent clicks/pops. Note that `air_glide.wav` is currently preloaded as `glidePlayer` but intentionally muted in `glide()` and `hydraulicRelease()`.
 - **Paired Visual Cue:** Every haptic/audio trigger must accompany a visible state transition at the exact moment of change.
-- **Legacy Modules:** `mobile/src/native/haptics.ts`, `mobile/src/native/audio.ts`, and `mobile/src/assets/audioMap.ts` remain only for `SoundLevel` type re-export (`activeSessionStore.ts`) and `phase2NativeCore.test.ts`. Do not add new importers.
+- **Legacy Modules Retired:** Legacy `haptics.ts`, `audio.ts`, and `audioMap.ts` have been removed (`61c87e4`); `tactile.ts` is the sole facade.
 
 ## PROPOSED Intent Mapping (Check Before Changing `tactile.ts`)
 - **PROPOSED Semantic Alignment:** `docs/DESIGN.md` §7 notes a target hardware feel where steppers = `selection`, set log = `success` notification, PR & rest end = `heavy` impact, invalid input = `error`. Currently `tactile.ts` uses `medium`/`success` for `setLatch` and `selection` + `95 ms` `impactLight` for `restComplete` (never `pr_chime`). Keep current cues unless an approved polish PR updates and tests `tactile.ts` on device.
