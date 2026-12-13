@@ -45,6 +45,9 @@ npm run lint                       # Full ESLint output
 | `fc26c62` | Added `.github/workflows/ci.yml` (`pull_request` + `push` with `branches-ignore: [main]`) | Parity: 0; `tsc`: 0 |
 | `0deef3f` | Fixed `eslint.config.js` `__dirname` `no-undef`, added per-file+rule warning tracking to `check-eslint-ratchet.mjs`, mutation-tested error + warning regressions, updated `mobile/eslint-baseline.json` (36 → 35 errors) | `lint:ratchet`: PASS (`35` errors, `301` warnings); error & warning mutations exited `1` |
 | `f14e966` | Added `expo-notifications` plugin to `mobile/app.json`, non-nagging contextual permission guard + `cancelIfExpired()` in `restTimerService.ts`, `App.tsx` foreground cancel, and pure Node tests in `phase2NativeCore.test.ts` | `test:phase2`: 9/9; `tsc`: 0; `lint:ratchet`: PASS |
+| `eba7015` | Cleaned up `docs/AGENT_HANDOFF.md` & switched `Phase5OverlayHost.tsx:196` `phase5SheetOpenFlag` to `useLayoutEffect` | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
+| `7afe477` | Removed legacy web (`src/`, `public/`, Vite) & Capacitor (`android/`, `android-apk.yml`); promoted `mobile/src/domain/` to canonical | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
+| *Pending* | Added `docs/DESIGN.md`, `.agents/skills/haki-design-system/SKILL.md` (mirrored to `.claude/skills/`), extended `check-domain-parity.sh`, and added design rule in `mobile/AGENTS.md` | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
 
 **Vite `GEMINI_API_KEY` audit (read-only):** `GEMINI_API_KEY` appears ONLY in `.env.example` — NOT referenced in `vite.config.ts` or `src/` — so it is **not** injected into the client bundle. No `.env` or secret files are tracked or staged.
 
@@ -92,6 +95,11 @@ npm run lint                       # Full ESLint output
 - `mobile/src/instruments/KineticEquipmentRig.tsx` (2,238 LOC)
 - `mobile/src/screens/history/PosterStudioScreen.tsx` (1,889 LOC)
 - `mobile/src/screens/history/HistoryScreen.tsx` (~1,809 LOC)
+
+### 3.7 Design System Inconsistencies (`docs/DESIGN.md` §9)
+- **Tokens:** Stale header hexes in `tokens.ts`, `app.json` light splash `#F4F2EC` vs `#EBE6DC`, 32 raw hexes in `screens/`, `TrainScreen` header `20` vs `SPACING.screenHorizontal` `16`.
+- **Motion:** `withTiming` missing `ReduceMotion.System` in 3 files; `AppNavigator.tsx` doc comment (`0.935`, `26`) ≠ `MOTION_THRESHOLDS` (`0.976`, `20`).
+- **Haptics & Sound:** Duplicate `haptics.ts` / `audio.ts` alongside `tactile.ts`; JSDoc gain claims (`0.62`/`1.0`) ≠ code (`0.45`/`0.78`); preloaded `air_glide.wav` unused; `setLatch`/`restComplete` differ from proposed target map.
 
 ### 3.6 ESLint Triage List (35 Errors Total in `mobile/eslint-baseline.json`)
 (`set-state-in-effect`: 17, `purity`: 13, `preserve-manual-memoization`: 3, `SettingsVaultScreen.tsx::refs`: 2)

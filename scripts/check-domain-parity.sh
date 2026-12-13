@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-for skill in skia-sksl-safety rngh-fabric-gestures add-expo-package android-release-checklist; do
+for skill in skia-sksl-safety rngh-fabric-gestures add-expo-package android-release-checklist haki-design-system; do
   if [ -d ".agents/skills/$skill" ] && [ -d ".claude/skills/$skill" ]; then
     if ! SKILL_DIFF="$(diff -rq ".agents/skills/$skill" ".claude/skills/$skill")"; then
       echo "ERROR: Skill parity drift detected for $skill (.agents/skills is canonical):" >&2

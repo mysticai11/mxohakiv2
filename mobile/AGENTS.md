@@ -52,6 +52,7 @@ Run `/verify` (or the four commands: `check:parity`, `typecheck`, `test:all`, `l
 6. **Native Dependencies & Permissions:** Ask the user before adding any new native dependency or Android permission.
 7. **Lessons Learned Discipline:** Whenever corrected on a mistake, add a one-line entry under **Lessons Learned** below so it is not repeated.
 8. **Handoff Discipline:** Before finishing any task, update `docs/AGENT_HANDOFF.md`.
+9. **Design System:** UI, motion, haptic and sound work: follow the `haki-design-system` skill and `docs/DESIGN.md`.
 
 ## Lessons Learned
 - Leaf-isolate `useRestTimer()` (`RestVernierHairline`, `RestTimerPillLeaf`) so 250 ms timer ticks never re-render `ActiveWorkoutScreen`.
