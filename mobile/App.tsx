@@ -112,7 +112,6 @@ function SheetContentResolver({
   readonly entry: ActiveSheetEntry;
 }): React.ReactElement {
   const { palette } = useTheme();
-  const staticBackground = usePreferencesStore((s) => s.staticBackground);
   const closeSheet = useSheetStore((s) => s.closeSheet);
 
   if (entry.id === 'weight_log') {

@@ -298,6 +298,22 @@ Ideal for instant desktop &amp; mobile browser inspection.
 > 4. **Honest Data Always** — Weighted exercises never default to `Bodyweight`, imperial mode displays authentic `45 / 35 / 25 / 10 / 5 / 2.5 lb` plates (never `44.09 lb`), and Fresh (`≥ 85%`) muscles never wear green paint.
 > 5. **Crash-Proof Local Vault** — Multi-table writes run in serialized exclusive SQLite transactions, schema upgrades snapshot `.db` files first, and `RootErrorBoundary` exports raw SQLite `.db` emergency rescues independently of UI state.
 
+---
+
+## Agent Tooling & Emulator Setup
+
+Project-scoped MCP servers are configured in [`.mcp.json`](.mcp.json):
+- **`context7`** (`@upstash/context7-mcp`) — current Expo / React Native / Skia / Reanimated docs.
+- **`mobile-mcp`** (`@mobilenext/mobile-mcp`) — Android emulator & device control over ADB.
+
+### Android Emulator Prerequisites
+1. Install **Android Studio** (SDK Platform Tools + Android 14/15 Emulator image) and ensure `adb` is on your `PATH` (`adb devices` lists the running emulator).
+2. Build or install an Expo development client for `com.mxohaki.app` (`cd mobile && npx expo run:android`, or install a dev-client APK via `adb install`).
+3. Optional git pre-commit hook (runs domain parity + `mobile` typecheck):
+   ```bash
+   cp scripts/git-pre-commit.sh .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+   ```
+
 <br />
 
 <div align="center">
