@@ -99,18 +99,165 @@ const EQUIPMENT_FACTOR: Readonly<Record<EquipmentType, number>> = {
   bodyweight: 0,
 };
 
-/** Rough strength index inside a family (1 = the family's main barbell lift). Unlisted ids use 1 with lower confidence. */
+/** Rough strength index inside a family (1 = the family's main barbell lift). */
 const STRENGTH_INDEX: Readonly<Record<string, number>> = {
-  bench: 1, incline_bench: 0.82, close_grip_bench: 0.88, flat_db_press: 1, incline_db_press: 0.82, machine_chest_press: 1.05,
-  pec_deck: 0.38, high_to_low_cable_fly: 0.3,
-  ohp: 1, seated_db_press: 1, shoulder_press_machine: 1.1, lateral_raise_db: 0.18, cable_lateral: 0.14, face_pull: 0.3, rear_delt_fly: 0.25, db_rear_delt: 0.15,
-  back_squat: 1, front_squat: 0.82, hack_squat: 0.95, leg_press: 1.7, leg_extension: 0.38, bulgarian_split_squat: 0.5, walking_lunges: 0.45, db_goblet_squat: 0.4,
-  rdl: 1, deadlift: 1.25, leg_curl: 0.38, db_rdl: 0.9, hip_thrust: 1.2, db_hip_thrust: 1,
-  lat_pulldown: 1, close_grip_lat_pulldown: 0.95, barbell_row: 1, pendlay_row: 0.9, cable_row: 0.95, machine_row: 1, db_row: 0.5, tbar_row: 1,
-  barbell_curl: 1, ez_bar_curl: 1, hammer_curl: 1, incline_db_curl: 0.85, preacher_curl: 0.85, cable_curl: 0.9,
-  triceps_pushdown: 1, rope_pushdown: 0.9, overhead_triceps_ext: 0.8, overhead_db_ext: 0.8, skull_crushers: 1.1,
-  calf_raise: 1, seated_calf_raise: 0.6, db_calf_raise: 0.4,
+  // Chest
+  bench: 1,
+  incline_bench: 0.82,
+  close_grip_bench: 0.88,
+  flat_db_press: 1,
+  incline_db_press: 0.82,
+  machine_chest_press: 1.05,
+  incline_smith_press: 0.85,
+  pec_deck: 0.38,
+  high_to_low_cable_fly: 0.3,
+  low_to_high_cable_fly: 0.28,
+  flat_cable_fly: 0.3,
+
+  // Shoulders
+  ohp: 1,
+  seated_db_press: 1,
+  shoulder_press_machine: 1.05,
+  smith_ohp: 0.95,
+  lateral_raise_db: 0.18,
+  cable_lateral: 0.15,
+  lateral_raise_machine: 0.19,
+  face_pull: 0.3,
+  rear_delt_fly: 0.25,
+  db_rear_delt: 0.16,
+  upright_row: 0.55,
+
+  // Quads & Lower
+  back_squat: 1,
+  front_squat: 0.82,
+  hack_squat: 0.95,
+  leg_press: 1.7,
+  leg_extension: 0.38,
+  bulgarian_split_squat: 0.5,
+  walking_lunges: 0.45,
+  db_goblet_squat: 0.4,
+
+  // Posterior chain
+  rdl: 1,
+  deadlift: 1.25,
+  leg_curl: 0.38,
+  db_rdl: 0.9,
+  hip_thrust: 1.2,
+  db_hip_thrust: 1,
+
+  // Back & Lats & Traps
+  lat_pulldown: 1,
+  close_grip_lat_pulldown: 0.95,
+  supinated_lat_pulldown: 0.95,
+  neutral_lat_pulldown: 0.95,
+  single_arm_lat_pulldown: 0.45,
+  straight_arm_pulldown: 0.32,
+  assisted_pullup: 0.65,
+  barbell_row: 1,
+  pendlay_row: 0.9,
+  cable_row: 0.95,
+  wide_grip_cable_row: 0.88,
+  machine_row: 1,
+  db_row: 0.5,
+  tbar_row: 1,
+  barbell_shrug: 1.3,
+  db_shrug: 0.9,
+  barbell_high_pull: 0.85,
+
+  // Biceps
+  barbell_curl: 1,
+  ez_bar_curl: 1,
+  hammer_curl: 1,
+  rope_hammer_curl: 0.85,
+  incline_db_curl: 0.85,
+  preacher_curl: 0.85,
+  machine_preacher_curl: 0.85,
+  bayesian_cable_curl: 0.42,
+  cable_curl: 0.9,
+
+  // Triceps
+  triceps_pushdown: 1,
+  rope_pushdown: 0.9,
+  overhead_triceps_ext: 0.8,
+  overhead_db_ext: 0.8,
+  skull_crushers: 1.1,
+
+  // Calves & Core
+  calf_raise: 1,
+  seated_calf_raise: 0.6,
+  db_calf_raise: 0.4,
+  cable_crunch: 0.5,
 };
+
+/** Fallback strength index by swapGroup so unlisted/custom exercises never jump from isolation (0.18) to 1.0. */
+const SWAP_GROUP_DEFAULT_INDEX: Readonly<Record<string, number>> = {
+  lateral_raise: 0.18,
+  rear_delt: 0.22,
+  chest_fly: 0.32,
+  bicep_curl: 0.85,
+  hammer_curl: 0.85,
+  tricep_pushdown: 0.9,
+  tricep_overhead: 0.8,
+  quad_isolation: 0.38,
+  hamstring_isolation: 0.38,
+  calf_raise: 0.7,
+  core_flexion: 0.5,
+  traps: 0.9,
+};
+
+function resolveStrengthIndex(def: ExerciseDefinition): { readonly value: number; readonly explicit: boolean } {
+  const direct = STRENGTH_INDEX[def.id];
+  if (direct !== undefined) return { value: direct, explicit: true };
+  if (def.swapGroup && SWAP_GROUP_DEFAULT_INDEX[def.swapGroup] !== undefined) {
+    return { value: SWAP_GROUP_DEFAULT_INDEX[def.swapGroup]!, explicit: false };
+  }
+  if (def.movementPattern === 'isolation') {
+    return { value: 0.35, explicit: false };
+  }
+  return { value: 1, explicit: false };
+}
+
+/**
+ * Equipment- and movement-aware reasonable ceiling (in kg) strictly for automated
+ * swap/prefill starting-load estimates (never restricts manual user weight entry).
+ */
+export function getReasonableStartingLoadCeilingKg(def: ExerciseDefinition | null): number {
+  if (!def) return 300;
+  const group = def.swapGroup ?? '';
+  if (group === 'lateral_raise' || group === 'rear_delt') {
+    if (def.equipment === 'dumbbell') return 35;
+    if (def.equipment === 'cable') return 40;
+    return 80;
+  }
+  if (group === 'chest_fly' || group === 'bicep_curl' || group === 'hammer_curl' || group === 'tricep_pushdown' || group === 'tricep_overhead') {
+    if (def.equipment === 'dumbbell') return 50;
+    return 120;
+  }
+  if (def.id === 'leg_press' || def.id === 'hack_squat') return 450;
+  if (def.movementPattern === 'isolation') {
+    if (def.equipment === 'dumbbell') return 60;
+    return 150;
+  }
+  if (def.equipment === 'dumbbell') return 90;
+  if (def.equipment === 'cable') return 180;
+  if (def.equipment === 'machine') return 260;
+  return 320;
+}
+
+/**
+ * Clamps an automated swap/prefill starting weight into a physiologically plausible range
+ * for the target exercise & equipment (returns null for invalid/zero loads on weighted lifts).
+ */
+export function clampReasonableStartingWeightKg(
+  def: ExerciseDefinition | null,
+  kg: number | null
+): number | null {
+  if (kg === null || !Number.isFinite(kg)) return null;
+  if (def?.bodyweight) return kg >= 0 ? Math.min(kg, 150) : 0;
+  if (kg <= 0) return null;
+  const ceiling = getReasonableStartingLoadCeilingKg(def);
+  return Math.min(ceiling, Math.round(kg * 100) / 100);
+}
 
 export type LoadEstimateSource = 'history' | 'ratio' | 'bodyweight' | 'none';
 export type LoadEstimateConfidence = 'high' | 'medium' | 'low';
@@ -157,7 +304,7 @@ export function getRecentE1rmKg(
 export interface SwapLoadParams {
   readonly fromExerciseId: string;
   readonly toExerciseId: string;
-  readonly fromWorkingKg: number;
+  readonly fromWorkingKg: number | null;
   readonly fromReps: number;
   readonly nowDateKey: string;
   readonly workouts?: readonly WorkoutRecord[];
@@ -197,7 +344,19 @@ export function estimateSwapLoad(params: SwapLoadParams): SwapLoadEstimate {
     return { startKg: kg > 0 ? kg : null, perSide, source: 'history', confidence: 'high', ratio: null, note: 'From your recent history' };
   }
 
-  // 2) Convert from the source lift's e1RM so rep targets stay consistent.
+  // 2) If source exercise has no real working weight yet, never fabricate a ratio load.
+  if (fromWorkingKg === null || !Number.isFinite(fromWorkingKg) || fromWorkingKg <= 0) {
+    return {
+      startKg: minBarKg > 0 ? minBarKg : null,
+      perSide,
+      source: 'none',
+      confidence: 'low',
+      ratio: null,
+      note: minBarKg > 0 ? `Empty bar (${minBarKg}\u00A0kg)` : 'Start with a light sighter load',
+    };
+  }
+
+  // 3) Convert from the source lift's e1RM so rep targets stay consistent.
   const fromMode = deriveLoadMode(from);
   const fromEffective = computeEffectiveLoad({
     mode: fromMode,
@@ -218,16 +377,20 @@ export function estimateSwapLoad(params: SwapLoadParams): SwapLoadEstimate {
   const fromE1rm = computeEffortE1RM(fromEffective, fromReps) ?? fromEffective;
   const fromEqFactor = EQUIPMENT_FACTOR[from.equipment] || (from.bodyweight ? 0.9 : 1);
   const eqRatio = EQUIPMENT_FACTOR[to.equipment] / Math.max(0.01, fromEqFactor);
-  const idxFrom = STRENGTH_INDEX[from.id];
-  const idxTo = STRENGTH_INDEX[to.id];
-  const idxRatio = (idxTo ?? 1) / (idxFrom ?? 1);
-  const ratio = Math.round(eqRatio * idxRatio * 1000) / 1000;
+  const idxFrom = resolveStrengthIndex(from);
+  const idxTo = resolveStrengthIndex(to);
+  const idxRatio = idxTo.value / Math.max(0.05, idxFrom.value);
+  const maxRatio = from.swapGroup && from.swapGroup === to.swapGroup ? 3.2 : 3.5;
+  const rawRatio = Math.max(0.18, Math.min(maxRatio, eqRatio * idxRatio));
+  const ratio = Math.round(rawRatio * 1000) / 1000;
   const targetE1rm = fromE1rm * ratio;
   const raw = estimateWeightForReps(targetE1rm, Math.max(1, fromReps)) * SWAP_SAFETY_FACTOR;
-  const snapped = snapToStepKg(raw, step(raw), 'down');
+  const ceilingKg = getReasonableStartingLoadCeilingKg(to);
+  const boundedRaw = Math.min(raw, ceilingKg);
+  const snapped = snapToStepKg(boundedRaw, step(boundedRaw), 'down');
   const clampedToEmptyBar = minBarKg > 0 && snapped > 0 && snapped < minBarKg;
   const kg = clampedToEmptyBar ? minBarKg : snapped;
-  const confidence: LoadEstimateConfidence = idxFrom !== undefined && idxTo !== undefined ? 'medium' : 'low';
+  const confidence: LoadEstimateConfidence = idxFrom.explicit && idxTo.explicit ? 'medium' : 'low';
   return {
     startKg: kg > 0 ? kg : minBarKg > 0 ? minBarKg : null,
     perSide,

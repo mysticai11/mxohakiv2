@@ -37,8 +37,8 @@ import {
   Upload,
 } from 'lucide-react-native';
 import {
-  EXERCISE_CATALOG,
   kgToUnit,
+  searchExercises,
   textImport,
   unitToKg,
 } from '../../domain';
@@ -284,18 +284,10 @@ export function SmartTextImportScreen({
     return () => registerOverlayBackHandler(null);
   }, [registerOverlayBackHandler, step]);
 
-  const allCatalogExercises = useMemo(
-    () => [...customExercises, ...EXERCISE_CATALOG],
-    [customExercises]
+  const filteredCatalog = useMemo(
+    () => searchExercises(catalogSearch, '', customExercises).slice(0, 18),
+    [catalogSearch, customExercises]
   );
-
-  const filteredCatalog = useMemo(() => {
-    const q = catalogSearch.trim().toLowerCase();
-    if (!q) return allCatalogExercises.slice(0, 18);
-    return allCatalogExercises
-      .filter((e) => e.name.toLowerCase().includes(q) || e.primaryMuscle.toLowerCase().includes(q))
-      .slice(0, 18);
-  }, [allCatalogExercises, catalogSearch]);
 
   const activeTotals = useMemo(() => {
     let sessionCount = 0;

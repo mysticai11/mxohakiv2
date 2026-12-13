@@ -72,6 +72,9 @@ export function SlideToLogBar({
   const pressSV = useSharedValue<number>(0);
   const crossedSnapSV = useSharedValue<number>(0);
   const thumbSmearSV = useSharedValue<number>(0);
+  const recoilSV = useSharedValue<number>(0);
+  const commitSweepSV = useSharedValue<number>(0);
+  const commitSweepOpacitySV = useSharedValue<number>(0);
   const impactXSV = useSharedValue<number>(150);
   const impactScaleSV = useSharedValue<number>(0.3);
   const impactOpacitySV = useSharedValue<number>(0);
@@ -86,9 +89,10 @@ export function SlideToLogBar({
     if (isCompleted || disabled) {
       dragXSV.value = withTiming(0, { duration: 150 });
       pressSV.value = withTiming(0, { duration: 120 });
+      recoilSV.value = withTiming(0, { duration: 120 });
       crossedSnapSV.value = 0;
     }
-  }, [crossedSnapSV, disabled, dragXSV, isCompleted, pressSV]);
+  }, [crossedSnapSV, disabled, dragXSV, isCompleted, pressSV, recoilSV]);
 
   const handleLayout = useCallback(
     (e: LayoutChangeEvent) => {
@@ -131,6 +135,7 @@ export function SlideToLogBar({
       .onBegin(() => {
         'worklet';
         cancelAnimation(dragXSV);
+        cancelAnimation(recoilSV);
         crossedSnapSV.value = 0;
         pressSV.value = withSpring(1, SPRING_PRESETS.pressDown);
       })
@@ -145,14 +150,26 @@ export function SlideToLogBar({
           crossedSnapSV.value = 1;
           impactXSV.value = TRACK_PADDING + clamped + THUMB_SIZE * 0.5;
           impactScaleSV.value = 0.35;
-          impactScaleSV.value = withTiming(1.8, {
+          impactScaleSV.value = withTiming(1.85, {
             duration: 210,
             easing: Easing.out(Easing.cubic),
             reduceMotion: ReduceMotion.System,
           });
           impactOpacitySV.value = withSequence(
             withTiming(1, { duration: 30, reduceMotion: ReduceMotion.System }),
-            withTiming(0, { duration: 185, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System })
+            withTiming(0, {
+              duration: 185,
+              easing: Easing.out(Easing.cubic),
+              reduceMotion: ReduceMotion.System,
+            })
+          );
+          recoilSV.value = withSequence(
+            withTiming(0.55, {
+              duration: 45,
+              easing: Easing.out(Easing.quad),
+              reduceMotion: ReduceMotion.System,
+            }),
+            withSpring(0, SPRING_PRESETS.pressReleaseQuick)
           );
           scheduleOnRN(fireMagneticSnap);
         } else if (progress < SNAP_THRESHOLD - 0.06 && crossedSnapSV.value === 1) {
@@ -165,13 +182,35 @@ export function SlideToLogBar({
         const progress = dragXSV.value / maxX;
         const fastFlick = e.velocityX > 600 && progress > 0.32;
         if (progress >= SNAP_THRESHOLD || fastFlick) {
+          recoilSV.value = withSequence(
+            withTiming(1, {
+              duration: 55,
+              easing: Easing.out(Easing.quad),
+              reduceMotion: ReduceMotion.System,
+            }),
+            withSpring(0, SPRING_PRESETS.pressReleaseHeavy)
+          );
+          commitSweepSV.value = 0;
+          commitSweepSV.value = withTiming(1, {
+            duration: 220,
+            easing: Easing.out(Easing.cubic),
+            reduceMotion: ReduceMotion.System,
+          });
+          commitSweepOpacitySV.value = withSequence(
+            withTiming(1, { duration: 40, reduceMotion: ReduceMotion.System }),
+            withTiming(0, {
+              duration: 180,
+              easing: Easing.out(Easing.cubic),
+              reduceMotion: ReduceMotion.System,
+            })
+          );
           scheduleOnRN(fireCommit);
         }
       })
       .onFinalize(() => {
         'worklet';
         crossedSnapSV.value = 0;
-        dragXSV.value = withTiming(0, { duration: 150 });
+        dragXSV.value = withTiming(0, { duration: 165, easing: Easing.out(Easing.cubic) });
         thumbSmearSV.value = withSpring(0, SPRING_PRESETS.pressReleaseQuick);
         pressSV.value = withSpring(0, SPRING_PRESETS.pressReleaseHeavy);
       });
@@ -182,25 +221,56 @@ export function SlideToLogBar({
       .maxDistance(20)
       .onBegin((e) => {
         'worklet';
+        cancelAnimation(recoilSV);
         pressSV.value = withSpring(1, SPRING_PRESETS.pressDown);
         impactXSV.value = Math.max(24, Math.min(trackWidthSV.value - 24, e.x));
         impactScaleSV.value = 0.3;
-        impactScaleSV.value = withTiming(1.9, {
+        impactScaleSV.value = withTiming(1.95, {
           duration: 220,
           easing: Easing.out(Easing.cubic),
           reduceMotion: ReduceMotion.System,
         });
         impactOpacitySV.value = withSequence(
           withTiming(1, { duration: 32, reduceMotion: ReduceMotion.System }),
-          withTiming(0, { duration: 195, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System })
+          withTiming(0, {
+            duration: 195,
+            easing: Easing.out(Easing.cubic),
+            reduceMotion: ReduceMotion.System,
+          })
         );
       })
       .onEnd((_e, success) => {
         'worklet';
         if (success) {
           thumbSmearSV.value = withSequence(
-            withTiming(0.85, { duration: 60, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.System }),
+            withTiming(0.85, {
+              duration: 60,
+              easing: Easing.out(Easing.quad),
+              reduceMotion: ReduceMotion.System,
+            }),
             withSpring(0, SPRING_PRESETS.pressReleaseQuick)
+          );
+          recoilSV.value = withSequence(
+            withTiming(1, {
+              duration: 55,
+              easing: Easing.out(Easing.quad),
+              reduceMotion: ReduceMotion.System,
+            }),
+            withSpring(0, SPRING_PRESETS.pressReleaseHeavy)
+          );
+          commitSweepSV.value = 0;
+          commitSweepSV.value = withTiming(1, {
+            duration: 220,
+            easing: Easing.out(Easing.cubic),
+            reduceMotion: ReduceMotion.System,
+          });
+          commitSweepOpacitySV.value = withSequence(
+            withTiming(1, { duration: 38, reduceMotion: ReduceMotion.System }),
+            withTiming(0, {
+              duration: 185,
+              easing: Easing.out(Easing.cubic),
+              reduceMotion: ReduceMotion.System,
+            })
           );
           scheduleOnRN(fireCommit);
         }
@@ -214,6 +284,8 @@ export function SlideToLogBar({
     // quick tap wins cleanly on Android without competing gesture drops.
     return isCompleted ? tap : Gesture.Exclusive(pan, tap);
   }, [
+    commitSweepOpacitySV,
+    commitSweepSV,
     crossedSnapSV,
     disabled,
     dragXSV,
@@ -224,29 +296,32 @@ export function SlideToLogBar({
     impactXSV,
     isCompleted,
     pressSV,
+    recoilSV,
     thumbSmearSV,
     trackWidthSV,
   ]);
 
   const trackPressStyle = useAnimatedStyle(() => {
     const p = pressSV.value;
+    const r = recoilSV.value;
     return {
       transform: [
-        { translateY: p * 1.5 },
-        { scaleX: 1 - p * 0.014 },
-        { scaleY: 1 - p * 0.028 },
+        { translateY: p * 1.5 - r * 0.7 },
+        { scaleX: 1 - p * 0.014 + r * 0.016 },
+        { scaleY: 1 - p * 0.028 - r * 0.014 },
       ],
     };
   });
 
   const thumbAnimatedStyle = useAnimatedStyle(() => {
     const smear = thumbSmearSV.value;
-    const snapBoost = crossedSnapSV.value === 1 ? 0.05 : 0;
+    const snapBoost = crossedSnapSV.value === 1 ? 0.055 : 0;
+    const recoilKick = recoilSV.value * 0.04;
     return {
       transform: [
         { translateX: dragXSV.value },
-        { scaleX: 1 + smear * 0.14 + snapBoost },
-        { scaleY: 1 - smear * 0.09 + snapBoost },
+        { scaleX: 1 + smear * 0.14 + snapBoost + recoilKick },
+        { scaleY: 1 - smear * 0.09 + snapBoost - recoilKick * 0.5 },
       ],
     };
   });
@@ -270,7 +345,40 @@ export function SlideToLogBar({
         { translateX: -totalW * 0.5 + fillW * 0.5 },
         { scaleX },
       ],
-      opacity: interpolate(pct, [0, 0.08, 1], [0, 0.28, 0.42], 'clamp'),
+      opacity: interpolate(pct, [0, 0.08, 0.72, 1], [0, 0.28, 0.44, 0.52], 'clamp'),
+    };
+  });
+
+  const chargeEdgeStyle = useAnimatedStyle(() => {
+    const maxX = Math.max(1, trackWidthSV.value - TRACK_PADDING * 2 - THUMB_SIZE);
+    const pct = Math.min(1, dragXSV.value / maxX);
+    const edgeX = TRACK_PADDING + THUMB_SIZE + dragXSV.value - 12;
+    const snapBoost = crossedSnapSV.value === 1 ? 0.24 : 0;
+    return {
+      opacity: interpolate(pct, [0, 0.06, 0.72, 1], [0, 0.34, 0.66, 0.78], 'clamp') + snapBoost,
+      transform: [
+        { translateX: edgeX },
+        { scaleX: 1 + thumbSmearSV.value * 0.45 },
+      ],
+    };
+  });
+
+  const topRimChargeStyle = useAnimatedStyle(() => {
+    const maxX = Math.max(1, trackWidthSV.value - TRACK_PADDING * 2 - THUMB_SIZE);
+    const pct = Math.min(1, dragXSV.value / maxX);
+    const dragGlow = interpolate(pct, [0, 0.12, 0.72, 1], [0, 0.22, 0.62, 0.78], 'clamp');
+    const latchFlash = commitSweepOpacitySV.value * 0.65;
+    return {
+      opacity: Math.min(0.85, Math.max(dragGlow, latchFlash)),
+    };
+  });
+
+  const commitSweepStyle = useAnimatedStyle(() => {
+    const totalW = Math.max(1, trackWidthSV.value);
+    const x = interpolate(commitSweepSV.value, [0, 1], [-88, totalW + 24], 'clamp');
+    return {
+      opacity: commitSweepOpacitySV.value * 0.28,
+      transform: [{ translateX: x }, { skewX: '-18deg' }],
     };
   });
 
@@ -312,12 +420,39 @@ export function SlideToLogBar({
       ? palette.accentInk
       : palette.textPrimary;
 
-  // High-contrast slide fill so dark-mode CTA text stays razor-sharp mid-drag
+  // High-contrast Mineral Sage / Anodized Copper slide fill so CTA text stays razor-sharp mid-drag
   const slideFillColor = isPR
     ? palette.copper
-    : isDark
-      ? '#15803D'
-      : palette.accentBright;
+    : palette.accent;
+
+  const chargeRimColor = isPR
+    ? palette.copper
+    : palette.accentBright;
+
+  // Theme-calibrated low-luminance Sakuga tap & magnetic-snap impact ring
+  const impactBorderColor = isPR
+    ? palette.copper
+    : isCompleted
+      ? palette.accentBorder
+      : isDark
+        ? 'rgba(47,109,79,0.34)'
+        : 'rgba(107,191,148,0.34)';
+
+  const impactFillColor = isPR
+    ? palette.copperSoft
+    : isCompleted
+      ? palette.accentSoft
+      : isDark
+        ? 'rgba(94,148,116,0.14)'
+        : 'rgba(107,191,148,0.14)';
+
+  const commitSweepColor = isPR
+    ? palette.copper
+    : isCompleted
+      ? palette.accentBright
+      : isDark
+        ? palette.accent
+        : '#FAF8F4';
 
   return (
     <GestureDetector gesture={gesture}>
@@ -358,14 +493,52 @@ export function SlideToLogBar({
           />
         ) : null}
 
+        {/* Leading-edge low-luminance Sakuga charge filament tracking the sliding thumb */}
+        {!isCompleted ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.chargeEdge,
+              {
+                backgroundColor: chargeRimColor,
+              },
+              chargeEdgeStyle,
+            ]}
+          />
+        ) : null}
+
+        {/* Hairline top specular charge lip — illuminates as slide charges or set latches */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.topRimCharge,
+            {
+              backgroundColor: chargeRimColor,
+            },
+            topRimChargeStyle,
+          ]}
+        />
+
+        {/* Swift low-luminance specular commit sweep across the bar on latch */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.commitSweep,
+            {
+              backgroundColor: commitSweepColor,
+            },
+            commitSweepStyle,
+          ]}
+        />
+
         {/* Low-luminance Sakuga tap / magnetic latch impact mark */}
         <Animated.View
           pointerEvents="none"
           style={[
             styles.tapImpactMark,
             {
-              borderColor: isDark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.22)',
-              backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.08)',
+              borderColor: impactBorderColor,
+              backgroundColor: impactFillColor,
             },
             tapImpactStyle,
           ]}
@@ -462,6 +635,29 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     borderRadius: RADII.button - 1,
+  },
+  chargeEdge: {
+    position: 'absolute',
+    top: 2,
+    bottom: 2,
+    left: 0,
+    width: 14,
+    borderRadius: 7,
+  },
+  topRimCharge: {
+    position: 'absolute',
+    top: 0,
+    left: 12,
+    right: 12,
+    height: 1.5,
+    borderRadius: 1,
+  },
+  commitSweep: {
+    position: 'absolute',
+    top: -6,
+    bottom: -6,
+    left: 0,
+    width: 72,
   },
   tapImpactMark: {
     position: 'absolute',
