@@ -11,4 +11,14 @@ if ! DIFF_OUTPUT="$(diff -rq src/domain mobile/src/domain)"; then
   exit 1
 fi
 
-echo "OK: src/domain and mobile/src/domain are byte-for-byte identical."
+for skill in skia-sksl-safety rngh-fabric-gestures add-expo-package android-release-checklist; do
+  if [ -d ".agents/skills/$skill" ] && [ -d ".claude/skills/$skill" ]; then
+    if ! SKILL_DIFF="$(diff -rq ".agents/skills/$skill" ".claude/skills/$skill")"; then
+      echo "ERROR: Skill parity drift detected for $skill (.agents/skills is canonical):" >&2
+      echo "$SKILL_DIFF" >&2
+      exit 1
+    fi
+  fi
+done
+
+echo "OK: src/domain <-> mobile/src/domain and mirrored skills are byte-for-byte identical."

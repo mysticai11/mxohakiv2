@@ -36,7 +36,7 @@ HAKI is an offline-first strength-training and body-tracking Android/mobile app.
 - **Banned RN primitives:** Never use `<Modal`, `TouchableOpacity`, `android_ripple`, `BlurView`, `StyleSheet.absoluteFill*`, or `runOnJS(` in `mobile/src/` or `mobile/App.tsx`. Use `PhysicsSheet`, `TactilePressable`, `scheduleOnRN`, and explicit fill styles.
 
 ## Definition of Done
-Before reporting a task complete:
+Run `/verify` (or the four commands: `check:parity`, `typecheck`, `test:all`, `lint:ratchet`) before saying "done":
 1. `npm run check:parity` exits `0`
 2. `npm run typecheck` exits `0`
 3. `npm run test:all` exits `0` (all suites pass)

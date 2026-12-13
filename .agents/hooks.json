@@ -1,0 +1,25 @@
+{
+  "domain-parity-check": {
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file|write_to_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ../scripts/agy-post-edit-parity.sh",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  },
+  "stop-typecheck": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "bash ../scripts/agy-stop-typecheck.sh",
+        "timeout": 45
+      }
+    ]
+  }
+}
