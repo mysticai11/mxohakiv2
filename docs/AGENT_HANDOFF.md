@@ -15,7 +15,7 @@
 ```bash
 # From repo root
 bash scripts/check-domain-parity.sh
-bash scripts/sync-domain.sh
+bash scripts/sync-domain.sh 
 npm run hooks:install              # Sets git core.hooksPath = .githooks
 
 # From mobile/
@@ -50,6 +50,10 @@ npm run lint                       # Full ESLint output
 | `1c775d3` | Added `docs/DESIGN.md`, `.agents/skills/haki-design-system/SKILL.md` (mirrored to `.claude/skills/`), extended `check-domain-parity.sh`, and added design rule in `mobile/AGENTS.md` | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
 | `007cc53` | Aligned `mobile/app.json` light splash to `#EBE6DC` and synced stale comments in `tokens.ts`, `AppNavigator.tsx`, and `audioMap.ts` | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
 | `05765c4` | Added 5 repo-grounded craft/workflow skills (`haki-motion`, `haki-tactile-audio`, `haki-brand-icon`, `haki-ui-critique`, `polish-feature`), added WCAG 2.2 AA/SC 2.5.7 rules to `haki-design-system`, mirrored to `.claude/skills/`, extended `check-domain-parity.sh` (10 skills), and ignored `.tmp/` | Parity: 0; `tsc`: 0 |
+| `fc6727a` | Added `docs/BACKLOG.md` (research audit, third-party shortlist, prioritized backlog) and updated `docs/AGENT_HANDOFF.md` | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
+| `d6460c1` | Hardened `inspectBackupHeader()` against array/wrong-version `.haki` files, removed `signed`/`SHA-256` user-facing jargon, and added corrupt/wrong-version/failed-rollback tests | `tsc`: 0; `test:phase2`: 9/9; `lint:ratchet`: PASS |
+| `685b1a4` | Re-armed or cleared `restTimerService` notifications on mid-workout `hydrate()` restart with pure Node test | `tsc`: 0; `test:phase2`: 10/10; `lint:ratchet`: PASS |
+| `b292cfe` | Replaced genuine UI hex drift (`SlideToLogBar.tsx`, `MuscleBreakdownScreen.tsx`, `ActiveWorkoutScreen.tsx:249`), synced `TrainScreen.tsx:5` doc (`16`), and imported `SoundLevel` from `preferencesStore` | `tsc`: 0; `lint:ratchet`: PASS |
 
 **Vite `GEMINI_API_KEY` audit (read-only):** `GEMINI_API_KEY` appears ONLY in `.env.example` — NOT referenced in `vite.config.ts` or `src/` — so it is **not** injected into the client bundle. No `.env` or secret files are tracked or staged.
 
@@ -99,13 +103,13 @@ npm run lint                       # Full ESLint output
 - `mobile/src/screens/history/HistoryScreen.tsx` (~1,809 LOC)
 
 ### 3.7 Design System Inconsistencies (`docs/DESIGN.md` §9)
-- **Tokens:** 32 raw hexes remain in `mobile/src/screens/`; `TrainScreen.tsx` header horizontal padding uses `20` vs `SPACING.screenHorizontal` (`16`). *(Light splash `#EBE6DC` and stale comments in `tokens.ts`/`AppNavigator.tsx` were synced in `007cc53`.)*
+- **Tokens:** Genuine UI chrome hex drift (`SlideToLogBar.tsx`, `MuscleBreakdownScreen.tsx`, `ActiveWorkoutScreen.tsx:249`) and `TrainScreen.tsx:5` doc comment (`16`) resolved; intentional `PosterStudioScreen` presets and `#000000` OLED Pocket Guard remain.
 - **Motion:** Some `withTiming` calls omit `reduceMotion` (defaults to `ReduceMotion.System` in Reanimated 4; `0` hits for `ReducedMotionConfig` or `ReduceMotion.Never`).
-- **Haptics & Sound:** Legacy `haptics.ts` / `audio.ts` / `audioMap.ts` remain only for `SoundLevel` (`activeSessionStore.ts`) and `phase2NativeCore.test.ts`; JSDoc comments in `audio.ts`/`audioMap.ts` were synced to `0.45`/`0.78`; preloaded `air_glide.wav` is intentionally muted in `tactile.ts`; `setLatch`/`restComplete` differ from proposed target map.
+- **Haptics & Sound:** Legacy `haptics.ts` / `audio.ts` / `audioMap.ts` remain only for `phase2NativeCore.test.ts` (`activeSessionStore.ts` now imports `SoundLevel` from `preferencesStore`); preloaded `air_glide.wav` is intentionally muted in `tactile.ts`; `setLatch`/`restComplete` differ from proposed target map.
 
-### 3.8 Backlog, Third-Party Audit & Craft Skills (`docs/BACKLOG.md`)
-- Verified research claims against the live repo, audited third-party skill candidates (`callstackincubator/agent-skills`, `expo/skills` — inspected only, NOT installed), and recorded the release/reliability/polish backlog in `docs/BACKLOG.md`.
-- Mirrored 10 skills total in `.agents/skills/` ↔ `.claude/skills/`. Slash-command skills `/verify` and `/plan-split` live in `.agents/skills/{verify,plan-split}/SKILL.md` and activate once `mxohakiv2` is opened as the active Antigravity workspace.
+### 3.8 Backlog, Third-Party Audit & Global Skills (`docs/BACKLOG.md`)
+- Installed approved global skills (`react-native-best-practices` @ `59e9d174`, `expo-animation` @ `6ec5639d`) to `~/.gemini/antigravity/skills/` (skipped `expo-design-system`).
+- Mirrored 10 project skills in `.agents/skills/` ↔ `.claude/skills/`. Slash-command skills `/verify` and `/plan-split` live in `.agents/skills/{verify,plan-split}/SKILL.md`.
 
 ### 3.6 ESLint Triage List (35 Errors Total in `mobile/eslint-baseline.json`)
 (`set-state-in-effect`: 17, `purity`: 13, `preserve-manual-memoization`: 3, `SettingsVaultScreen.tsx::refs`: 2)

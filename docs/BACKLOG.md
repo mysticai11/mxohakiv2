@@ -70,8 +70,8 @@
 
 ### Polish
 
-9. **Eliminate remaining hardcoded colors & header padding drift** *(Recommended First Polish Task)*
-   - **Evidence:** `docs/DESIGN.md` §9 identifies 32 raw hexes in `mobile/src/screens/` and `TrainScreen.tsx` header horizontal padding `20` vs `SPACING.screenHorizontal` (`16`). Pure TS/style change via `useTheme()` with zero native impact.
+9. **Eliminate remaining hardcoded colors & header padding drift** *(Done in `polish(tokens)`)*
+   - **Evidence:** Replaced genuine UI chrome hex drift in `SlideToLogBar.tsx`, `MuscleBreakdownScreen.tsx`, and `ActiveWorkoutScreen.tsx:249` with `tokens.ts` palette values, and synced `TrainScreen.tsx:5` doc comment (`20` → `16`). Intentional `PosterStudioScreen` photo presets and `#000000` OLED Pocket Guard preserved.
    - **Effort:** `S` | **Risk:** Low | **Owner approval required:** No.
 10. **Tactile & audio cleanup + legacy facade consolidation**
     - **Evidence:** `mobile/src/native/tactile.ts` (`setLatch` uses `medium`/`success`, `restComplete` uses `selection` + `impactLight`, preloaded `air_glide.wav` unused); `mobile/src/native/haptics.ts`, `audio.ts`, and `mobile/src/assets/audioMap.ts` remain only for `SoundLevel` (`activeSessionStore.ts:83`) and `phase2NativeCore.test.ts`.
