@@ -58,14 +58,14 @@
 5. **Vault backup encryption & auto-backup resolution (`vaultBackupService.ts`)**
    - **Evidence:** `mobile/src/native/vaultBackupService.ts:96-170` (`registeredCryptoPort = null`, `isAutoBackupEnabled()` returns `false`); `.haki` exports are SHA-256 signed JSON rather than encrypted containers. Either wire a verified native crypto adapter (e.g., passkey/passphrase key derivation) or remove misleading UI hints until implemented.
    - **Effort:** `L` | **Risk:** High | **Owner approval required:** Yes (if adding a native crypto dependency or Android SAF folder permissions).
-6. **Triage & fix ESLint baseline correctness errors (`35` baseline errors)**
-   - **Evidence:** `mobile/eslint-baseline.json` tracks `react-hooks/set-state-in-effect` (`17`), `react-hooks/purity` (`13`), `preserve-manual-memoization` (`3`), and `SettingsVaultScreen.tsx` `refs` (`2`) — listed by file:line in `docs/AGENT_HANDOFF.md` §3.6.
+6. **Triage & fix ESLint baseline correctness errors (`32` remaining baseline errors)**
+   - **Evidence:** Fixed `SettingsVaultScreen.tsx` (`refs` 2 + `preserve-manual-memoization` 1) in `c45ab70` (`35` → `32`). Remaining `mobile/eslint-baseline.json` items (`set-state-in-effect`: 17, `purity`: 13, `preserve-manual-memoization`: 2) are listed in `docs/AGENT_HANDOFF.md` §3.6.
    - **Effort:** `M` | **Risk:** Medium | **Owner approval required:** No (split into small, test-backed bugfix PRs).
-7. **Offline `ErrorUtils` local crash ring buffer**
-   - **Evidence:** `0` `ErrorUtils` hits in `mobile/src/` (only React `RootErrorBoundary` / `WidgetErrorBoundary` handle render errors; unhandled async/native-bridge JS errors are not persisted locally for diagnostics).
-   - **Effort:** `S` | **Risk:** Low | **Owner approval required:** No (pure TypeScript + SQLite/FileSystem storage).
-8. **Create `mobile/metro.config.js` with `inlineRequires` & measure startup TTI**
-   - **Evidence:** `mobile/metro.config.js` does not exist; benchmark cold TTI before/after on a release/dev build (`react-native-best-practices` guidance).
+7. **Offline `ErrorUtils` local crash ring buffer** *(Done in `ebd8a6a`; device test pending)*
+   - **Evidence:** Implemented `mobile/src/native/crashLog.ts` (50-entry `Paths.document/haki-crash-log.json` ring buffer) wired in `mobile/App.tsx` with pure Node tests in `phase2NativeCore.test.ts` (`11/11`).
+   - **Effort:** `S` | **Risk:** Low | **Owner approval required:** No.
+8. **Create `mobile/metro.config.js` with `inlineRequires` & measure startup TTI** *(Config added; TTI benchmark pending)*
+   - **Evidence:** Added `mobile/metro.config.js` (`inlineRequires: true`); cold-start TTI benchmark awaits a release/dev build (`react-native-best-practices` guidance).
    - **Effort:** `S` | **Risk:** Low | **Owner approval required:** No (requires device timing check).
 
 ### Polish

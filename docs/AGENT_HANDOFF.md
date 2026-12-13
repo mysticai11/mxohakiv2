@@ -59,7 +59,11 @@ npm run lint                       # Full ESLint output
 | `61c87e4` | Migrated `phase2NativeCore.test.ts` onto `tactile.ts` (`10/10`) and removed legacy `haptics.ts`, `audio.ts`, and `audioMap.ts` | `tsc`: 0; `test:phase2`: 10/10; `lint:ratchet`: PASS |
 | `081e7ac` | Recorded a11y polish & legacy audio/haptics removal in docs | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
 | `019f7bc` | Enabled `selectTextOnFocus` across all 7 remaining numeric `<TextInput>` fields (`WorkoutDetailScreen`, `SmartTextImportScreen`, `ProgramSheets`, `CreatineCalendarSheet`) | Parity: 0; `tsc`: 0 |
-| *Audio & Skill Sync* | Removed deprecated `interruptionModeAndroid` from `tactile.ts` / `phase7Round1Engineering.test.ts` / `DESIGN.md` / `haki-tactile-audio` skill | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
+| `5a4a75c` | Removed deprecated `interruptionModeAndroid` from `tactile.ts` / `phase7Round1Engineering.test.ts` / `DESIGN.md` | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
+| `a598c56` | Synced `AGENT_HANDOFF.md` & `haki-tactile-audio` skill | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
+| `c45ab70` | Fixed `SettingsVaultScreen.tsx` `refs` (2) & `preserve-manual-memoization` (1); lowered ESLint baseline `35` → `32` | `tsc`: 0; `lint:ratchet`: PASS (`32`/`301`) |
+| `ebd8a6a` | Added offline 50-entry `ErrorUtils` crash ring buffer (`crashLog.ts`, `App.tsx`, `phase2NativeCore.test.ts`) | `tsc`: 0; `test:phase2`: 11/11; `lint:ratchet`: PASS |
+| *Metro + Docs* | Added `mobile/metro.config.js` (`inlineRequires: true`) & synced docs | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
 
 **Vite `GEMINI_API_KEY` audit (read-only):** `GEMINI_API_KEY` appears ONLY in `.env.example` — NOT referenced in `vite.config.ts` or `src/` — so it is **not** injected into the client bundle. No `.env` or secret files are tracked or staged.
 
@@ -117,8 +121,8 @@ npm run lint                       # Full ESLint output
 - Installed approved global skills (`react-native-best-practices` @ `59e9d174`, `expo-animation` @ `6ec5639d`) to `~/.gemini/antigravity/skills/` (skipped `expo-design-system`).
 - Mirrored 10 project skills in `.agents/skills/` ↔ `.claude/skills/`. Slash-command skills `/verify` and `/plan-split` live in `.agents/skills/{verify,plan-split}/SKILL.md`.
 
-### 3.6 ESLint Triage List (35 Errors Total in `mobile/eslint-baseline.json`)
-(`set-state-in-effect`: 17, `purity`: 13, `preserve-manual-memoization`: 3, `SettingsVaultScreen.tsx::refs`: 2)
+### 3.6 ESLint Triage List (32 Errors Total in `mobile/eslint-baseline.json`)
+(`set-state-in-effect`: 17, `purity`: 13, `preserve-manual-memoization`: 2)
 
 - **`react-hooks/set-state-in-effect` (17):**
   - `src/kit/PhysicsSheet.tsx:140`
