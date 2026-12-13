@@ -752,6 +752,7 @@ const RestTimerPillLeaf = React.memo(function RestTimerPillLeaf(): React.ReactEl
           },
         ]}
         numberOfLines={1}
+        maxFontSizeMultiplier={1.25}
       >
         {rest.isExpired ? 'Rest Complete' : `Rest ${formatRest(rest.remainingSeconds)}`}
       </Text>
@@ -767,7 +768,10 @@ const RestTimerPillLeaf = React.memo(function RestTimerPillLeaf(): React.ReactEl
               accessibilityLabel="Subtract 15 seconds rest"
               contentStyle={[styles.restStepBtn, { borderColor: palette.border }]}
             >
-              <Text style={[styles.restStepText, TABULAR_NUMS_STYLE, { color: palette.textSecondary }]}>
+              <Text
+                style={[styles.restStepText, TABULAR_NUMS_STYLE, { color: palette.textSecondary }]}
+                maxFontSizeMultiplier={1.25}
+              >
                 −15s
               </Text>
             </TactilePressable>
@@ -779,7 +783,10 @@ const RestTimerPillLeaf = React.memo(function RestTimerPillLeaf(): React.ReactEl
               accessibilityLabel="Add 30 seconds rest"
               contentStyle={[styles.restStepBtn, { borderColor: palette.border }]}
             >
-              <Text style={[styles.restStepText, TABULAR_NUMS_STYLE, { color: palette.textSecondary }]}>
+              <Text
+                style={[styles.restStepText, TABULAR_NUMS_STYLE, { color: palette.textSecondary }]}
+                maxFontSizeMultiplier={1.25}
+              >
                 +30s
               </Text>
             </TactilePressable>
@@ -2179,7 +2186,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
                         hitSlop={4}
                         pressedScale={0.92}
                         accessibilityRole="radio"
-                        accessibilityLabel={opt.value === null ? 'No RIR' : `${opt.value} reps in reserve`}
+                        accessibilityLabel={opt.value === null ? 'Skip reps left' : `${opt.value} reps left`}
                         accessibilityState={{ selected: active, checked: active }}
                         contentStyle={[
                           styles.rirChip,
