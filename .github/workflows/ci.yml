@@ -1,0 +1,42 @@
+name: Mobile CI Checks
+
+on:
+  pull_request:
+  push:
+    branches-ignore:
+      - main
+
+jobs:
+  verify:
+    name: Parity, Typecheck, Tests & Lint Ratchet
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci --include=dev
+
+      - name: Domain & skills parity check
+        run: bash scripts/check-domain-parity.sh
+
+      - name: TypeScript check
+        working-directory: mobile
+        run: npm run typecheck
+
+      - name: Run all mobile test suites
+        working-directory: mobile
+        run: npm run test:all
+
+      - name: ESLint ratchet check
+        working-directory: mobile
+        run: npm run lint:ratchet
