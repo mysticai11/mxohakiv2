@@ -41,6 +41,11 @@ npm run lint                       # Full ESLint output
 | `e22e099` | Added Standing Rules & Lessons Learned to `mobile/AGENTS.md` | Parity: 0; `tsc`: 0; `test:all`: 14/14; `npm ci`: 0 |
 | `a1cd175` | Fixed 4 `react/no-unescaped-entities` + 1 `react-hooks/globals`, downgraded `immutability`/`refs` to `warn` in 29 Reanimated files, added `scripts/check-eslint-ratchet.mjs` & `mobile/eslint-baseline.json` (293 → 36 errors) | `lint:ratchet`: PASS (`36` errors, `301` warnings); `tsc`: 0 |
 | `d4a7e58` | Added `stop_hook_active` loop guard & change-only check to `scripts/claude-stop-typecheck.sh`, `.gitattributes` (`eol=lf` for `*.sh`), Windows `cmd /c npx` in `.mcp.json`, tracked `.githooks/pre-commit` + `hooks:install` | Stop hook blocked on temp TS error (`stop_hook_active: false`) and skipped when `true`; Parity: 0; `tsc`: 0; `test:all`: 14/14 |
+| `9e80f65` | Created `docs/AGENT_HANDOFF.md` and added handoff discipline to `mobile/AGENTS.md` | Parity: 0; `tsc`: 0; `test:all`: 14/14 |
+| `48fdf39` | Adapted to Antigravity: root `AGENTS.md` (`@[Mobile Agents](mobile/AGENTS.md)`), `.agents/skills/` (4 mirrored skills + `/verify` + `/plan-split`), `.agents/mcp_config.json`, `.agents/hooks.json` + `scripts/agy-*.sh`, extended `check-domain-parity.sh` | `agy-post-edit-parity` & `agy-stop-typecheck` tested; Parity: 0; `tsc`: 0 |
+| `fc26c62` | Added `.github/workflows/ci.yml` (`pull_request` + `push` with `branches-ignore: [main]`) | Parity: 0; `tsc`: 0 |
+| `0deef3f` | Fixed `eslint.config.js` `__dirname` `no-undef`, added per-file+rule warning tracking to `check-eslint-ratchet.mjs`, mutation-tested error + warning regressions, updated `mobile/eslint-baseline.json` (36 → 35 errors) | `lint:ratchet`: PASS (`35` errors, `301` warnings); error & warning mutations exited `1` |
+| `f14e966` | Added `expo-notifications` plugin to `mobile/app.json`, non-nagging permission guard + `cancelIfExpired()` in `restTimerService.ts`, `App.tsx` foreground cancel, and pure Node tests in `phase2NativeCore.test.ts` | `test:phase2`: 9/9; `tsc`: 0; `lint:ratchet`: PASS |
 
 **Vite `GEMINI_API_KEY` audit (read-only):** `GEMINI_API_KEY` appears ONLY in `.env.example` — NOT referenced in `vite.config.ts` or `src/` — so it is **not** injected into the client bundle. No `.env` or secret files are tracked or staged.
 
@@ -49,11 +54,8 @@ npm run lint                       # Full ESLint output
 ## 3. Open Items & Design Proposals
 
 ### 3.1 `expo-notifications` & Lock-Screen Rest Timer (`mobile/src/native/restTimerService.ts`, `mobile/app.json`)
-- **Current state:** `expo-notifications` was installed in `63e8723` (`mobile/package.json` + `mobile/package-lock.json`) and wired in `mobile/src/native/restTimerService.ts` via lazy `require('expo-notifications')`. However, `mobile/app.json` has **no** `expo-notifications` config plugin and **no** `POST_NOTIFICATIONS` permission configured yet. **Runtime delivery is UNVERIFIED on device.**
-- **Design Proposal (Do Not Implement Until Approved):**
-  1. **Lock-screen alert flow:** Keep `endsAtMs` in SQLite `rest_timer_state` as source of truth. On `restTimerService.start()`/`update()`, schedule a local `DATE` notification on Android channel `rest-timer` (`AndroidImportance.HIGH`, default sound + `[0, 200, 100, 200]` vibration). Cancel on `stop()`/skip/finish.
-  2. **Permission prompt timing (Android 13+ `POST_NOTIFICATIONS`):** Do **not** prompt on cold boot or onboarding. Prompt once **just-in-time** when the user logs their first set in `ActiveWorkoutScreen` (or toggles auto-rest), with silent fallback to the in-app timer if denied.
-  3. **Dev-build impact:** Adding the `expo-notifications` plugin/icon config to `mobile/app.json` changes native Android manifest/resources, requiring a new development build (`npx expo run:android` or 1 EAS build).
+- **Current state:** `expo-notifications` plugin (`["expo-notifications", { "color": "#5E9474" }]`) is now configured in `mobile/app.json` (SDK 58 prebuild auto-adds `POST_NOTIFICATIONS` on Android 13+). `restTimerService.ts` creates channel `rest-timer`, prompts once contextually on first rest-timer `start()` without nagging if denied, cancels/replaces on `update()`/`stop()`/foreground expiration (`cancelIfExpired()`), and is covered by pure Node tests (`phase2NativeCore.test.ts` 9/9).
+- **Important:** **Requires a new Android dev build** (`npx expo run:android` or EAS dev build). **Expo Go is NOT valid** for testing notifications. **Runtime delivery is UNVERIFIED on device.**
 
 ### 3.2 Vault Backup Encryption & Auto-Backup Stubs (`mobile/src/native/vaultBackupService.ts`)
 - `registeredCryptoPort` is never registered on mobile (`encryptNative()` returns `'unsupported'`).
@@ -99,24 +101,24 @@ Remaining errors in `mobile/eslint-baseline.json` (plus `eslint.config.js::no-un
 ---
 
 ## 4. Unverified on Device (**UNVERIFIED**)
+- Antigravity `.agents/hooks.json` live runtime firing in IDE loop (scripts tested via CLI only) and `.agents/mcp_config.json` (this Antigravity version only loads global `~/.gemini/config/mcp_config.json` per `agy-customizations/docs/mcp_servers.md`)
 - All 5 Maestro E2E flows in `.maestro/` (`01-launch.yaml` .. `05-haki-backup-restore.yaml`)
 - `ActiveWorkoutScreen` 30s rest timer render-count / React Profiler on real Android hardware
-- `expo-notifications` lock-screen delivery & `POST_NOTIFICATIONS` prompt on Android 13+
+- `expo-notifications` lock-screen delivery & `POST_NOTIFICATIONS` prompt/denial path on Android 13+ (needs new dev build; Expo Go invalid)
 - `KineticEquipmentRig`, `SculptedAnatomyStage`, `VolumetricDepthCanvas` (including `Static Background` toggle), and `SlideToLogBar` gestures on Android
 - End-to-end `.haki` file export/restore picker & share sheet on Android
 
 ---
 
 ## 5. Decisions Needed From User
-1. Approve adding the `expo-notifications` config plugin + `POST_NOTIFICATIONS` permission to `mobile/app.json` (requires a dev-build rebuild) or defer lock-screen notifications?
-2. Should `mobile/eslint.config.js` add `env/globals` for Node (`__dirname`) so `eslint.config.js::no-undef` (1 error) drops cleanly from `36` to `35`?
-3. Merge `chore/agent-setup` into `main` (note `.github/workflows/android-apk.yml` builds Capacitor `android/` on push to `main`).
+1. Add `context7` and `mobile-mcp` to global `~/.gemini/config/mcp_config.json` via **Manage MCP Servers → View raw config** (since project `.agents/mcp_config.json` is not loaded by this Antigravity version).
+2. Confirm when to build the new Android dev client (`npx expo run:android` or EAS) and merge `chore/agent-setup` into `main` after on-device checks.
 
 ---
 
 ## 6. Next 5 Tasks (Priority Order)
-1. **Verify Maestro + Rest Timer on Android Emulator:** `maestro test .maestro/` passes all 5 flows on a dev build of `com.mxohaki.app`.
-2. **Finalize `expo-notifications` Config & Permission Timing:** After user approval, add plugin to `mobile/app.json` and verify lock-screen chime fires while phone is locked.
-3. **Triage `react-hooks/purity` (13) & `set-state-in-effect` (17):** Replace `Date.now()` in render/memo with clock args or lazy state init; `npm run lint:ratchet` drops errors from 36 → 0.
-4. **Fix `eslint.config.js::no-undef` & `SettingsVaultScreen.tsx` memo/refs:** `npm run lint:ratchet` reports 0 errors in `eslint.config.js` and `SettingsVaultScreen.tsx`.
+1. **Build New Dev Client & Run Maestro E2E:** `maestro test .maestro/` passes all 5 flows on `com.mxohaki.app`.
+2. **Verify Lock-Screen Rest Alerts & Denial Path on Android 13+:** Rest notification fires while locked/backgrounded, cancels on skip/foreground, and falls back silently if denied.
+3. **Profile `ActiveWorkoutScreen` 30s Rest Timer:** React Profiler confirms `ActiveWorkoutScreen` has 0 re-renders per 250 ms tick.
+4. **Triage `react-hooks/purity` (13) & `set-state-in-effect` (17):** Replace `Date.now()` in render/memo with clock args or lazy state init; `npm run lint:ratchet` drops errors from 35 → 0.
 5. **Begin Phased Split of `ActiveWorkoutScreen.tsx`:** Extract `PostWorkoutSummaryView` into its own file with zero diff in `test:all` and `typecheck`.
