@@ -660,6 +660,18 @@ export const useActiveSessionStore = create<ActiveSessionStoreState>((rawSet, ge
         creatinePrefs,
         importBatches: Array.isArray(importBatches) ? importBatches : [],
       });
+
+      if (restTimer.endsAtMs !== null && !restTimer.acknowledged) {
+        if (restTimer.endsAtMs > Date.now()) {
+          void restTimerService.start(
+            restTimer.endsAtMs,
+            restTimer.totalSeconds,
+            restTimer.exerciseName
+          );
+        } else {
+          void restTimerService.stop();
+        }
+      }
     } catch (err) {
       set({
         status: 'error',

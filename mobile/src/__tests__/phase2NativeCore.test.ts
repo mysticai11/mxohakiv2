@@ -706,6 +706,73 @@ test('restTimerService: channel, contextual permission (no nag), replace on upda
   resetRestTimerServiceForTesting();
 });
 
+test('hydrate mid-workout re-arms unexpired restTimerService alert and cancels expired ones', async () => {
+  const db = createWebMemoryDatabase();
+  await runMigrations(db);
+  const repo = new VaultRepository(db);
+  await repo.ensureDefaultProfile();
+  const store = useActiveSessionStore.getState();
+  store.bindRepository(repo);
+
+  const scheduled: string[] = [];
+  const cancelled: string[] = [];
+  resetRestTimerServiceForTesting();
+  const mockNotif: NotificationsModuleLike = {
+    AndroidImportance: { HIGH: 4 },
+    SchedulableTriggerInputTypes: { DATE: 'date' },
+    async setNotificationChannelAsync() {},
+    async getPermissionsAsync() {
+      return { granted: true };
+    },
+    async requestPermissionsAsync() {
+      return { granted: true };
+    },
+    async scheduleNotificationAsync(req) {
+      scheduled.push(req.content.body);
+      return 'rearmed-id';
+    },
+    async cancelScheduledNotificationAsync(id) {
+      cancelled.push(id);
+    },
+  };
+  setNotificationsModuleForTesting(mockNotif);
+
+  const now = Date.now();
+  const futureEnd = now + 75_000;
+  await repo.saveRestTimerState(
+    {
+      startedAtMs: now,
+      endsAtMs: futureEnd,
+      totalSeconds: 75,
+      exerciseName: 'Squat',
+      acknowledged: false,
+    },
+    now
+  );
+
+  await store.hydrate({ forcePreferences: true });
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(scheduled.length, 1);
+  assert.ok(scheduled[0].includes('Squat'));
+
+  // Now simulate app restart after timer already expired
+  await repo.saveRestTimerState(
+    {
+      startedAtMs: now - 85_000,
+      endsAtMs: now - 10_000,
+      totalSeconds: 75,
+      exerciseName: 'Squat',
+      acknowledged: false,
+    },
+    now
+  );
+  await store.hydrate({ forcePreferences: true });
+  await new Promise((r) => setTimeout(r, 15));
+  assert.ok(cancelled.includes('rearmed-id'));
+
+  resetRestTimerServiceForTesting();
+});
+
 async function main(): Promise<void> {
   let passed = 0;
   for (const tc of tests) {
