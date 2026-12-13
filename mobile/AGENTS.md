@@ -43,7 +43,17 @@ Before reporting a task complete:
 5. Zero banned RN primitives and `0 pow()` calls in `VolumetricDepthCanvas.tsx`
 6. Note clearly whether UI/gesture/Skia changes were verified on an Android emulator or are unverified on device.
 
+## Standing Rules for All Future Work
+1. **Plan & Scope:** Plan before coding; keep diffs small; one concern per commit.
+2. **File Size & Splits:** Never grow a file past ~800 LOC; extract helpers/components instead. Split existing oversized files (`ActiveWorkoutScreen.tsx`, `activeSessionStore.ts`, `SmartTextImportScreen.tsx`, `KineticEquipmentRig.tsx`, `PosterStudioScreen.tsx`, `HistoryScreen.tsx`) ONLY in separate, test-backed steps — never mixed with features.
+3. **Domain Workflow:** Edit canonical `src/domain/`, run `npm run sync:domain`, then run `npm run check:parity`.
+4. **Verification Gate:** Before saying "done", `typecheck`, `test:all`, `lint`, and `check:parity` must run and report exact counts.
+5. **Device Verification:** UI, gesture, or Skia changes require an emulator check (`mobile-mcp` or `.maestro/`) OR an explicit `"not verified on device"` note.
+6. **Native Dependencies & Permissions:** Ask the user before adding any new native dependency or Android permission.
+7. **Lessons Learned Discipline:** Whenever corrected on a mistake, add a one-line entry under **Lessons Learned** below so it is not repeated.
+
 ## Lessons Learned
 - Leaf-isolate `useRestTimer()` (`RestVernierHairline`, `RestTimerPillLeaf`) so 250 ms timer ticks never re-render `ActiveWorkoutScreen`.
 - Always mirror new `migrations.ts` tables into `EMERGENCY_DUMP_TABLES` (`sqliteDatabase.ts`).
 - Never declare unused `FOREGROUND_SERVICE*` permissions in `mobile/app.json`.
+- `.git/hooks/*` scripts must resolve the repo root via `git rev-parse --show-toplevel`, not relative to `BASH_SOURCE[0]`.
