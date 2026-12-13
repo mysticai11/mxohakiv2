@@ -6,8 +6,7 @@
  * - Strictly Node test-runner safe: ZERO top-level `require('*.wav')` calls; bundled `.wav` assets
  *   are loaded lazily inside `loadBundledAudioAssets()` ONLY when `preload()` runs on native.
  * - Spotify / Apple Music safe: configures `interruptionMode: 'mixWithOthers'`,
- *   `interruptionModeAndroid: 'mixWithOthers'`, `playsInSilentMode: false`,
- *   `shouldPlayInBackground: false`, `allowsRecording: false`.
+ *   `playsInSilentMode: false`, `shouldPlayInBackground: false`, `allowsRecording: false`.
  * - Dual-voice `tickPool` (`[detent_tick.wav, detent_tick.wav]`) plus dedicated `glidePlayer`,
  *   `latchPlayer`, and `chimePlayer` with per-player 35 ms in-flight retrigger guards and atomic
  *   `dispose()` cleanup on partial preload failure.
@@ -32,7 +31,6 @@ export const TACTILE_PLAYER_INFLIGHT_GUARD_MS = 35;
 export interface TactileAudioModeConfig {
   readonly playsInSilentMode: false;
   readonly interruptionMode: 'mixWithOthers';
-  readonly interruptionModeAndroid: 'mixWithOthers';
   readonly shouldPlayInBackground: false;
   readonly allowsRecording: false;
   readonly shouldRouteThroughEarpiece: false;
@@ -41,7 +39,6 @@ export interface TactileAudioModeConfig {
 export const TACTILE_AUDIO_MODE: TactileAudioModeConfig = {
   playsInSilentMode: false,
   interruptionMode: 'mixWithOthers',
-  interruptionModeAndroid: 'mixWithOthers',
   shouldPlayInBackground: false,
   allowsRecording: false,
   shouldRouteThroughEarpiece: false,

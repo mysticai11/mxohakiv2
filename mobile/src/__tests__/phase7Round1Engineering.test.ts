@@ -806,7 +806,6 @@ async function runSuite(): Promise<void> {
   await test('R1.8: tactile.ts pure helpers, mixWithOthers audio mode, partial preload disposal, cooldowns, and PR chime', async () => {
     resetTactileStateForTest();
     assert.equal(TACTILE_AUDIO_MODE.interruptionMode, 'mixWithOthers');
-    assert.equal(TACTILE_AUDIO_MODE.interruptionModeAndroid, 'mixWithOthers');
     assert.equal(TACTILE_AUDIO_MODE.playsInSilentMode, false);
 
     assert.equal(resolveTactileVolume(1.0, 'off'), 0);
@@ -900,7 +899,6 @@ async function runSuite(): Promise<void> {
     await tactile.preload();
     assert.equal(tactile.isPreloaded(), true);
     assert.equal(capturedModes[0]?.interruptionMode, 'mixWithOthers');
-    assert.equal(capturedModes[0]?.interruptionModeAndroid, 'mixWithOthers');
 
     // Dual-voice tick pool lets 2 rapid scrubs play on separate voices, while spin haptic gates at 24 ms
     tactile.scrubDetent(1.0, 1);

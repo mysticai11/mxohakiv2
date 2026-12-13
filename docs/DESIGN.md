@@ -85,7 +85,7 @@ Derived strictly from `mobile/src/theme/tokens.ts`, `mobile/src/motion/tokens.ts
 
 ## 8. Sound Map (`mobile/src/native/tactile.ts`)
 - **Current Implementation:**
-  - `TACTILE_AUDIO_MODE`: `interruptionMode: 'mixWithOthers'`, `interruptionModeAndroid: 'mixWithOthers'`, `playsInSilentMode: false`, `shouldPlayInBackground: false`, `allowsRecording: false`.
+  - `TACTILE_AUDIO_MODE`: `interruptionMode: 'mixWithOthers'`, `playsInSilentMode: false`, `shouldPlayInBackground: false`, `allowsRecording: false`.
   - Bundled WAVs (`mobile/assets/audio/`): `detent_tick.wav` (dual-voice `tickPool`), `steel_latch.wav`, `pr_chime.wav`, `air_glide.wav`, plus fallback/legacy `tick.wav`, `light.wav`, `medium.wav`, `heavy.wav`, `success.wav`.
   - Gain scaling (`TACTILE_SOUND_LEVEL_GAIN`): `off: 0.0`, `subtle: 0.45`, `crisp: 0.78`. Retrigger guard: `35 ms` (`TACTILE_PLAYER_INFLIGHT_GUARD_MS`).
 - **Target Standard for New Work:**
