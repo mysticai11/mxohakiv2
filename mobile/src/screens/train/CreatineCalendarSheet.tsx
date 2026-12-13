@@ -597,6 +597,7 @@ export function CreatineCalendarContent({
                 onChangeText={setManualTubDraft}
                 keyboardType="decimal-pad"
                 returnKeyType="done"
+                selectTextOnFocus
                 onSubmitEditing={handleApplyManualTub}
                 placeholder={
                   tubInputUnit === 'scoops'

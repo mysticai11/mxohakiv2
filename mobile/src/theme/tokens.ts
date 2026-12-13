@@ -1,8 +1,8 @@
 /**
  * HAKI Native Design Tokens — 4-Level Architectural Depth & Bundled Typography
  *
- * Dark Carbon (L0 #0D0E10 / L1 #151619 / L2 #1C1E22 / L3 #090A0C)
- * Daylight Paper (L0 #F1EDE4 / L1 #FAF8F4 / L2 #FFFFFF / L3 #E3DDD1)
+ * Dark Carbon (L0 #0B0C0F / L1 #14161C / L2 #1C1E24 / L3 #090A0C)
+ * Daylight Paper (L0 #EBE6DC / L1 #FAF8F4 / L2 #FFFFFF / L3 #E2DCD0)
  *
  * Font families strictly match the 11 static upright .ttf cuts bundled in Phase 0:
  * - Fraunces: Regular (400), Medium (500), SemiBold (600)

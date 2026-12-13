@@ -80,10 +80,13 @@ import {
   type ParsedSession,
 } from '../domain/textImport';
 import type { SessionDraftLift } from '../domain/splitBalancer';
-import type { SoundLevel } from '../native/audio';
 import { restTimerService } from '../native/restTimerService';
 import { vaultBackupService } from '../native/vaultBackupService';
-import { clearPersistedPreferences, usePreferencesStore } from './preferencesStore';
+import {
+  clearPersistedPreferences,
+  usePreferencesStore,
+  type SoundLevel,
+} from './preferencesStore';
 import { useSheetStore } from './sheetStore';
 
 export interface DeletedSetUndoSnapshot {
@@ -660,6 +663,18 @@ export const useActiveSessionStore = create<ActiveSessionStoreState>((rawSet, ge
         creatinePrefs,
         importBatches: Array.isArray(importBatches) ? importBatches : [],
       });
+
+      if (restTimer.endsAtMs !== null && !restTimer.acknowledged) {
+        if (restTimer.endsAtMs > Date.now()) {
+          void restTimerService.start(
+            restTimer.endsAtMs,
+            restTimer.totalSeconds,
+            restTimer.exerciseName
+          );
+        } else {
+          void restTimerService.stop();
+        }
+      }
     } catch (err) {
       set({
         status: 'error',

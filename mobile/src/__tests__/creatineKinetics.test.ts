@@ -361,6 +361,31 @@ test('6. Photo picker UX contract in mobile/src/native/files.ts', () => {
   );
 });
 
+test('7. EMERGENCY_DUMP_TABLES includes every table created in migrations.ts', () => {
+  const migrationsPath = path.resolve(__dirname, '../data/migrations.ts');
+  const sqlitePath = path.resolve(__dirname, '../data/sqliteDatabase.ts');
+  const migrationsSrc = fs.readFileSync(migrationsPath, 'utf8');
+  const sqliteSrc = fs.readFileSync(sqlitePath, 'utf8');
+
+  const tableMatches = Array.from(
+    migrationsSrc.matchAll(/CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+([a-zA-Z0-9_]+)/gi)
+  ).map((m) => m[1]!);
+  assertOk(tableMatches.length > 0, 'found CREATE TABLE IF NOT EXISTS statements in migrations.ts');
+
+  const dumpMatch = sqliteSrc.match(/const\s+EMERGENCY_DUMP_TABLES\s*=\s*\[([\s\S]*?)\]\s*as\s*const/);
+  assertOk(dumpMatch !== null, 'found EMERGENCY_DUMP_TABLES in sqliteDatabase.ts');
+  const dumpEntries = new Set(
+    Array.from(dumpMatch![1]!.matchAll(/'([a-zA-Z0-9_]+)'/g)).map((m) => m[1]!)
+  );
+
+  for (const table of new Set(tableMatches)) {
+    assertOk(
+      dumpEntries.has(table),
+      `EMERGENCY_DUMP_TABLES must include "${table}" from migrations.ts`
+    );
+  }
+});
+
 async function main(): Promise<void> {
   let passed = 0;
   for (const t of tests) {

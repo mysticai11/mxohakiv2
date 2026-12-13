@@ -1,0 +1,13 @@
+appId: com.mxohakiv2
+---
+- launchApp
+- tapOn:
+    id: "train-empty-workout-btn"
+- tapOn:
+    id: "workout-slide-log-bar"
+- assertVisible:
+    id: "workout-rest-pill"
+- tapOn:
+    id: "workout-rest-dismiss-btn"
+- assertNotVisible:
+    id: "workout-rest-pill"

@@ -14,33 +14,39 @@
  *   seekTo(0) replay reset across 100 taps, playSoundPreview(level), unloadAudioCues cleanup
  */
 
-import type { MechanicalCueKey } from '../assets/audioMap';
 import { LATEST_SCHEMA_VERSION, runMigrations } from '../data/migrations';
 import { VaultRepository } from '../data/vaultRepository';
 import { createWebMemoryDatabase } from '../data/webMemoryDatabase';
 import { parseWorkoutTextOffline } from '../domain/textImport';
 import {
-  audio,
-  HAKI_NATIVE_AUDIO_MODE,
-  isAudioPreloaded,
-  MECHANICAL_CUE_KEYS,
-  playSoundPreview,
-  preloadAudioCues,
-  resolveCueGain,
-  setAudioDriverForTest,
-  unloadAudioCues,
-  type AudioDriver,
-  type AudioModeConfig,
-  type AudioPlayerLike,
-} from '../native/audio';
+  clearCrashLog,
+  installGlobalCrashHandlers,
+  MAX_CRASH_LOG_ENTRIES,
+  readCrashLog,
+  recordCrashEntry,
+  resetCrashLogForTesting,
+  setCrashLogStorageForTesting,
+} from '../native/crashLog';
 import {
-  haptics,
-  HAPTIC_GLOBAL_COOLDOWN_MS,
-  HAPTIC_SPIN_TICK_COOLDOWN_MS,
-  resetHapticsStateForTest,
-  setHapticsTestHooks,
-  type HapticsDriver,
-} from '../native/haptics';
+  resetRestTimerServiceForTesting,
+  restTimerService,
+  setNotificationsModuleForTesting,
+  type NotificationsModuleLike,
+} from '../native/restTimerService';
+import {
+  resetTactileStateForTest,
+  resolveTactileVolume,
+  setTactileTestHooks,
+  tactile,
+  TACTILE_AUDIO_MODE,
+  TACTILE_HAPTIC_GLOBAL_COOLDOWN_MS,
+  TACTILE_HAPTIC_SPIN_COOLDOWN_MS,
+  type TactileAssetSlot,
+  type TactileAudioDriver,
+  type TactileAudioModeConfig,
+  type TactileHapticDriver,
+  type TactilePlayerLike,
+} from '../native/tactile';
 import { useActiveSessionStore } from '../state/activeSessionStore';
 import {
   clearPersistedPreferences,
@@ -372,6 +378,61 @@ test('activeSessionStore: lossless import batch undo & .haki v4 SHA-256 export /
   assert.equal(legacyPreview.summary.checksumStatus, 'legacy_unverified');
   assert.equal(legacyPreview.summary.profilesCount, 1);
 
+  // Corrupt JSON, array root, non-HAKI JSON, and wrong-version files MUST fail without harming DB
+  await assert.rejects(
+    () => repo.previewRestore({ rawInput: '{corrupt json', mode: 'replace' }),
+    /invalid json/i
+  );
+  await assert.rejects(
+    () => repo.previewRestore({ rawInput: '[1, 2, 3]', mode: 'replace' }),
+    /unsupported backup/i
+  );
+  await assert.rejects(
+    () => repo.previewRestore({ rawInput: { foo: 'bar' }, mode: 'replace' }),
+    /not a recognized haki backup/i
+  );
+  await assert.rejects(
+    () =>
+      repo.previewRestore({
+        rawInput: { ...legacyBundle, schemaVersion: 99 } as unknown as Record<string, unknown>,
+        mode: 'replace',
+      }),
+    /unsupported format version/i
+  );
+  await assert.rejects(
+    () =>
+      repo.previewRestore({
+        rawInput: {
+          format: 'HAKI_ENCRYPTED_VAULT',
+          version: 99,
+          ciphertext: 'abc',
+          crypto: { iv: '123' },
+        },
+        mode: 'replace',
+      }),
+    /unsupported version/i
+  );
+
+  // Failed commitRestore mid-transaction MUST roll back cleanly without harming existing workouts
+  const replacePlan = await repo.previewRestore({
+    rawInput: {
+      ...legacyBundle,
+      profiles: [],
+    } as unknown as Record<string, unknown>,
+    mode: 'replace',
+  });
+  await assert.rejects(
+    () =>
+      repo.commitRestore(replacePlan.plan, {
+        beforeCommitHook: async () => {
+          throw new Error('simulated commit failure');
+        },
+      }),
+    /simulated commit failure/
+  );
+  const postFailedRestore = await repo.exportVaultBundle('2026-05-04T12:06:00.000Z');
+  assert.equal(postFailedRestore.profiles[0]?.workouts.length, 1);
+
   // Lossless undoImportBatch removes imported workout and restores empty baselines
   const undone = await store.undoImportBatch(importRes.batchId);
   assert.equal(undone, true);
@@ -421,13 +482,13 @@ test('sheetStore: root-portal stack open / replace / goBack / closeAll coordinat
   assert.equal(useSheetStore.getState().isOpen, false);
 });
 
-test('haptics: unified 70 ms global cooldown, 24 ms spinTick cadence, preference gating, and silent failure', () => {
-  resetHapticsStateForTest();
+test('tactile haptics: unified 70 ms global cooldown, 24 ms spinTick cadence, preference gating, and silent failure', () => {
+  resetTactileStateForTest();
   usePreferencesStore.getState().setHapticsEnabled(true);
 
   const fired: string[] = [];
   let clockMs = 1_000;
-  const mockDriver: HapticsDriver = {
+  const mockDriver: TactileHapticDriver = {
     selection: async () => {
       fired.push('selection');
     },
@@ -448,66 +509,66 @@ test('haptics: unified 70 ms global cooldown, 24 ms spinTick cadence, preference
     },
   };
 
-  setHapticsTestHooks({ driver: mockDriver, now: () => clockMs });
+  setTactileTestHooks({ hapticDriver: mockDriver, now: () => clockMs });
 
-  // First standard pulse fires; rapid pulse inside 70ms is blocked
-  assert.equal(haptics.light(), true);
-  clockMs += HAPTIC_GLOBAL_COOLDOWN_MS - 1;
-  assert.equal(haptics.heavy(), false);
+  // First standard pulse fires; rapid pulse inside 70 ms is blocked
+  tactile.magneticSnap();
+  clockMs += TACTILE_HAPTIC_GLOBAL_COOLDOWN_MS - 1;
+  tactile.setLatch(1.0, false);
 
-  // At >= 70ms, standard pulse fires cleanly
+  // At >= 70 ms, standard pulse fires cleanly
   clockMs += 1;
-  assert.equal(haptics.heavy(), true);
+  tactile.setLatch(1.0, false);
 
-  // spinTick uses dedicated 24ms cadence independently of standard 70ms cooldown
-  assert.equal(haptics.spinTick(), true);
-  clockMs += HAPTIC_SPIN_TICK_COOLDOWN_MS - 1;
-  assert.equal(haptics.spinTick(), false);
+  // scrubDetent uses dedicated 24 ms spin cadence independently of standard 70 ms cooldown
+  tactile.scrubDetent(1.0, 1, { silentAudio: true });
+  clockMs += TACTILE_HAPTIC_SPIN_COOLDOWN_MS - 1;
+  tactile.scrubDetent(1.0, 1, { silentAudio: true });
   clockMs += 1;
-  assert.equal(haptics.spinTick(), true);
+  tactile.scrubDetent(1.0, 1, { silentAudio: true });
 
   // Error cue fails silently even when native driver throws
-  clockMs += HAPTIC_GLOBAL_COOLDOWN_MS;
-  assert.equal(haptics.error(), true);
+  clockMs += TACTILE_HAPTIC_GLOBAL_COOLDOWN_MS;
+  tactile.validationReject();
 
   // Respects preferencesStore.hapticsEnabled === false
   usePreferencesStore.getState().setHapticsEnabled(false);
   clockMs += 500;
-  assert.equal(haptics.success(), false);
-  assert.equal(haptics.spinTick(), false);
+  tactile.setLatch(1.0, true);
+  tactile.scrubDetent(1.0, 1, { silentAudio: true });
 
-  assert.deepEqual(fired, ['light', 'heavy', 'selection', 'selection']);
+  assert.deepEqual(fired, ['light', 'medium', 'selection', 'selection']);
 
-  resetHapticsStateForTest();
+  resetTactileStateForTest();
   usePreferencesStore.getState().setHapticsEnabled(true);
 });
 
-test('audio: non-interrupting audio mode, preload guard, 0.0 / 0.62 / 1.0 gain scaling, seekTo(0) replay across 100 taps, and unload', async () => {
-  let capturedMode: AudioModeConfig | null = null;
-  const createdPlayers = new Map<
-    MechanicalCueKey,
-    {
-      volume: number;
-      seekCalls: number[];
-      playCalls: number;
-      removed: boolean;
-      volumesAtPlay: number[];
-    }
-  >();
+test('tactile audio: non-interrupting audio mode, preload guard, 0.0 / 0.45 / 0.78 gain scaling, seekTo(0) replay across 100 taps, and dispose', async () => {
+  resetTactileStateForTest();
+  let capturedMode: TactileAudioModeConfig | null = null;
+  const createdPlayers: {
+    slot: TactileAssetSlot;
+    volume: number;
+    seekCalls: number[];
+    playCalls: number;
+    removed: boolean;
+    volumesAtPlay: number[];
+  }[] = [];
 
-  const mockDriver: AudioDriver = {
-    configureAudioMode: async (mode) => {
+  const mockDriver: TactileAudioDriver = {
+    setAudioMode: async (mode) => {
       capturedMode = mode;
     },
-    createPlayer: (cue): AudioPlayerLike => {
+    createPlayer: (slot): TactilePlayerLike => {
       const record = {
+        slot,
         volume: 0,
         seekCalls: [] as number[],
         playCalls: 0,
         removed: false,
         volumesAtPlay: [] as number[],
       };
-      createdPlayers.set(cue, record);
+      createdPlayers.push(record);
       return {
         get volume() {
           return record.volume;
@@ -529,61 +590,242 @@ test('audio: non-interrupting audio mode, preload guard, 0.0 / 0.62 / 1.0 gain s
     },
   };
 
-  setAudioDriverForTest(mockDriver);
-  assert.equal(resolveCueGain('off'), 0.0);
-  assert.equal(resolveCueGain('subtle'), 0.45);
-  assert.equal(resolveCueGain('crisp'), 0.78);
+  setTactileTestHooks({ audioDriver: mockDriver });
+  assert.equal(resolveTactileVolume(1.0, 'off'), 0.0);
+  assert.equal(resolveTactileVolume(1.0, 'subtle'), 0.45);
+  assert.equal(resolveTactileVolume(1.0, 'crisp'), 0.78);
 
-  // Guard: calling play before preload finishes does not throw or call play prematurely
+  // Guard: calling cue before preload finishes does not throw or play prematurely
   usePreferencesStore.getState().setSoundLevel('subtle');
-  assert.equal(isAudioPreloaded(), false);
-  const preReadyPlay = await audio.light();
-  assert.equal(preReadyPlay, false);
+  assert.equal(tactile.isPreloaded(), false);
+  tactile.magneticSnap();
+  assert.equal(createdPlayers.length, 0);
 
   // Complete preload and verify mixWithOthers + playsInSilentMode: false
-  await preloadAudioCues();
-  assert.equal(isAudioPreloaded(), true);
-  assert.deepEqual(capturedMode, HAKI_NATIVE_AUDIO_MODE);
+  await tactile.preload();
+  assert.equal(tactile.isPreloaded(), true);
+  assert.deepEqual(capturedMode, TACTILE_AUDIO_MODE);
   assert.equal(capturedMode!.interruptionMode, 'mixWithOthers');
   assert.equal(capturedMode!.playsInSilentMode, false);
-  assert.equal(createdPlayers.size, MECHANICAL_CUE_KEYS.length);
+  assert.equal(createdPlayers.length, 5); // 2 detent_tick + air_glide + steel_latch + pr_chime
 
-  // Subtle plays at 0.45 and resets seekTo(0) cleanly across 100 taps
+  // Subtle plays at 0.45 * base (0.72 * 0.45 = 0.324) and resets seekTo(0) across 100 taps
+  let nowMs = 10_000;
+  setTactileTestHooks({ now: () => nowMs });
   usePreferencesStore.getState().setSoundLevel('subtle');
   for (let i = 0; i < 100; i++) {
-    const ok = await audio.tick();
-    assert.equal(ok, true);
+    nowMs += 50; // > 35 ms inflight guard
+    tactile.scrubDetent(1.0, 0);
+    await Promise.resolve();
   }
-  const tickPlayer = createdPlayers.get('tick')!;
-  assert.equal(tickPlayer.playCalls, 100);
-  assert.equal(tickPlayer.seekCalls.length, 100);
-  assert.ok(tickPlayer.seekCalls.every((s) => s === 0));
-  assert.ok(tickPlayer.volumesAtPlay.every((v) => v === 0.45));
+  const tickPlayers = createdPlayers.filter((p) => p.slot === 'detent_tick');
+  const totalTickPlays = tickPlayers.reduce((sum, p) => sum + p.playCalls, 0);
+  assert.equal(totalTickPlays, 100);
+  assert.ok(tickPlayers.every((p) => p.seekCalls.every((s) => s === 0)));
+  assert.ok(tickPlayers.every((p) => p.volumesAtPlay.every((v) => v === 0.324)));
 
-  // Crisp plays at 0.78
+  // Crisp plays steel_latch at 0.92 * 0.78 = 0.718
   usePreferencesStore.getState().setSoundLevel('crisp');
-  assert.equal(await audio.heavy(), true);
-  assert.deepEqual(createdPlayers.get('heavy')!.volumesAtPlay, [0.78]);
+  nowMs += 100;
+  tactile.setLatch(1.0, false);
+  await Promise.resolve();
+  const latchPlayer = createdPlayers.find((p) => p.slot === 'steel_latch')!;
+  assert.deepEqual(latchPlayer.volumesAtPlay, [0.718]);
 
   // Off suppresses playback completely
   usePreferencesStore.getState().setSoundLevel('off');
-  assert.equal(await audio.heavy(), false);
-  assert.equal(createdPlayers.get('heavy')!.playCalls, 1);
+  nowMs += 100;
+  tactile.setLatch(1.0, false);
+  await Promise.resolve();
+  assert.equal(latchPlayer.playCalls, 1);
 
-  // playSoundPreview previews explicit level immediately even while store is 'off'
-  assert.equal(await playSoundPreview('off'), false);
-  assert.equal(await playSoundPreview('subtle'), true);
-  assert.equal(await playSoundPreview('crisp'), true);
-  assert.deepEqual(createdPlayers.get('medium')!.volumesAtPlay, [0.45, 0.78]);
+  // previewSoundLevel previews explicit level immediately even while store is 'off'
+  assert.equal(await tactile.previewSoundLevel('off'), false);
+  nowMs += 100;
+  assert.equal(await tactile.previewSoundLevel('subtle'), true);
+  nowMs += 100;
+  assert.equal(await tactile.previewSoundLevel('crisp'), true);
+  assert.deepEqual(latchPlayer.volumesAtPlay, [0.718, 0.414, 0.718]);
 
-  // Clean unload frees all 5 native players
-  unloadAudioCues();
-  assert.equal(isAudioPreloaded(), false);
-  for (const rec of createdPlayers.values()) {
-    assert.equal(rec.removed, true);
+  // Clean dispose frees all 5 native players
+  tactile.dispose();
+  assert.equal(tactile.isPreloaded(), false);
+  assert.ok(createdPlayers.every((rec) => rec.removed === true));
+
+  resetTactileStateForTest();
+});
+
+test('restTimerService: channel, contextual permission (no nag), replace on update, cancel on stop/foreground', async () => {
+  resetRestTimerServiceForTesting();
+  const calls: string[] = [];
+  let nextId = 1;
+  let granted = true;
+  let requestCalls = 0;
+
+  const mockNotif: NotificationsModuleLike = {
+    AndroidImportance: { HIGH: 4 },
+    SchedulableTriggerInputTypes: { DATE: 'date' },
+    async setNotificationChannelAsync(id) {
+      calls.push(`channel:${id}`);
+    },
+    async getPermissionsAsync() {
+      return { granted };
+    },
+    async requestPermissionsAsync() {
+      requestCalls += 1;
+      return { granted };
+    },
+    async scheduleNotificationAsync(req) {
+      const id = `notif-${nextId++}`;
+      calls.push(`schedule:${id}:${req.content.body}`);
+      return id;
+    },
+    async cancelScheduledNotificationAsync(id) {
+      calls.push(`cancel:${id}`);
+    },
+  };
+
+  setNotificationsModuleForTesting(mockNotif);
+
+  const future1 = Date.now() + 90_000;
+  await restTimerService.start(future1, 90, 'Bench Press');
+  assert.deepEqual(calls, ['channel:rest-timer', 'schedule:notif-1:Next up: Bench Press']);
+
+  const future2 = Date.now() + 120_000;
+  await restTimerService.update(future2, 120);
+  assert.deepEqual(calls.slice(2), ['cancel:notif-1', 'schedule:notif-2:Next up: Bench Press']);
+
+  await restTimerService.stop();
+  assert.equal(calls[calls.length - 1], 'cancel:notif-2');
+
+  const future3 = Date.now() + 10_000;
+  await restTimerService.start(future3, 10, 'Squat');
+  await restTimerService.cancelIfExpired(future3 + 1);
+  assert.equal(calls[calls.length - 1], 'cancel:notif-3');
+
+  resetRestTimerServiceForTesting();
+  setNotificationsModuleForTesting(mockNotif);
+  granted = false;
+  requestCalls = 0;
+  await restTimerService.start(Date.now() + 60_000, 60, 'Row');
+  await restTimerService.start(Date.now() + 60_000, 60, 'Curl');
+  assert.equal(requestCalls, 1);
+
+  resetRestTimerServiceForTesting();
+});
+
+test('hydrate mid-workout re-arms unexpired restTimerService alert and cancels expired ones', async () => {
+  const db = createWebMemoryDatabase();
+  await runMigrations(db);
+  const repo = new VaultRepository(db);
+  await repo.ensureDefaultProfile();
+  const store = useActiveSessionStore.getState();
+  store.bindRepository(repo);
+
+  const scheduled: string[] = [];
+  const cancelled: string[] = [];
+  resetRestTimerServiceForTesting();
+  const mockNotif: NotificationsModuleLike = {
+    AndroidImportance: { HIGH: 4 },
+    SchedulableTriggerInputTypes: { DATE: 'date' },
+    async setNotificationChannelAsync() {},
+    async getPermissionsAsync() {
+      return { granted: true };
+    },
+    async requestPermissionsAsync() {
+      return { granted: true };
+    },
+    async scheduleNotificationAsync(req) {
+      scheduled.push(req.content.body);
+      return 'rearmed-id';
+    },
+    async cancelScheduledNotificationAsync(id) {
+      cancelled.push(id);
+    },
+  };
+  setNotificationsModuleForTesting(mockNotif);
+
+  const now = Date.now();
+  const futureEnd = now + 75_000;
+  await repo.saveRestTimerState(
+    {
+      startedAtMs: now,
+      endsAtMs: futureEnd,
+      totalSeconds: 75,
+      exerciseName: 'Squat',
+      acknowledged: false,
+    },
+    now
+  );
+
+  await store.hydrate({ forcePreferences: true });
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(scheduled.length, 1);
+  assert.ok(scheduled[0].includes('Squat'));
+
+  // Now simulate app restart after timer already expired
+  await repo.saveRestTimerState(
+    {
+      startedAtMs: now - 85_000,
+      endsAtMs: now - 10_000,
+      totalSeconds: 75,
+      exerciseName: 'Squat',
+      acknowledged: false,
+    },
+    now
+  );
+  await store.hydrate({ forcePreferences: true });
+  await new Promise((r) => setTimeout(r, 15));
+  assert.ok(cancelled.includes('rearmed-id'));
+
+  resetRestTimerServiceForTesting();
+});
+
+test('crashLog: bounded 50-entry offline ring buffer and ErrorUtils delegation', () => {
+  resetCrashLogForTesting();
+  let persisted = '[]';
+  setCrashLogStorageForTesting({
+    read: () => persisted,
+    write: (payload) => {
+      persisted = payload;
+    },
+  });
+
+  // Ring buffer caps at MAX_CRASH_LOG_ENTRIES (50)
+  for (let i = 1; i <= MAX_CRASH_LOG_ENTRIES + 5; i++) {
+    recordCrashEntry(new Error(`boom-${i}`), { isFatal: false, nowIso: `2026-12-14T00:00:${String(i).padStart(2, '0')}Z` });
   }
+  const entries = readCrashLog();
+  assert.equal(entries.length, MAX_CRASH_LOG_ENTRIES);
+  assert.equal(entries[0]?.message, 'boom-6');
+  assert.equal(entries[entries.length - 1]?.message, `boom-${MAX_CRASH_LOG_ENTRIES + 5}`);
 
-  setAudioDriverForTest(null);
+  clearCrashLog();
+  assert.equal(readCrashLog().length, 0);
+
+  // installGlobalCrashHandlers records error and delegates to previous handler
+  let delegatedMsg = '';
+  let activeHandler: ((error: unknown, isFatal?: boolean) => void) | undefined = (err) => {
+    delegatedMsg = err instanceof Error ? err.message : String(err);
+  };
+  const fakeHost = {
+    ErrorUtils: {
+      getGlobalHandler: () => activeHandler,
+      setGlobalHandler: (next: (error: unknown, isFatal?: boolean) => void) => {
+        activeHandler = next;
+      },
+    },
+  };
+  assert.equal(installGlobalCrashHandlers(fakeHost), true);
+  assert.equal(installGlobalCrashHandlers(fakeHost), false); // idempotent
+  activeHandler?.(new Error('fatal-test'), true);
+  assert.equal(delegatedMsg, 'fatal-test');
+  const logged = readCrashLog();
+  assert.equal(logged.length, 1);
+  assert.equal(logged[0]?.isFatal, true);
+  assert.equal(logged[0]?.message, 'fatal-test');
+
+  resetCrashLogForTesting();
 });
 
 async function main(): Promise<void> {

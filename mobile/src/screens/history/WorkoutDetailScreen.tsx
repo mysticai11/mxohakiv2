@@ -882,6 +882,7 @@ export function WorkoutDetailScreen({
                             value={weightText}
                             keyboardType="decimal-pad"
                             returnKeyType="done"
+                            selectTextOnFocus
                             onSubmitEditing={() => Keyboard.dismiss()}
                             placeholder={ex.bodyweight ? 'BW' : '0'}
                             placeholderTextColor={palette.textDisabled}
@@ -915,6 +916,7 @@ export function WorkoutDetailScreen({
                             value={repsText}
                             keyboardType="number-pad"
                             returnKeyType="done"
+                            selectTextOnFocus
                             onSubmitEditing={() => Keyboard.dismiss()}
                             placeholder="0"
                             placeholderTextColor={palette.textDisabled}

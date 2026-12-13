@@ -18,14 +18,44 @@ let persistedEndsAtMs: number | null = null;
 let scheduledNotificationId: string | null = null;
 let lastExerciseName: string | null = null;
 let channelConfigured = false;
+let permissionPrompted = false;
 const actionListeners = new Set<(event: NativeRestTimerActionEvent) => void>();
 
-type NotificationsModule = typeof import('expo-notifications');
+export interface NotificationsModuleLike {
+  readonly AndroidImportance: { readonly HIGH: number };
+  readonly SchedulableTriggerInputTypes: { readonly DATE: string };
+  readonly setNotificationChannelAsync?: (id: string, config: Record<string, unknown>) => Promise<unknown>;
+  readonly getPermissionsAsync: () => Promise<{ readonly granted: boolean }>;
+  readonly requestPermissionsAsync: () => Promise<{ readonly granted: boolean }>;
+  readonly scheduleNotificationAsync: (req: {
+    readonly content: { readonly title: string; readonly body: string; readonly sound?: string };
+    readonly trigger: { readonly type: unknown; readonly date: Date; readonly channelId?: string };
+  }) => Promise<string>;
+  readonly cancelScheduledNotificationAsync: (id: string) => Promise<void>;
+}
 
-function getNotificationsModule(): NotificationsModule | null {
+let notificationsOverride: NotificationsModuleLike | null | undefined = undefined;
+
+export function setNotificationsModuleForTesting(mod: NotificationsModuleLike | null): void {
+  notificationsOverride = mod;
+}
+
+export function resetRestTimerServiceForTesting(): void {
+  persistedEndsAtMs = null;
+  scheduledNotificationId = null;
+  lastExerciseName = null;
+  channelConfigured = false;
+  permissionPrompted = false;
+  notificationsOverride = undefined;
+}
+
+function getNotificationsModule(): NotificationsModuleLike | null {
+  if (notificationsOverride !== undefined) {
+    return notificationsOverride;
+  }
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const mod = require('expo-notifications') as NotificationsModule;
+    const mod = require('expo-notifications') as NotificationsModuleLike;
     if (!mod || typeof mod.scheduleNotificationAsync !== 'function') return null;
     return mod;
   } catch {
@@ -34,7 +64,7 @@ function getNotificationsModule(): NotificationsModule | null {
 }
 
 async function ensureRestChannelAndPermission(
-  Notifications: NotificationsModule
+  Notifications: NotificationsModuleLike
 ): Promise<boolean> {
   try {
     if (!channelConfigured && typeof Notifications.setNotificationChannelAsync === 'function') {
@@ -49,6 +79,8 @@ async function ensureRestChannelAndPermission(
 
     const existing = await Notifications.getPermissionsAsync();
     if (existing.granted) return true;
+    if (permissionPrompted) return false;
+    permissionPrompted = true;
     const requested = await Notifications.requestPermissionsAsync();
     return Boolean(requested.granted);
   } catch {
@@ -90,7 +122,7 @@ async function scheduleRestNotification(
         sound: 'default',
       },
       trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        type: Notifications.SchedulableTriggerInputTypes.DATE as never,
         date: new Date(endsAtMs),
         channelId: 'rest-timer',
       },
@@ -118,6 +150,13 @@ export const restTimerService = {
     persistedEndsAtMs = null;
     lastExerciseName = null;
     await cancelScheduledNotification();
+  },
+  async cancelIfExpired(nowMs = Date.now()): Promise<void> {
+    if (persistedEndsAtMs !== null && nowMs >= persistedEndsAtMs) {
+      persistedEndsAtMs = null;
+      lastExerciseName = null;
+      await cancelScheduledNotification();
+    }
   },
   async getPersistedEndsAtMs(): Promise<number | null> {
     return persistedEndsAtMs && persistedEndsAtMs > Date.now() ? persistedEndsAtMs : null;

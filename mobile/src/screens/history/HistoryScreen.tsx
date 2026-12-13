@@ -482,7 +482,7 @@ export function HistoryScreen({
             numberOfLines={1}
             style={[styles.undoText, { color: palette.textPrimary }]}
           >
-            Deleted "{lastDeletedWorkout.name}"
+            Deleted &ldquo;{lastDeletedWorkout.name}&rdquo;
           </Text>
           <TactilePressable
             onPress={() => {

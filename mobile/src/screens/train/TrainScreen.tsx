@@ -2,7 +2,7 @@
  * HAKI Train Screen — Serene Home (Phase 7 Round 3)
  *
  * Architectural Blueprint:
- * - Clean Top Bar (`paddingHorizontal: 20`): Left `HAKI` wordmark + quiet `Week N`;
+ * - Clean Top Bar (`paddingHorizontal: 16`, `SPACING.screenHorizontal`): Left `HAKI` wordmark + quiet `Week N`;
  *   Right canonical single-source bodyweight pill (`72.0 kg` -> opens `weight_log`) +
  *   `36×36` circular machined Avatar badge (44dp+ touch target via hitSlop -> Settings & Backup).
  * - Two Volumetric `<DepthCard>` surfaces ONLY:
@@ -449,6 +449,7 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
 
             {/* 36×36 Circular Machined Avatar Badge (>= 44×44 with hitSlop) */}
             <TactilePressable
+              testID="train-settings-btn"
               onPress={() => {
                 tactile.glide(true);
                 openFullscreenOverlay({ id: 'settings_vault' });
@@ -560,6 +561,7 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
 
           {/* Quiet + Empty Workout Row */}
           <TactilePressable
+            testID="train-empty-workout-btn"
             onPress={handleEmptyWorkoutPress}
             hitSlop={6}
             pressedScale={0.98}

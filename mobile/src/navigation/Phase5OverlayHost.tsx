@@ -24,6 +24,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -192,7 +193,10 @@ export function Phase5OverlayProvider({
   activeOverlayRef.current = activeOverlay;
   isWorkoutExpandedRef.current = isWorkoutExpanded;
   isPocketGuardLockedRef.current = isPocketGuardLocked;
-  phase5SheetOpenFlag = activeSheet !== null;
+
+  useLayoutEffect(() => {
+    phase5SheetOpenFlag = activeSheet !== null;
+  }, [activeSheet]);
 
   useEffect(() => {
     const showSub = Keyboard.addListener('keyboardDidShow', () => {

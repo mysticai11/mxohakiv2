@@ -103,6 +103,7 @@ import {
 import { usePreferencesStore } from '../../state/preferencesStore';
 import { useRestTimer } from '../../state/useRestTimer';
 import { NATIVE_FONT_FAMILY, TABULAR_NUMS_STYLE, useTheme } from '../../theme';
+import { DARK_CARBON_PALETTE } from '../../theme/tokens';
 import { SlideToLogBar } from './SlideToLogBar';
 import {
   clampCompletionTimestampMs,
@@ -246,7 +247,7 @@ function PocketGuardOverlay({
     >
       <View style={styles.pocketCenter}>
         <View style={styles.pocketBadge}>
-          <Lock size={14} strokeWidth={2} color="#D48754" />
+          <Lock size={14} strokeWidth={2} color={DARK_CARBON_PALETTE.copper} />
           <Text style={styles.pocketBadgeText}>POCKET GUARD</Text>
         </View>
 
@@ -719,6 +720,7 @@ const RestTimerPillLeaf = React.memo(function RestTimerPillLeaf(): React.ReactEl
 
   return (
     <Animated.View
+      testID="workout-rest-pill"
       entering={FadeIn.duration(160)}
       exiting={FadeOut.duration(120)}
       style={[
@@ -750,6 +752,7 @@ const RestTimerPillLeaf = React.memo(function RestTimerPillLeaf(): React.ReactEl
           },
         ]}
         numberOfLines={1}
+        maxFontSizeMultiplier={1.25}
       >
         {rest.isExpired ? 'Rest Complete' : `Rest ${formatRest(rest.remainingSeconds)}`}
       </Text>
@@ -765,7 +768,10 @@ const RestTimerPillLeaf = React.memo(function RestTimerPillLeaf(): React.ReactEl
               accessibilityLabel="Subtract 15 seconds rest"
               contentStyle={[styles.restStepBtn, { borderColor: palette.border }]}
             >
-              <Text style={[styles.restStepText, TABULAR_NUMS_STYLE, { color: palette.textSecondary }]}>
+              <Text
+                style={[styles.restStepText, TABULAR_NUMS_STYLE, { color: palette.textSecondary }]}
+                maxFontSizeMultiplier={1.25}
+              >
                 −15s
               </Text>
             </TactilePressable>
@@ -777,13 +783,17 @@ const RestTimerPillLeaf = React.memo(function RestTimerPillLeaf(): React.ReactEl
               accessibilityLabel="Add 30 seconds rest"
               contentStyle={[styles.restStepBtn, { borderColor: palette.border }]}
             >
-              <Text style={[styles.restStepText, TABULAR_NUMS_STYLE, { color: palette.textSecondary }]}>
+              <Text
+                style={[styles.restStepText, TABULAR_NUMS_STYLE, { color: palette.textSecondary }]}
+                maxFontSizeMultiplier={1.25}
+              >
                 +30s
               </Text>
             </TactilePressable>
           </>
         ) : null}
         <TactilePressable
+          testID="workout-rest-dismiss-btn"
           onPress={rest.dismissRest}
           hitSlop={10}
           pressedScale={0.9}
@@ -2176,7 +2186,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
                         hitSlop={4}
                         pressedScale={0.92}
                         accessibilityRole="radio"
-                        accessibilityLabel={opt.value === null ? 'No RIR' : `${opt.value} reps in reserve`}
+                        accessibilityLabel={opt.value === null ? 'Skip reps left' : `${opt.value} reps left`}
                         accessibilityState={{ selected: active, checked: active }}
                         contentStyle={[
                           styles.rirChip,
@@ -2249,6 +2259,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
             {/* Synchronized Tap-or-Slide Commit Bar (`SlideToLogBar`) */}
             <Animated.View style={ctaShakeStyle}>
               <SlideToLogBar
+                testID="workout-slide-log-bar"
                 label={
                   activeSet.isCompleted
                     ? `Update Set ${safeSetIdx + 1}`

@@ -885,6 +885,7 @@ export function SmartTextImportScreen({
                 </View>
 
                 <TextInput
+                  testID="import-text-input"
                   multiline
                   textAlignVertical="top"
                   value={rawText}
@@ -1340,6 +1341,7 @@ export function SmartTextImportScreen({
                           <TextInput
                             keyboardType="number-pad"
                             returnKeyType="done"
+                            selectTextOnFocus
                             onSubmitEditing={() => Keyboard.dismiss()}
                             value={durationDrafts[sess.id] ?? String(sess.durationMinutes)}
                             onChangeText={(txt) => {
@@ -1548,7 +1550,7 @@ export function SmartTextImportScreen({
                                       { color: palette.accentBright },
                                     ]}
                                   >
-                                    Keep "{block.rawName}" as Custom Exercise
+                                    Keep &ldquo;{block.rawName}&rdquo; as Custom Exercise
                                   </Text>
                                 </TactilePressable>
 
@@ -1639,6 +1641,7 @@ export function SmartTextImportScreen({
                                     <TextInput
                                       keyboardType="decimal-pad"
                                       returnKeyType="done"
+                                      selectTextOnFocus
                                       onSubmitEditing={() => Keyboard.dismiss()}
                                       value={weightVal}
                                       placeholder="BW"
@@ -1687,6 +1690,7 @@ export function SmartTextImportScreen({
                                     <TextInput
                                       keyboardType="number-pad"
                                       returnKeyType="done"
+                                      selectTextOnFocus
                                       onSubmitEditing={() => Keyboard.dismiss()}
                                       value={repsVal}
                                       accessibilityLabel={`${resolvedName} set ${idx + 1} reps`}

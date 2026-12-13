@@ -457,7 +457,7 @@ export function planVaultRestore(
   const checksumCheck = verifyVaultPayloadChecksum(incomingRaw);
   if (checksumCheck.status === 'mismatch') {
     throw new Error(
-      'Backup integrity check failed (SHA-256 checksum mismatch). Your saved workouts were not modified.'
+      'Backup integrity check failed. Your saved workouts were not changed.'
     );
   }
 

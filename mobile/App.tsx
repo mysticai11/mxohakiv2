@@ -57,6 +57,8 @@ import {
   type Phase5SheetEntry,
 } from './src/navigation/Phase5OverlayHost';
 import { deletePersistedMediaFile } from './src/native/files';
+import { installGlobalCrashHandlers } from './src/native/crashLog';
+import { restTimerService } from './src/native/restTimerService';
 import { tactile } from './src/native/tactile';
 import {
   StrengthRecordsSheetBody,
@@ -101,6 +103,9 @@ import {
   useTheme,
 } from './src/theme';
 
+// Capture uncaught JS exceptions into bounded offline ring buffer before delegating
+installGlobalCrashHandlers();
+
 // Hold native splash screen cleanly until all 11 static .ttf fonts & SQLite hydrate
 SplashScreen.preventAutoHideAsync().catch(() => {
   // Ignore if already prevented or unsupported in test runtime
@@ -112,7 +117,6 @@ function SheetContentResolver({
   readonly entry: ActiveSheetEntry;
 }): React.ReactElement {
   const { palette } = useTheme();
-  const staticBackground = usePreferencesStore((s) => s.staticBackground);
   const closeSheet = useSheetStore((s) => s.closeSheet);
 
   if (entry.id === 'weight_log') {
@@ -481,6 +485,7 @@ export default function App(): React.ReactElement | null {
         if (rest.endsAtMs !== null && !rest.acknowledged) {
           reconcileRestTimerOnForeground(rest.endsAtMs, () => {
             tactile.restComplete();
+            void restTimerService.cancelIfExpired();
           });
         }
       }

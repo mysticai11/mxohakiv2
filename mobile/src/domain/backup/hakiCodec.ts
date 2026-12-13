@@ -96,6 +96,8 @@ export function isEncryptedHakiObject(obj: unknown): obj is HakiEncryptedContain
   );
 }
 
+export const HAKI_MAX_SUPPORTED_SCHEMA_VERSION = 6;
+
 export function inspectBackupHeader(rawInput: string | Record<string, unknown>): BackupHeaderInspection {
   let obj: unknown = rawInput;
   if (typeof rawInput === 'string') {
@@ -105,11 +107,25 @@ export function inspectBackupHeader(rawInput: string | Record<string, unknown>):
       return { valid: false, isEncrypted: false, error: 'Invalid JSON backup file.' };
     }
   }
-  if (!obj || typeof obj !== 'object') {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
     return { valid: false, isEncrypted: false, error: 'Unsupported backup file structure.' };
   }
 
   if (isEncryptedHakiObject(obj)) {
+    if (
+      typeof obj.version !== 'number' ||
+      !Number.isInteger(obj.version) ||
+      obj.version < 1 ||
+      obj.version > HAKI_ENCRYPTED_FORMAT_VERSION
+    ) {
+      return {
+        valid: false,
+        isEncrypted: true,
+        format: obj.format,
+        version: typeof obj.version === 'number' ? obj.version : undefined,
+        error: 'This backup was created with an unsupported version of HAKI.',
+      };
+    }
     return {
       valid: true,
       isEncrypted: true,
@@ -132,6 +148,22 @@ export function inspectBackupHeader(rawInput: string | Record<string, unknown>):
 
   if (!hasVaultShape) {
     return { valid: false, isEncrypted: false, error: 'Not a recognized HAKI backup file.' };
+  }
+
+  if (
+    record.schemaVersion !== undefined &&
+    (typeof record.schemaVersion !== 'number' ||
+      !Number.isFinite(record.schemaVersion) ||
+      record.schemaVersion < 1 ||
+      record.schemaVersion > HAKI_MAX_SUPPORTED_SCHEMA_VERSION)
+  ) {
+    return {
+      valid: false,
+      isEncrypted: false,
+      format: 'HAKI_JSON_VAULT',
+      schemaVersion: typeof record.schemaVersion === 'number' ? record.schemaVersion : undefined,
+      error: 'This backup uses an unsupported format version. Update HAKI to restore it.',
+    };
   }
 
   return {

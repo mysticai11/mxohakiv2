@@ -16,7 +16,6 @@
     "android": {
       "package": "com.mxohaki.app",
       "versionCode": 2,
-      "edgeToEdgeEnabled": true,
       "softwareKeyboardLayoutMode": "resize",
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
@@ -43,7 +42,7 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 180,
-          "backgroundColor": "#F4F2EC",
+          "backgroundColor": "#EBE6DC",
           "dark": {
             "backgroundColor": "#0B0C0F"
           }
@@ -70,6 +69,12 @@
           "savePhotosPermission": "HAKI saves exported workout posters to your photo gallery.",
           "isAccessMediaLocationEnabled": false,
           "granularPermissions": ["photo"]
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#5E9474"
         }
       ],
       "expo-sharing"

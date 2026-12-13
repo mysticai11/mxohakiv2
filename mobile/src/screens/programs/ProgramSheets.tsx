@@ -603,6 +603,7 @@ export function LiftDossierSheetBody({
                 }}
                 keyboardType="decimal-pad"
                 returnKeyType="done"
+                selectTextOnFocus
                 onSubmitEditing={() => Keyboard.dismiss()}
                 placeholder="0"
                 placeholderTextColor={palette.textDisabled}
