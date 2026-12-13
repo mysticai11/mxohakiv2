@@ -20,6 +20,7 @@ import {
   resolveBodyweightKgAt,
   resolveMaintenanceCreatineDose,
   sanitizeCreatinePrefs,
+  swap,
   tapeReview,
   type CreatineLogEntry,
   type CreatinePreferences,
@@ -730,11 +731,13 @@ export const useActiveSessionStore = create<ActiveSessionStoreState>((rawSet, ge
       isExtra: false,
     });
 
-    // Apply any explicit pre-workout override weights from swaps
+    // Apply any explicit pre-workout override weights from swaps (clamped to plausible starting bounds)
     const patchedExercises = session.exercises.map((ex, idx) => {
       const draft = draftLifts[idx];
       if (!draft || draft.prefillWeightKg === undefined || draft.prefillWeightKg === null) return ex;
-      const overrideW = draft.prefillWeightKg;
+      const def = getExerciseById(ex.exerciseId, custom);
+      const overrideW = swap.clampReasonableStartingWeightKg(def, draft.prefillWeightKg);
+      if (overrideW === null) return ex;
       return {
         ...ex,
         sets: ex.sets.map((s) => ({
@@ -1515,9 +1518,10 @@ export const useActiveSessionStore = create<ActiveSessionStoreState>((rawSet, ge
     if (!cat) return;
     const nowMs = Date.now();
     const targetRepsFallback = parseFirstRepMin(cat.reps);
+    const guardedKg = swap.clampReasonableStartingWeightKg(cat, convertedWeightKg);
     const loadKg =
-      convertedWeightKg !== null && Number.isFinite(convertedWeightKg) && convertedWeightKg >= 0
-        ? convertedWeightKg
+      guardedKg !== null && Number.isFinite(guardedKg) && guardedKg >= 0
+        ? guardedKg
         : cat.bodyweight
           ? 0
           : null;

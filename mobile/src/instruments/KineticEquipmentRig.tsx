@@ -752,15 +752,22 @@ const CableStackRigStage = React.memo(function CableStackRigStage({
   const stackLiftY = useSharedValue(0);
   const pulleyRotDeg = useSharedValue(0);
 
-  const prevPinYRef = useRef<number>(win.pinTargetY);
+  const prevStateKeyRef = useRef<string>(
+    `${win.pinTargetY}_${solution.stackSlotIndex}_${solution.stackStepDisplay}_${solution.displayWeight ?? 0}`
+  );
   const prevAdderRef = useRef<boolean>(win.hasMicroAdder);
   const prevPulseRef = useRef<number>(logPulseKey);
 
   useEffect(() => {
-    if (prevPinYRef.current !== win.pinTargetY) {
-      prevPinYRef.current = win.pinTargetY;
+    const nextStateKey = `${win.pinTargetY}_${solution.stackSlotIndex}_${solution.stackStepDisplay}_${solution.displayWeight ?? 0}`;
+    if (prevStateKeyRef.current !== nextStateKey) {
+      prevStateKeyRef.current = nextStateKey;
       cancelAnimation(pinExtractX);
       cancelAnimation(pinY);
+      cancelAnimation(stackLiftY);
+      cancelAnimation(pulleyRotDeg);
+      stackLiftY.value = withSpring(0, SPRING_IRON);
+      pulleyRotDeg.value = withSpring(0, SPRING_IRON);
       pinExtractX.value = withSequence(
         withTiming(9, {
           duration: 38,
@@ -785,7 +792,19 @@ const CableStackRigStage = React.memo(function CableStackRigStage({
         adderDropY.value = withTiming(-10, { duration: 80, reduceMotion: ReduceMotion.System });
       }
     }
-  }, [win.pinTargetY, win.hasMicroAdder, pinExtractX, pinY, adderDropY, adderOpacity]);
+  }, [
+    win.pinTargetY,
+    win.hasMicroAdder,
+    solution.stackSlotIndex,
+    solution.stackStepDisplay,
+    solution.displayWeight,
+    pinExtractX,
+    pinY,
+    stackLiftY,
+    pulleyRotDeg,
+    adderDropY,
+    adderOpacity,
+  ]);
 
   useEffect(() => {
     if (logPulseKey === prevPulseRef.current) return;
@@ -1311,9 +1330,10 @@ const SledRigStage = React.memo(function SledRigStage({
 
   const carriageProps = useAnimatedProps<FabricAnimatedGProps>(() => {
     'worklet';
+    // True 45° guide rail travel vector (cos 45° ≈ 0.7071, sin 45° ≈ 0.7071)
     const d = carriageTravel.value;
-    const tx = d * 0.8746;
-    const ty = -d * 0.4848;
+    const tx = d * 0.7071;
+    const ty = -d * 0.7071;
     return { matrix: workletTranslate(tx, ty) };
   });
 
@@ -1324,57 +1344,98 @@ const SledRigStage = React.memo(function SledRigStage({
 
   return (
     <G>
-      <Rect x={48} y={76} width={224} height={5} rx={2} fill={`url(#${prefix}_iron)`} />
+      {/* Heavy Ground Floor Base & Rubber Feet */}
+      <Rect x={48} y={78} width={224} height={5} rx={2.2} fill={`url(#${prefix}_iron)`} />
+      <Rect x={52} y={82} width={16} height={2.5} rx={1} fill={metal.steelDark} />
+      <Rect x={252} y={82} width={16} height={2.5} rx={1} fill={metal.steelDark} />
 
+      {/* Rear Structural Support Post & Cross-Brace (Right Side Supporting Elevated 45° Rails) */}
+      <Rect x={228} y={12} width={7} height={66} rx={2} fill={`url(#${prefix}_iron)`} />
+      <Line x1={182} y1={78} x2={230} y2={42} stroke={metal.steelDark} strokeWidth={3.6} strokeLinecap="round" />
+
+      {/* Reclined Ergonomic Seat & Backrest (Sloping Back "\" on Left — Facing Elevated Footplate) */}
+      {/* Backrest Steel Frame */}
+      <Line x1={70} y1={42} x2={98} y2={76} stroke={metal.steelDark} strokeWidth={3.4} strokeLinecap="round" />
+      <Line x1={74} y1={56} x2={74} y2={78} stroke={metal.steelDark} strokeWidth={3} strokeLinecap="round" />
+      {/* Stitched Leather Backrest Cushion (reclined back) */}
       <Path
-        d="M 64 76 L 86 48 L 96 54 L 78 76 Z"
+        d="M 62 39 L 71 34 L 97 65 L 88 71 Z"
         fill={`url(#${prefix}_leather)`}
         stroke={metal.chamferDark}
         strokeWidth={0.8}
       />
+      {/* Headrest Pad */}
+      <Path
+        d="M 59 35 L 67 30 L 72 36 L 64 41 Z"
+        fill={`url(#${prefix}_leather)`}
+        stroke={metal.chamferDark}
+        strokeWidth={0.7}
+      />
+      {/* Angled Seat Pan + Side Grab Handle */}
+      <Path
+        d="M 90 66 L 116 70 L 114 76 L 88 72 Z"
+        fill={`url(#${prefix}_leather)`}
+        stroke={metal.chamferDark}
+        strokeWidth={0.8}
+      />
+      <Line x1={96} y1={73} x2={112} y2={73} stroke={metal.brassMid} strokeWidth={1.6} strokeLinecap="round" />
 
+      {/* Authentic 45° Twin Linear Chrome Guide Rails */}
       <Line
-        x1={104}
+        x1={118}
         y1={76}
-        x2={244}
-        y2={14}
+        x2={184}
+        y2={10}
         stroke={`url(#${prefix}_sleeve)`}
         strokeWidth={4.2}
         strokeLinecap="round"
       />
       <Line
-        x1={116}
+        x1={131}
         y1={76}
-        x2={256}
-        y2={14}
+        x2={197}
+        y2={10}
         stroke={`url(#${prefix}_steel)`}
-        strokeWidth={3.2}
+        strokeWidth={3.4}
         strokeLinecap="round"
       />
-      <Rect x={242} y={14} width={6} height={62} rx={1.5} fill={`url(#${prefix}_iron)`} />
+      {/* Top Rail Bumper Cap tying into Rear Upright */}
+      <Line x1={182} y1={12} x2={233} y2={12} stroke={`url(#${prefix}_iron)`} strokeWidth={5} strokeLinecap="round" />
+      {/* Safety Stop Catch on Rail */}
+      <Rect x={128} y={62} width={8} height={4} rx={1.2} fill={metal.pinCrimson} />
 
+      {/* Gliding 45° Sled Carriage + Elevated Angled Footplate + Side Plate Horn */}
       <AnimatedG animatedProps={carriageProps}>
+        {/* Linear Bearing Sleeve Block Riding the 45° Rails */}
         <Path
-          d="M 164 26 L 194 40 L 188 47 L 158 33 Z"
-          fill={`url(#${prefix}_iron)`}
-          stroke={metal.chamferLight}
-          strokeWidth={0.8}
-        />
-        <Path
-          d="M 150 56 L 186 40 L 191 49 L 155 65 Z"
+          d="M 142 52 L 166 28 L 175 37 L 151 61 Z"
           fill={`url(#${prefix}_steel)`}
           stroke={metal.chamferDark}
           strokeWidth={0.8}
         />
+        {/* Elevated Angled Footplate (Perpendicular to 45° Rails, Facing Seated Athlete) */}
+        <Path
+          d="M 134 26 L 164 56 L 156 62 L 126 32 Z"
+          fill={`url(#${prefix}_iron)`}
+          stroke={metal.chamferLight}
+          strokeWidth={0.9}
+        />
+        {/* Footplate Diamond-Tread Face Line */}
+        <Line x1={131} y1={31} x2={157} y2={57} stroke={metal.brassMid} strokeWidth={1.1} strokeDasharray="3 2.5" />
 
-        <G transform="translate(172, 48) rotate(-29)">
-          <Rect x={0} y={-3.5} width={44} height={7} rx={2} fill={`url(#${prefix}_sleeve)`} />
-          <Rect x={39} y={-4.6} width={5} height={9.2} rx={1.5} fill={`url(#${prefix}_brass)`} />
+        {/* Horizontal Side Weight-Loading Horn Extending Cleanly Right from Carriage */}
+        <G transform="translate(166, 44)">
+          <Rect x={0} y={-4} width={54} height={8} rx={2.2} fill={`url(#${prefix}_sleeve)`} />
+          <Line x1={2} y1={-2.8} x2={52} y2={-2.8} stroke={metal.chamferLight} strokeWidth={0.9} />
+          {/* Inner Flange Stop */}
+          <Rect x={0} y={-8} width={4.5} height={16} rx={1.3} fill={`url(#${prefix}_iron)`} />
+          {/* Outer Brass Collar */}
+          <Rect x={48} y={-5.5} width={5.5} height={11} rx={1.5} fill={`url(#${prefix}_brass)`} />
 
           <AnimatedG animatedProps={hornPlatesProps}>
             {capped.visibleDisks.map((disk) => {
               const platePalette = getCalibratedPlatePalette(disk.band, isDark);
-              const x = 4 + disk.offsetFromCollar;
+              const x = 6 + disk.offsetFromCollar;
               const y = -disk.renderHeight / 2;
               return (
                 <G key={`sled_${disk.id}`}>
@@ -1987,8 +2048,11 @@ export const KineticEquipmentRig = React.memo(function KineticEquipmentRig({
               TABULAR_NUMS_STYLE,
               { color: breakdownExpanded ? palette.textPrimary : palette.textSecondary },
             ]}
-            numberOfLines={2}
-            maxFontSizeMultiplier={1.25}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            adjustsFontSizeToFit
+            minimumFontScale={0.82}
+            maxFontSizeMultiplier={1.15}
           >
             {breakdownExpanded
               ? `${summary.apparatusLabel} · ${compactBreakdown}`
@@ -2084,28 +2148,31 @@ export const KineticEquipmentRig = React.memo(function KineticEquipmentRig({
 
 const styles = StyleSheet.create({
   framelessContainer: {
+    height: 122,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     paddingVertical: 2,
-    gap: 5,
+    overflow: 'hidden',
   },
   framelessStageWrap: {
     width: '100%',
-    height: 94,
+    height: 92,
     justifyContent: 'center',
     alignItems: 'center',
   },
   framelessPill: {
+    height: 24,
     borderRadius: 10,
     borderWidth: 1,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    justifyContent: 'center',
+    alignItems: 'center',
     maxWidth: '96%',
   },
   framelessPillText: {
     fontFamily: NATIVE_FONT_FAMILY.monoMedium,
     fontSize: 10.5,
-    lineHeight: 14.5,
+    lineHeight: 14,
     letterSpacing: 0.2,
     textAlign: 'center',
   },

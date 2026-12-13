@@ -28,13 +28,13 @@ import {
   Trash2,
 } from 'lucide-react-native';
 import {
-  EXERCISE_CATALOG,
   formatLoadWithUnit,
   formatMuscleLabel,
   getExerciseById,
   getLocalDateKey,
   isWarmupRampEligible,
   resolveBodyweightKgAt,
+  searchExercises,
   splitBalancer,
   swap,
 } from '../../domain';
@@ -336,12 +336,12 @@ export function WorkoutSwapSheetBody({
     [gymSetup]
   );
 
-  const currentWorkingKg = useMemo(() => {
-    if (!targetExercise) return 40;
+  const currentWorkingKg = useMemo<number | null>(() => {
+    if (!targetExercise) return null;
     const found = targetExercise.sets.find(
       (s) => s.setType !== 'warmup' && s.weightKg !== null && s.weightKg > 0
     );
-    return found?.weightKg ?? 40;
+    return found?.weightKg ?? null;
   }, [targetExercise]);
 
   const currentReps = targetExercise?.sets[0]?.reps ?? 8;
@@ -371,10 +371,11 @@ export function WorkoutSwapSheetBody({
         availablePlatesKg,
         bodyweightKg,
       });
+      const reasonableKg = swap.clampReasonableStartingWeightKg(def, est.startKg);
       return {
         candidate: cand,
         def,
-        convertedKg: clampSwapWeightToBarMinimumKg(def, est.startKg),
+        convertedKg: clampSwapWeightToBarMinimumKg(def, reasonableKg),
         perSide: est.perSide,
       };
     });
@@ -394,18 +395,13 @@ export function WorkoutSwapSheetBody({
 
   const catalogList = useMemo(() => {
     if (!targetExercise) return [];
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     const allowedSet = new Set(allowedEquipment);
-    return [...EXERCISE_CATALOG, ...customExercises]
+    return searchExercises(q, '', customExercises)
       .filter((ex) => {
         if (ex.id === targetExercise.exerciseId) return false;
         if (!q && !allowedSet.has(ex.equipment)) return false;
-        if (!q) return true;
-        return (
-          ex.name.toLowerCase().includes(q) ||
-          ex.primaryMuscle.toLowerCase().includes(q) ||
-          ex.equipment.toLowerCase().includes(q)
-        );
+        return true;
       })
       .slice(0, 32);
   }, [targetExercise, query, allowedEquipment, customExercises]);
@@ -417,7 +413,8 @@ export function WorkoutSwapSheetBody({
     setErrorMsg(null);
     try {
       const def = getExerciseById(newExerciseId, customExercises) ?? null;
-      const clampedKg = clampSwapWeightToBarMinimumKg(def, proposedKg);
+      const reasonableKg = swap.clampReasonableStartingWeightKg(def, proposedKg);
+      const clampedKg = clampSwapWeightToBarMinimumKg(def, reasonableKg);
       await swapExerciseWithLoad(exerciseIndex, newExerciseId, clampedKg, perSide);
       tactile.magneticSnap();
       onClose();
@@ -616,17 +613,12 @@ export function WorkoutAddExerciseSheetBody({
   );
 
   const items = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     const allowedSet = new Set(allowedEquipment);
-    return [...EXERCISE_CATALOG, ...(profile?.customExercises ?? [])]
+    return searchExercises(q, '', profile?.customExercises ?? [])
       .filter((ex) => {
         if (!q && !allowedSet.has(ex.equipment)) return false;
-        if (!q) return true;
-        return (
-          ex.name.toLowerCase().includes(q) ||
-          ex.primaryMuscle.toLowerCase().includes(q) ||
-          ex.equipment.toLowerCase().includes(q)
-        );
+        return true;
       })
       .slice(0, 36);
   }, [query, allowedEquipment, profile?.customExercises]);

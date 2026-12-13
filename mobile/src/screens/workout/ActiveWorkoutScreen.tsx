@@ -814,6 +814,18 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
     : 0;
   const activeSet = activeExercise?.sets[safeSetIdx] ?? null;
 
+  const queueScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+  const queueViewportWidthRef = useRef<number>(0);
+  const queueChipLayoutsRef = useRef<Record<number, { x: number; width: number }>>({});
+
+  useEffect(() => {
+    const chip = queueChipLayoutsRef.current[safeExIdx];
+    const vpWidth = queueViewportWidthRef.current;
+    if (!chip || vpWidth <= 0) return;
+    const targetX = Math.max(0, chip.x + chip.width / 2 - vpWidth / 2);
+    queueScrollRef.current?.scrollTo({ x: targetX, animated: true });
+  }, [safeExIdx, activeSession?.exercises.length]);
+
   const exerciseDef = useMemo(
     () =>
       activeExercise
@@ -1100,6 +1112,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
         const nextKg = clamped > 0 ? Math.round(unitToKg(clamped, unit) * 100) / 100 : 0;
         tactile.magneticSnap();
         setZeroLoadHint(null);
+        displayWeightRef.current = clamped;
         setOptimisticWeightDisplay(clamped);
         if (pendingWriteTimerRef.current !== null) {
           clearTimeout(pendingWriteTimerRef.current);
@@ -2400,65 +2413,105 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
           </TactilePressable>
 
           <ScrollView
+            ref={queueScrollRef}
             horizontal
             showsHorizontalScrollIndicator={false}
+            style={styles.queueScrollView}
             contentContainerStyle={styles.queuePillsRow}
+            onLayout={(e) => {
+              queueViewportWidthRef.current = e.nativeEvent.layout.width;
+              const chip = queueChipLayoutsRef.current[safeExIdx];
+              if (chip && e.nativeEvent.layout.width > 0) {
+                const targetX = Math.max(0, chip.x + chip.width / 2 - e.nativeEvent.layout.width / 2);
+                queueScrollRef.current?.scrollTo({ x: targetX, animated: false });
+              }
+            }}
           >
             {activeSession.exercises.map((ex, idx) => {
               const isCur = idx === safeExIdx;
-              const isDone = ex.sets.length > 0 && ex.sets.every((s) => s.isCompleted);
+              const doneSets = ex.sets.filter((s) => s.isCompleted).length;
+              const totalSets = ex.sets.length;
+              const isDone = totalSets > 0 && doneSets === totalSets;
               return (
-                <TactilePressable
+                <View
                   key={ex.id}
-                  onPress={() => {
-                    tactile.navTap();
-                    if (idx !== safeExIdx) {
-                      setUndoVisible(false);
-                      clearUndoBanner();
-                      if (rest.isExpired) rest.dismissRest();
-                    }
-                    const firstOpen = ex.sets.findIndex((s) => !s.isCompleted);
-                    setActiveFocusCursor(idx, firstOpen >= 0 ? firstOpen : 0);
+                  onLayout={(e) => {
+                    queueChipLayoutsRef.current[idx] = {
+                      x: e.nativeEvent.layout.x,
+                      width: e.nativeEvent.layout.width,
+                    };
                   }}
-                  pressedScale={0.95}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Switch to ${ex.name}${isDone ? ', completed' : ''}`}
-                  accessibilityState={{ selected: isCur }}
-                  contentStyle={[
-                    styles.queueExPill,
-                    {
-                      backgroundColor: isCur ? palette.textPrimary : palette.surface,
-                      borderColor: isCur
-                        ? palette.textPrimary
-                        : isDone
-                          ? palette.accentBorder
-                          : palette.border,
-                    },
-                  ]}
                 >
-                  {isDone ? (
-                    <Check
-                      size={11}
-                      strokeWidth={2.5}
-                      color={isCur ? palette.bg : palette.accentBright}
-                    />
-                  ) : null}
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      styles.queueExPillText,
+                  <TactilePressable
+                    onPress={() => {
+                      tactile.navTap();
+                      if (idx !== safeExIdx) {
+                        setUndoVisible(false);
+                        clearUndoBanner();
+                        if (rest.isExpired) rest.dismissRest();
+                      }
+                      const firstOpen = ex.sets.findIndex((s) => !s.isCompleted);
+                      setActiveFocusCursor(idx, firstOpen >= 0 ? firstOpen : 0);
+                    }}
+                    hitSlop={4}
+                    pressedScale={0.95}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Switch to ${ex.name}, ${doneSets} of ${totalSets} sets done`}
+                    accessibilityState={{ selected: isCur }}
+                    contentStyle={[
+                      styles.queueExPill,
                       {
-                        color: isCur
-                          ? palette.bg
+                        backgroundColor: isCur
+                          ? palette.textPrimary
                           : isDone
-                            ? palette.textPrimary
-                            : palette.textSecondary,
+                            ? palette.accentSoft
+                            : palette.surface,
+                        borderColor: isCur
+                          ? palette.textPrimary
+                          : isDone
+                            ? palette.accentBorder
+                            : palette.border,
                       },
                     ]}
                   >
-                    {ex.name}
-                  </Text>
-                </TactilePressable>
+                    {isDone ? (
+                      <Check
+                        size={11}
+                        strokeWidth={2.6}
+                        color={isCur ? palette.bg : palette.accentBright}
+                      />
+                    ) : null}
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.queueExPillText,
+                        {
+                          color: isCur
+                            ? palette.bg
+                            : isDone
+                              ? palette.accentBright
+                              : palette.textSecondary,
+                        },
+                      ]}
+                    >
+                      {ex.name}
+                    </Text>
+                    {!isDone && totalSets > 0 ? (
+                      <Text
+                        style={[
+                          styles.queueExProgress,
+                          TABULAR_NUMS_STYLE,
+                          {
+                            color: isCur ? palette.bg : palette.textMuted,
+                            opacity: isCur ? 0.72 : 0.85,
+                          },
+                        ]}
+                      >
+                        {doneSets}/{totalSets}
+                      </Text>
+                    ) : null}
+                  </TactilePressable>
+                </View>
               );
             })}
           </ScrollView>
@@ -2594,6 +2647,8 @@ const styles = StyleSheet.create({
   },
   rigZone: {
     width: '100%',
+    height: 122,
+    overflow: 'hidden',
   },
   vernierTrack: {
     width: '100%',
@@ -2789,11 +2844,11 @@ const styles = StyleSheet.create({
   },
   heroWeightCenter: {
     flex: 1,
-    minHeight: 62,
+    height: 76,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
-    paddingVertical: 8,
+    paddingVertical: 4,
   },
   heroValueRow: {
     flexDirection: 'row',
@@ -3065,25 +3120,36 @@ const styles = StyleSheet.create({
     fontFamily: NATIVE_FONT_FAMILY.monoSemiBold,
     fontSize: 12,
   },
+  queueScrollView: {
+    flex: 1,
+  },
   queuePillsRow: {
+    flexGrow: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingRight: 8,
+    justifyContent: 'center',
+    gap: 7,
+    paddingHorizontal: 4,
   },
   queueExPill: {
-    height: 36,
-    maxWidth: 150,
-    paddingHorizontal: 11,
-    borderRadius: 11,
+    height: 38,
+    maxWidth: 168,
+    paddingHorizontal: 12,
+    borderRadius: 12,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
   },
   queueExPillText: {
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 12.5,
+    flexShrink: 1,
+  },
+  queueExProgress: {
+    fontFamily: NATIVE_FONT_FAMILY.monoSemiBold,
+    fontSize: 10.5,
+    flexShrink: 0,
   },
   emptySessionCenter: {
     flex: 1,

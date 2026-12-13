@@ -728,9 +728,6 @@ export function HistoryScreen({
       openFullscreenOverlay,
       openPhase5Sheet,
       palette.border,
-      palette.dangerBorder,
-      palette.dangerSoft,
-      palette.dangerText,
       palette.surface,
       palette.textMuted,
       palette.textPrimary,
@@ -1223,9 +1220,27 @@ export function HistoryScreen({
 
             {/* Muscle Group Balance (Active-Span Weekly Averages) */}
             <MachinedCard elevation="L1" padding={15} radius={18}>
-              <Text style={[styles.eyebrow, { color: palette.textMuted }]}>
-                MUSCLE GROUP BALANCE (WEEKLY AVG)
-              </Text>
+              <View style={styles.muscleCardHeader}>
+                <Text style={[styles.eyebrow, { color: palette.textMuted }]}>
+                  MUSCLE GROUP BALANCE (WEEKLY AVG)
+                </Text>
+                <TactilePressable
+                  onPress={() => {
+                    tactile.navTap();
+                    openFullscreenOverlay({ id: 'muscle_breakdown' });
+                  }}
+                  hitSlop={8}
+                  pressedScale={0.95}
+                  accessibilityRole="button"
+                  accessibilityLabel="Open full muscle breakdown"
+                  contentStyle={styles.breakdownLinkBtn}
+                >
+                  <Text style={[styles.breakdownLinkText, { color: palette.accentBright }]}>
+                    Breakdown
+                  </Text>
+                  <ChevronRight size={13} strokeWidth={2.2} color={palette.accentBright} />
+                </TactilePressable>
+              </View>
               <View style={styles.muscleList}>
                 {statsOverview.muscles.map((row) => (
                   <View key={row.id} style={styles.muscleRow}>
@@ -1695,6 +1710,21 @@ const styles = StyleSheet.create({
     fontFamily: NATIVE_FONT_FAMILY.monoMedium,
     fontSize: 12,
     marginTop: 10,
+  },
+  muscleCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  breakdownLinkBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  breakdownLinkText: {
+    fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
+    fontSize: 12,
   },
   muscleList: {
     marginTop: 12,

@@ -196,6 +196,11 @@ export function MachinedCard({
   const shadowOpacity =
     elevation === 'L2' ? palette.elevatedShadowOpacity : palette.cardShadowOpacity;
 
+  const lightBoxShadow =
+    elevation === 'L2'
+      ? '0px 10px 24px -6px rgba(32, 27, 20, 0.15), 0px 2px 6px -1px rgba(32, 27, 20, 0.08)'
+      : '0px 6px 16px -4px rgba(32, 27, 20, 0.10), 0px 1px 4px -1px rgba(32, 27, 20, 0.06)';
+
   const outerShadowStyle: ViewStyle = {
     borderRadius: radius,
     shadowColor: palette.shadowColor,
@@ -214,6 +219,7 @@ export function MachinedCard({
           borderRadius: radius,
           borderColor: palette.border,
           backgroundColor: elevation === 'L2' ? palette.elevated : palette.surface,
+          boxShadow: palette.isDark ? undefined : lightBoxShadow,
         },
         animatedSurfaceStyle,
       ]}

@@ -5,6 +5,7 @@
  * `releasePolishRegression.test.ts` execute identical deterministic filtering.
  */
 
+import { searchExerciseList } from '../../domain/exercises/catalog';
 import type { ExerciseDefinition } from '../../domain/types';
 
 export type BaselineMuscleFilter =
@@ -33,29 +34,19 @@ export const BASELINE_MUSCLE_FILTERS: readonly {
 
 /**
  * Matches muscle-group chip semantics (`Arms` -> `biceps` | `triceps`)
- * and case-insensitive search across name, equipment, muscle, and aliases.
+ * and gym-fluent fuzzy search across name, shorthand, equipment, muscle, and aliases.
  */
 export function filterBaselineExercises(
   exercises: readonly ExerciseDefinition[],
   query: string,
   muscleFilter: BaselineMuscleFilter
 ): ExerciseDefinition[] {
-  const q = query.trim().toLowerCase();
-  return exercises.filter((ex) => {
-    if (muscleFilter !== 'all') {
-      if (muscleFilter === 'arms') {
-        if (ex.primaryMuscle !== 'biceps' && ex.primaryMuscle !== 'triceps') {
-          return false;
-        }
-      } else if (ex.primaryMuscle !== muscleFilter) {
-        return false;
-      }
+  const muscleMatched = exercises.filter((ex) => {
+    if (muscleFilter === 'all') return true;
+    if (muscleFilter === 'arms') {
+      return ex.primaryMuscle === 'biceps' || ex.primaryMuscle === 'triceps';
     }
-    if (!q) return true;
-    if (ex.name.toLowerCase().includes(q)) return true;
-    if (ex.equipment.toLowerCase().includes(q)) return true;
-    if (ex.primaryMuscle.toLowerCase().includes(q)) return true;
-    if (ex.aliases?.some((a) => a.toLowerCase().includes(q))) return true;
-    return false;
+    return ex.primaryMuscle === muscleFilter;
   });
+  return searchExerciseList(muscleMatched, query);
 }

@@ -53,7 +53,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { ImportMode } from '../domain/textImport';
-import type { ProgramDay, TrainingProgram, WorkoutRecord } from '../domain/types';
+import type { CanonicalMuscleId, ProgramDay, TrainingProgram, WorkoutRecord } from '../domain/types';
 import type { AnatomyRegionId } from '../graphics/anatomy/anatomyVectors';
 import { TactilePressable } from '../kit/TactilePressable';
 import { projectVelocity, rubberBand } from '../motion/math';
@@ -120,6 +120,7 @@ export type Phase5SheetEntry =
 export type Phase6FullscreenOverlay =
   | { readonly id: 'settings_vault' }
   | { readonly id: 'exercise_baselines' }
+  | { readonly id: 'muscle_breakdown'; readonly initialMuscle?: CanonicalMuscleId | null }
   | { readonly id: 'smart_import'; readonly initialMode?: ImportMode }
   | {
       readonly id: 'workout_detail';

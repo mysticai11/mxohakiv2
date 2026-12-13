@@ -31,12 +31,12 @@ import {
   Sparkles,
 } from 'lucide-react-native';
 import {
-  EXERCISE_CATALOG,
   formatLoadWithUnit,
   formatMuscleLabel,
   getExerciseById,
   getLocalDateKey,
   resolveBodyweightKgAt,
+  searchExercises,
   splitBalancer,
   swap,
 } from '../../domain';
@@ -329,11 +329,6 @@ export function PreWorkoutPreviewSheet({
     [gymSetup]
   );
 
-  const allExercises = useMemo(
-    () => [...EXERCISE_CATALOG, ...customExercises],
-    [customExercises]
-  );
-
   const handleBalanceToday = () => {
     tactile.magneticSnap();
     const result = splitBalancer.balanceSingleSessionInWeeklyContext({
@@ -446,7 +441,7 @@ export function PreWorkoutPreviewSheet({
       customExercises,
       limit: 3,
     });
-    const baseWorkingKg = swapTargetLift.prefillWeightKg ?? 40;
+    const baseWorkingKg = swapTargetLift.prefillWeightKg ?? null;
     return ranked.map((cand) => {
       const candDef = getExerciseById(cand.exerciseId, customExercises) ?? null;
       const est = swap.estimateSwapLoad({
@@ -460,7 +455,8 @@ export function PreWorkoutPreviewSheet({
         availablePlatesKg,
         bodyweightKg,
       });
-      const clampedKg = clampSwapWeightToBarMinimumKg(candDef, est.startKg);
+      const reasonableKg = swap.clampReasonableStartingWeightKg(candDef, est.startKg);
+      const clampedKg = clampSwapWeightToBarMinimumKg(candDef, reasonableKg);
       return {
         candidate: cand,
         def: candDef,
@@ -481,22 +477,18 @@ export function PreWorkoutPreviewSheet({
   ]);
 
   const filteredCatalog = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchQuery.trim();
     const allowedSet = new Set(allowedEquipment);
-    const pool = allExercises.filter((ex) => {
+    const ranked = searchExercises(q, '', customExercises);
+    const pool = ranked.filter((ex) => {
       if (subMode === 'swap' && swapTargetLift && ex.id === swapTargetLift.exerciseId) {
         return false;
       }
       if (!q && !allowedSet.has(ex.equipment)) return false;
-      if (!q) return true;
-      return (
-        ex.name.toLowerCase().includes(q) ||
-        ex.primaryMuscle.toLowerCase().includes(q) ||
-        ex.equipment.toLowerCase().includes(q)
-      );
+      return true;
     });
     return pool.slice(0, 32);
-  }, [searchQuery, allowedEquipment, allExercises, subMode, swapTargetLift]);
+  }, [searchQuery, allowedEquipment, customExercises, subMode, swapTargetLift]);
 
   const handleConfirmSwap = (newExerciseId: string, convertedKg: number | null) => {
     if (swapIndex === null) return;
@@ -725,7 +717,7 @@ export function PreWorkoutPreviewSheet({
                           const est = swap.estimateSwapLoad({
                             fromExerciseId: swapTargetLift.exerciseId,
                             toExerciseId: ex.id,
-                            fromWorkingKg: swapTargetLift.prefillWeightKg ?? 40,
+                            fromWorkingKg: swapTargetLift.prefillWeightKg ?? null,
                             fromReps: swapTargetLift.repMin,
                             nowDateKey: todayKey,
                             workouts,
@@ -733,7 +725,8 @@ export function PreWorkoutPreviewSheet({
                             availablePlatesKg,
                             bodyweightKg,
                           });
-                          handleConfirmSwap(ex.id, est.startKg);
+                          const reasonableKg = swap.clampReasonableStartingWeightKg(ex, est.startKg);
+                          handleConfirmSwap(ex.id, reasonableKg);
                         } else {
                           handleAddExercise(ex);
                         }

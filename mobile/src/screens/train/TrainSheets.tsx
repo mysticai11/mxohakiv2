@@ -80,6 +80,13 @@ export function LogWeightSheetBody(): React.ReactElement {
   const parsedValue = Number(weightText.replace(',', '.').trim());
   const isValid = Number.isFinite(parsedValue) && parsedValue > 20 && parsedValue < 500;
 
+  const deltaDisplay = useMemo(() => {
+    if (!isValid || !latestKg || latestKg <= 0) return null;
+    const prevDisplay = Math.round(kgToUnit(latestKg, unit) * 10) / 10;
+    const diff = Math.round((parsedValue - prevDisplay) * 10) / 10;
+    return diff;
+  }, [isValid, latestKg, parsedValue, unit]);
+
   const recentEntries = useMemo(() => {
     const list = [...(profile?.weights ?? [])];
     list.sort((a, b) => compareWeightEntriesChrono(b, a));
@@ -138,7 +145,7 @@ export function LogWeightSheetBody(): React.ReactElement {
           <Text style={[styles.errorText, { color: palette.dangerText }]}>{errorMsg}</Text>
         </View>
       ) : null}
-      <RecessedWell radius={16} padding={14}>
+      <RecessedWell radius={18} padding={16}>
         <View style={styles.weightInputRow}>
           <TactileButton
             label={unit === 'lb' ? '−0.5' : '−0.1'}
@@ -171,6 +178,24 @@ export function LogWeightSheetBody(): React.ReactElement {
             onPress={() => handleStep(unit === 'lb' ? 0.5 : 0.1)}
           />
         </View>
+        <Text
+          style={[
+            styles.weightDeltaCaption,
+            TABULAR_NUMS_STYLE,
+            {
+              color:
+                deltaDisplay === null || deltaDisplay === 0
+                  ? palette.textMuted
+                  : palette.accentBright,
+            },
+          ]}
+        >
+          {deltaDisplay === null
+            ? 'First check-in'
+            : deltaDisplay === 0
+              ? 'Matches previous check-in'
+              : `${deltaDisplay > 0 ? '+' : '−'}${Math.abs(deltaDisplay).toFixed(1)} ${unit} vs previous`}
+        </Text>
       </RecessedWell>
 
       <View style={styles.fieldGroup}>
@@ -208,7 +233,12 @@ export function LogWeightSheetBody(): React.ReactElement {
           <Text style={[styles.sectionEyebrow, { color: palette.textMuted }]}>
             RECENT CHECK-INS
           </Text>
-          <View style={styles.recentList}>
+          <View
+            style={[
+              styles.recentCard,
+              { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
             {recentEntries.map((entry, idx) => (
               <View
                 key={entry.id}
@@ -222,6 +252,7 @@ export function LogWeightSheetBody(): React.ReactElement {
               >
                 <Text style={[styles.recentDate, { color: palette.textSecondary }]}>
                   {formatDateShort(entry.dateKey)}
+                  {entry.note ? ` · ${entry.note}` : ''}
                 </Text>
                 <Text
                   style={[
@@ -631,6 +662,12 @@ const styles = StyleSheet.create({
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 14,
   },
+  weightDeltaCaption: {
+    fontFamily: NATIVE_FONT_FAMILY.monoMedium,
+    fontSize: 11.5,
+    textAlign: 'center',
+    marginTop: 8,
+  },
   fieldGroup: {
     gap: 8,
   },
@@ -655,14 +692,17 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingTop: 4,
   },
-  recentList: {
-    gap: 0,
+  recentCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
   },
   recentRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 10,
+    gap: 10,
+    paddingVertical: 11,
   },
   recentDate: {
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,

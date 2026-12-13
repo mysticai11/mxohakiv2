@@ -41,7 +41,7 @@ import {
   vec,
   type SkPath,
 } from '@shopify/react-native-skia';
-import { ChevronRight, RotateCw } from 'lucide-react-native';
+import { BarChart3, ChevronRight, RotateCw } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import {
   cancelAnimation,
@@ -53,6 +53,7 @@ import {
   type WithSpringConfig,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import type { CanonicalMuscleId } from '../domain';
 import type { FatigueRegionId, RegionRecoveryState } from '../domain/fatigue';
 import {
   ANATOMY_LATERAL_GUIDES,
@@ -204,6 +205,14 @@ function getCompiledLateralShells(): Readonly<Record<'right' | 'left', CompiledL
   return cachedLateralShells;
 }
 
+const LATERAL_ARM_REGION_IDS: ReadonlySet<AnatomyRegionId> = new Set<AnatomyRegionId>([
+  'front_delts',
+  'rear_delts',
+  'biceps',
+  'triceps',
+  'forearms',
+]);
+
 /* ───────────────────────────────────────────────────────────────────────────
  * Public Props
  * ─────────────────────────────────────────────────────────────────────────── */
@@ -211,19 +220,23 @@ function getCompiledLateralShells(): Readonly<Record<'right' | 'left', CompiledL
 export interface SculptedAnatomyStageProps {
   /** 14-region recovery state map from `computeAnatomy14Recovery()`. */
   readonly recoveryMap: Readonly<Partial<Record<FatigueRegionId, RegionRecoveryState>>>;
+  /** Optional weekly weighted sets per canonical muscle for calm inline inspection. */
+  readonly weeklySetsByMuscle?: Readonly<Partial<Record<CanonicalMuscleId, number>>>;
   /** Currently inspected/selected muscle region (controlled). */
   readonly selectedMuscle?: AnatomyRegionId | null;
   /** Fires on tap with the tapped `AnatomyRegionId` (or `null` when cleared). */
   readonly onSelectMuscle?: (muscleId: AnatomyRegionId | null) => void;
   /** Optional callback to open full muscle detail sheet from the selected muscle inspector bar. */
   readonly onInspectMuscle?: (muscleId: AnatomyRegionId) => void;
-  /** Hide the bottom inspector well when tapping any muscle directly opens `MuscleDetailSheet`. */
+  /** Optional callback for the Breakdown button positioned cleanly below the 90° rotate button. */
+  readonly onOpenBreakdown?: () => void;
+  /** Hide the bottom inspector well when desired. */
   readonly hideInspectorBar?: boolean;
   /** Initial viewing side (`front` default). */
   readonly initialSide?: AnatomySide;
   /** Optional stage canvas height in dp (default `308`). */
   readonly stageHeight?: number;
-  /** Optional subtitle right under Front / Right / Back / Left header (default `Drag 360°`). */
+  /** Optional subtitle right under Front / Right Side / Back / Left Side header (default `Drag 360°`). */
   readonly subtitle?: string;
 }
 
@@ -233,9 +246,11 @@ export interface SculptedAnatomyStageProps {
 
 export const SculptedAnatomyStage = React.memo(function SculptedAnatomyStage({
   recoveryMap,
+  weeklySetsByMuscle,
   selectedMuscle = null,
   onSelectMuscle,
   onInspectMuscle,
+  onOpenBreakdown,
   hideInspectorBar = false,
   initialSide = 'front',
   stageHeight = 308,
@@ -490,36 +505,47 @@ export const SculptedAnatomyStage = React.memo(function SculptedAnatomyStage({
     return null;
   }, [compiledAtlas, selectedMuscle]);
 
-  const inspectorCopy = useMemo(
-    () =>
-      formatMuscleInspectorCopy(
-        inspectedRegionSpec?.label ?? null,
-        selectedMuscle ? (recoveryMap[selectedMuscle] ?? null) : null
-      ),
-    [inspectedRegionSpec, selectedMuscle, recoveryMap]
+  const inspectorCopy = useMemo(() => {
+    const weeklySets = inspectedRegionSpec
+      ? weeklySetsByMuscle?.[inspectedRegionSpec.canonicalMuscle] ?? null
+      : null;
+    return formatMuscleInspectorCopy(
+      inspectedRegionSpec?.label ?? null,
+      selectedMuscle ? (recoveryMap[selectedMuscle] ?? null) : null,
+      weeklySets
+    );
+  }, [inspectedRegionSpec, selectedMuscle, recoveryMap, weeklySetsByMuscle]);
+
+  const lateralTorsoRegions = useMemo(
+    () => styledRegions.filter((r) => !LATERAL_ARM_REGION_IDS.has(r.entry.region.id)),
+    [styledRegions]
+  );
+  const lateralArmRegions = useMemo(
+    () => styledRegions.filter((r) => LATERAL_ARM_REGION_IDS.has(r.entry.region.id)),
+    [styledRegions]
   );
 
   const recoveringDotColor = isDark ? '#D48754' : '#D87E45';
   const fatiguedDotColor = isDark ? '#DE505B' : '#D64550';
   const freshDotRingColor = palette.textMuted;
 
-  // Monochrome studio lighting tones for lateral 90°/270° sculptural renders
+  // Monochrome studio lighting tones for lateral 90°/270° sculptural renders (harmonized with Front/Back PNGs)
   const lateralGradColors = isDark
-    ? ['#464A55', '#2B2E36', '#1B1D23']
-    : ['#E8E5DD', '#CFCBC0', '#B6B1A4'];
+    ? ['#505561', '#31353F', '#1D2027']
+    : ['#ECEAE4', '#D7D4CC', '#C1BDB3'];
   const lateralArmColors = isDark
-    ? ['#515663', '#313540', '#1E2128']
-    : ['#F0EDE6', '#D6D2C7', '#BEBAB0'];
+    ? ['#585E6B', '#373C47', '#22262E']
+    : ['#F2F0EB', '#DCD9D1', '#C6C2B8'];
   const lateralStrokeColor = isDark
-    ? 'rgba(232, 230, 225, 0.24)'
-    : 'rgba(32, 31, 28, 0.24)';
+    ? 'rgba(232, 230, 225, 0.30)'
+    : 'rgba(38, 36, 33, 0.36)';
   const lateralGuideColor = isDark
-    ? 'rgba(232, 230, 225, 0.14)'
-    : 'rgba(32, 31, 28, 0.14)';
+    ? 'rgba(232, 230, 225, 0.16)'
+    : 'rgba(38, 36, 33, 0.17)';
 
   return (
     <View style={styles.root}>
-      {/* Top Header Row — Plain-English Front / Right / Back / Left left, compact ↻ 90° button top-right */}
+      {/* Top Header Row — Plain-English Front / Right Side / Back / Left Side left, stacked 90° + Breakdown buttons right */}
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
           <Text style={[styles.sideTitle, { color: palette.textPrimary }]}>
@@ -528,14 +554,26 @@ export const SculptedAnatomyStage = React.memo(function SculptedAnatomyStage({
           <Text style={[styles.sideSubtitle, { color: palette.textMuted }]}>{subtitle}</Text>
         </View>
 
-        <TactileButton
-          label="90°"
-          variant="chip"
-          size="sm"
-          leftIcon={<RotateCw size={13} strokeWidth={2.1} color={palette.textSecondary} />}
-          accessibilityLabel={`Rotate anatomy 90 degrees from ${ANATOMY_QUADRANT_LABELS[visibleQuadrant]}`}
-          onPress={handleRotateStep}
-        />
+        <View style={styles.headerRightStack}>
+          <TactileButton
+            label="90°"
+            variant="chip"
+            size="sm"
+            leftIcon={<RotateCw size={13} strokeWidth={2.1} color={palette.textSecondary} />}
+            accessibilityLabel={`Rotate anatomy 90 degrees from ${ANATOMY_QUADRANT_LABELS[visibleQuadrant]}`}
+            onPress={handleRotateStep}
+          />
+          {onOpenBreakdown ? (
+            <TactileButton
+              label="Breakdown"
+              variant="chip"
+              size="sm"
+              leftIcon={<BarChart3 size={12.5} strokeWidth={2.0} color={palette.textSecondary} />}
+              accessibilityLabel="Open full muscle breakdown and all-time lift records"
+              onPress={onOpenBreakdown}
+            />
+          ) : null}
+        </View>
       </View>
 
       {/* Center Skia Studio Figure Stage + Invisible Accessible Per-Muscle Overlay Buttons (UX-007) */}
@@ -554,75 +592,138 @@ export const SculptedAnatomyStage = React.memo(function SculptedAnatomyStage({
               <Group origin={flipOrigin} transform={flipGroupTransform}>
               {isLateralView && activeLateralShell?.bodyPath ? (
                 <Group transform={skiaGroupTransform}>
-                  {/* 1. Sculpted Studio Monochrome Lateral Profile (90° Right / 270° Left) */}
+                  {/* 1. Sculpted Studio Monochrome Lateral Body (Head, Torso, Legs & Foot) */}
                   <SkiaPath path={activeLateralShell.bodyPath}>
                     <LinearGradient
-                      start={vec(visibleQuadrant === 'right' ? 160 : 80, 20)}
-                      end={vec(visibleQuadrant === 'right' ? 92 : 148, 445)}
+                      start={vec(visibleQuadrant === 'right' ? 156 : 84, 18)}
+                      end={vec(visibleQuadrant === 'right' ? 90 : 150, 448)}
                       colors={lateralGradColors}
                     />
                   </SkiaPath>
+
+                  {/* Torso & Leg Muscle Contours + Clipped Fatigue Heat Washes */}
+                  <Group clip={activeLateralShell.bodyPath}>
+                    {lateralTorsoRegions.map(({ entry }) => (
+                      <Group key={`lat_body_lines_${entry.region.id}`}>
+                        {entry.mainPaths.map((skPath, idx) => (
+                          <SkiaPath
+                            key={`lat_base_${entry.region.id}_${idx}`}
+                            path={skPath}
+                            style="stroke"
+                            strokeWidth={0.7 / avgScale}
+                            color={lateralGuideColor}
+                          />
+                        ))}
+                        {entry.detailPaths.map((dPath, idx) => (
+                          <SkiaPath
+                            key={`lat_det_${entry.region.id}_${idx}`}
+                            path={dPath}
+                            style="stroke"
+                            strokeWidth={0.55 / avgScale}
+                            color={lateralGuideColor}
+                          />
+                        ))}
+                      </Group>
+                    ))}
+
+                    {lateralTorsoRegions
+                      .filter((r) => r.visual.fillColor !== null)
+                      .map(({ entry, visual }) =>
+                        entry.mainPaths.map((skPath, idx) => (
+                          <SkiaPath
+                            key={`lat_tint_${entry.region.id}_${idx}`}
+                            path={skPath}
+                            color={visual.fillColor!}
+                            opacity={Math.min(0.86, visual.primaryOpacity + 0.08)}
+                          >
+                            <BlurMask blur={visual.featherRadius * 0.85} style="normal" />
+                          </SkiaPath>
+                        ))
+                      )}
+                  </Group>
+
+                  {/* Crisp Outer Body Silhouette Contour */}
                   <SkiaPath
                     path={activeLateralShell.bodyPath}
                     style="stroke"
-                    strokeWidth={1.1 / avgScale}
+                    strokeWidth={1.05 / avgScale}
+                    strokeJoin="round"
+                    strokeCap="round"
                     color={lateralStrokeColor}
                   />
 
-                  {/* Subtle muscle contour outlines on neutral lateral sculpture */}
-                  {activeCompiledRegions.map((entry) =>
-                    entry.mainPaths.map((skPath, idx) => (
-                      <SkiaPath
-                        key={`lat_base_${entry.region.id}_${idx}`}
-                        path={skPath}
-                        style="stroke"
-                        strokeWidth={0.75 / avgScale}
-                        color={lateralGuideColor}
-                      />
-                    ))
-                  )}
-
-                  {/* Lateral fatigue color washes (Recovering & Fatigued ONLY — strict Zero-Paint Fresh Policy) */}
-                  {paintedRegions.map(({ entry, visual }) =>
-                    entry.mainPaths.map((skPath, idx) => (
-                      <SkiaPath
-                        key={`lat_tint_${entry.region.id}_${idx}`}
-                        path={skPath}
-                        color={visual.fillColor!}
-                        opacity={Math.min(0.84, visual.primaryOpacity + 0.08)}
-                      >
-                        <BlurMask blur={visual.featherRadius} style="normal" />
-                      </SkiaPath>
-                    ))
-                  )}
-
-                  {/* Foremost sculpted lateral arm overlay (maintains realistic depth over ribcage) */}
+                  {/* 2. Foremost Sculpted Lateral Arm (Overlaps Ribcage/Waist Cleanly Like Reference) */}
                   {activeLateralShell.armPath ? (
                     <Group>
-                      <SkiaPath path={activeLateralShell.armPath} opacity={0.28}>
+                      <SkiaPath path={activeLateralShell.armPath}>
                         <LinearGradient
-                          start={vec(visibleQuadrant === 'right' ? 142 : 98, 96)}
-                          end={vec(visibleQuadrant === 'right' ? 108 : 132, 260)}
+                          start={vec(visibleQuadrant === 'right' ? 138 : 102, 92)}
+                          end={vec(visibleQuadrant === 'right' ? 106 : 134, 266)}
                           colors={lateralArmColors}
                         />
                       </SkiaPath>
+
+                      <Group clip={activeLateralShell.armPath}>
+                        {lateralArmRegions.map(({ entry }) => (
+                          <Group key={`lat_arm_lines_${entry.region.id}`}>
+                            {entry.mainPaths.map((skPath, idx) => (
+                              <SkiaPath
+                                key={`lat_arm_base_${entry.region.id}_${idx}`}
+                                path={skPath}
+                                style="stroke"
+                                strokeWidth={0.7 / avgScale}
+                                color={lateralGuideColor}
+                              />
+                            ))}
+                            {entry.detailPaths.map((dPath, idx) => (
+                              <SkiaPath
+                                key={`lat_arm_det_${entry.region.id}_${idx}`}
+                                path={dPath}
+                                style="stroke"
+                                strokeWidth={0.55 / avgScale}
+                                color={lateralGuideColor}
+                              />
+                            ))}
+                          </Group>
+                        ))}
+
+                        {lateralArmRegions
+                          .filter((r) => r.visual.fillColor !== null)
+                          .map(({ entry, visual }) =>
+                            entry.mainPaths.map((skPath, idx) => (
+                              <SkiaPath
+                                key={`lat_arm_tint_${entry.region.id}_${idx}`}
+                                path={skPath}
+                                color={visual.fillColor!}
+                                opacity={Math.min(0.86, visual.primaryOpacity + 0.08)}
+                              >
+                                <BlurMask blur={visual.featherRadius * 0.8} style="normal" />
+                              </SkiaPath>
+                            ))
+                          )}
+                      </Group>
+
                       <SkiaPath
                         path={activeLateralShell.armPath}
                         style="stroke"
-                        strokeWidth={0.95 / avgScale}
+                        strokeWidth={1.0 / avgScale}
+                        strokeJoin="round"
+                        strokeCap="round"
                         color={lateralStrokeColor}
                       />
                     </Group>
                   ) : null}
 
-                  {/* Subtle architectural landmark guides */}
+                  {/* Subtle Anatomical Landmark Guides (Ear, Jawline, Wrist, Knee) */}
                   {activeLateralShell.guidePaths.map((gPath, idx) => (
                     <SkiaPath
                       key={`lat_guide_${idx}`}
                       path={gPath}
                       style="stroke"
-                      strokeWidth={0.7 / avgScale}
-                      color={lateralGuideColor}
+                      strokeWidth={0.75 / avgScale}
+                      strokeCap="round"
+                      color={lateralStrokeColor}
+                      opacity={0.62}
                     />
                   ))}
 
@@ -637,7 +738,7 @@ export const SculptedAnatomyStage = React.memo(function SculptedAnatomyStage({
                             color={selectedRegionEntry.visual.selectedFreshRimFill!}
                             opacity={selectedRegionEntry.visual.selectedFreshRimOpacity}
                           >
-                            <BlurMask blur={1.1} style="normal" />
+                            <BlurMask blur={1.0} style="normal" />
                           </SkiaPath>
                         ))
                       ) : null}
@@ -941,7 +1042,7 @@ const styles = StyleSheet.create({
   },
   headerRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: 10,
   },
@@ -950,6 +1051,12 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     gap: 8,
     flexShrink: 1,
+    paddingTop: 6,
+  },
+  headerRightStack: {
+    alignItems: 'flex-end',
+    gap: 6,
+    flexShrink: 0,
   },
   sideTitle: {
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,

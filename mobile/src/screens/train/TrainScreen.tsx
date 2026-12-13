@@ -23,6 +23,7 @@ import {
   computeAnatomy14Recovery,
   computeCreatineSaturationSummary,
   computeSessionElapsedSeconds,
+  computeWeightedWeeklyVolume,
   computeWeeklySplitStreak,
   formatBodyweight,
   formatElapsedClock,
@@ -36,6 +37,7 @@ import {
   parseDateKeyParts,
   resolveBodyweightKgAt,
   WEEKDAY_LABELS,
+  type CanonicalMuscleId,
 } from '../../domain';
 import type { AnatomyRegionId } from '../../graphics/anatomy/anatomyVectors';
 import { SculptedAnatomyStage } from '../../instruments';
@@ -358,16 +360,27 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
     void handleLaunchEmptyWorkout();
   };
 
+  const weeklySetsByMuscle = useMemo(() => {
+    const landmarkMap = computeWeightedWeeklyVolume({
+      workouts,
+      anchorDateKey: todayKey,
+      preset: volumeLandmarkPreset,
+      customExercises,
+    });
+    const out: Partial<Record<CanonicalMuscleId, number>> = {};
+    for (const [k, v] of Object.entries(landmarkMap)) {
+      out[k as CanonicalMuscleId] = v.weightedSets;
+    }
+    return out;
+  }, [workouts, todayKey, volumeLandmarkPreset, customExercises]);
+
   const handleSelectMuscle = (regionId: AnatomyRegionId | null) => {
     setSelectedMuscle(regionId);
-    if (regionId) {
-      openPhase5Sheet({ id: 'muscle_detail', regionId });
-    }
   };
 
-  const handleInspectMuscle = (regionId: AnatomyRegionId) => {
-    setSelectedMuscle(regionId);
-    openPhase5Sheet({ id: 'muscle_detail', regionId });
+  const handleOpenBreakdown = (initialMuscle?: CanonicalMuscleId | null) => {
+    tactile.navTap();
+    openFullscreenOverlay({ id: 'muscle_breakdown', initialMuscle: initialMuscle ?? null });
   };
 
   return (
@@ -668,109 +681,113 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
           </View>
         </DepthCard>
 
-        {/* Quiet Hairline Creatine Monohydrate Row (1-Tap Check + Sheet Trigger) */}
-        <View
-          style={[
-            styles.creatineRowWrap,
-            {
-              borderTopColor: palette.hairline,
-              borderBottomColor: palette.hairline,
-            },
-          ]}
-        >
-          <TactilePressable
-            onPress={() => {
-              tactile.navTap();
-              openPhase5Sheet({ id: 'creatine_calendar' });
-            }}
-            pressedScale={0.985}
-            accessibilityRole="button"
-            accessibilityLabel={`Creatine ${creatineSummary.effectiveDailyDoseGrams} grams, ${
-              creatineSummary.status === 'saturated'
-                ? 'Saturated'
-                : `${creatineSummary.saturationPct} percent saturated`
-            }. Open calendar`}
-            style={styles.creatineRowMainSlot}
-            contentStyle={styles.creatineRowMain}
-          >
-            <View style={styles.creatineTitleGroup}>
-              <Text
-                numberOfLines={1}
-                style={[styles.creatineLabel, TABULAR_NUMS_STYLE, { color: palette.textPrimary }]}
-              >
-                Creatine · {creatineSummary.effectiveDailyDoseGrams}g
-              </Text>
-              {isCreatineTubLow ? (
-                <View
-                  style={[
-                    styles.creatineLowDot,
-                    { backgroundColor: palette.copperText },
-                  ]}
-                />
-              ) : null}
-            </View>
-
-            <View style={styles.creatineMetaRight}>
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.creatineReadout,
-                  TABULAR_NUMS_STYLE,
-                  {
-                    color:
-                      creatineSummary.status === 'saturated'
-                        ? palette.accentBright
-                        : palette.textMuted,
-                  },
-                ]}
-              >
-                {creatineSummary.status === 'saturated'
+        {/* Card 3 — Creatine Monohydrate DepthCard (Unified Elevation Matching Weekly Cadence) */}
+        <DepthCard depthMultiplier={0.65} tiltEnabled radius={20} padding={16}>
+          <View style={styles.creatineRowWrap}>
+            <TactilePressable
+              onPress={() => {
+                tactile.navTap();
+                openPhase5Sheet({ id: 'creatine_calendar' });
+              }}
+              pressedScale={0.985}
+              accessibilityRole="button"
+              accessibilityLabel={`Creatine ${creatineSummary.effectiveDailyDoseGrams} grams, ${
+                creatineSummary.status === 'saturated'
                   ? 'Saturated'
-                  : `${creatineSummary.saturationPct}%`}
-              </Text>
-              <ChevronRight size={14} strokeWidth={2} color={palette.textMuted} />
-            </View>
-          </TactilePressable>
+                  : `${creatineSummary.saturationPct} percent saturated`
+              }. Open calendar`}
+              style={styles.creatineRowMainSlot}
+              contentStyle={styles.creatineRowMain}
+            >
+              <View style={styles.creatineTextCol}>
+                <View style={styles.creatineTitleGroup}>
+                  <Text
+                    numberOfLines={1}
+                    style={[styles.creatineLabel, TABULAR_NUMS_STYLE, { color: palette.textPrimary }]}
+                  >
+                    Creatine · {creatineSummary.effectiveDailyDoseGrams}g
+                  </Text>
+                  {isCreatineTubLow ? (
+                    <View
+                      style={[
+                        styles.creatineLowDot,
+                        { backgroundColor: palette.copperText },
+                      ]}
+                    />
+                  ) : null}
+                </View>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.creatineSub, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}
+                >
+                  {creatineSummary.status === 'saturated'
+                    ? `Saturated · ${creatineSummary.currentStreakDays}d streak`
+                    : `${creatineSummary.saturationPct}% saturated · ~${creatineSummary.daysToFullSaturation}d left`}
+                </Text>
+              </View>
 
-          <TactilePressable
-            onPress={() => {
-              if (isCreatineTakenToday) {
-                tactile.hydraulicRelease();
-              } else {
-                tactile.magneticSnap();
+              <View style={styles.creatineMetaRight}>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.creatineReadout,
+                    TABULAR_NUMS_STYLE,
+                    {
+                      color:
+                        creatineSummary.status === 'saturated'
+                          ? palette.accentBright
+                          : palette.textSecondary,
+                    },
+                  ]}
+                >
+                  {creatineSummary.status === 'saturated'
+                    ? 'Full'
+                    : `${creatineSummary.saturationPct}%`}
+                </Text>
+                <ChevronRight size={14} strokeWidth={2} color={palette.textMuted} />
+              </View>
+            </TactilePressable>
+
+            <TactilePressable
+              onPress={() => {
+                if (isCreatineTakenToday) {
+                  tactile.hydraulicRelease();
+                } else {
+                  tactile.magneticSnap();
+                }
+                void toggleTodayCreatine(todayKey);
+              }}
+              hitSlop={4}
+              pressedScale={0.9}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: isCreatineTakenToday }}
+              accessibilityLabel={
+                isCreatineTakenToday
+                  ? 'Undo today creatine dose'
+                  : `Mark today ${creatineSummary.effectiveDailyDoseGrams} gram creatine taken`
               }
-              void toggleTodayCreatine(todayKey);
-            }}
-            hitSlop={4}
-            pressedScale={0.9}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: isCreatineTakenToday }}
-            accessibilityLabel={
-              isCreatineTakenToday
-                ? 'Undo today creatine dose'
-                : `Mark today ${creatineSummary.effectiveDailyDoseGrams} gram creatine taken`
-            }
-            style={styles.creatineCheckTouchSlot}
-            contentStyle={[
-              styles.creatineCheckCircle,
-              isCreatineTakenToday
-                ? {
-                    backgroundColor: palette.accentBright,
-                    borderColor: palette.accentBright,
-                  }
-                : {
-                    backgroundColor: 'transparent',
-                    borderColor: palette.borderStrong,
-                  },
-            ]}
-          >
-            {isCreatineTakenToday ? (
-              <Check size={14} strokeWidth={2.8} color={palette.ctaText} />
-            ) : null}
-          </TactilePressable>
-        </View>
+              style={styles.creatineCheckTouchSlot}
+              contentStyle={[
+                styles.creatineCheckCircle,
+                isCreatineTakenToday
+                  ? {
+                      backgroundColor: palette.accentBright,
+                      borderColor: palette.accentBright,
+                    }
+                  : {
+                      backgroundColor: 'transparent',
+                      borderColor: palette.borderStrong,
+                    },
+              ]}
+            >
+              {isCreatineTakenToday ? (
+                <Check size={14} strokeWidth={2.8} color={palette.ctaText} />
+              ) : null}
+            </TactilePressable>
+          </View>
+        </DepthCard>
 
-        {/* 20dp Below the Two Cards: Signature 3-State Skia SculptedAnatomyStage (Zero Callout Overlays) */}
+        {/* Signature 3-State Skia SculptedAnatomyStage with Calm Inline Inspection & Fullscreen Breakdown */}
         <View style={styles.anatomySection}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
@@ -784,10 +801,15 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
           <WidgetErrorBoundary title="Recovery Figure Paused">
             <SculptedAnatomyStage
               recoveryMap={recoveryMap}
+              weeklySetsByMuscle={weeklySetsByMuscle}
               selectedMuscle={selectedMuscle}
-              hideInspectorBar
+              hideInspectorBar={false}
               onSelectMuscle={handleSelectMuscle}
-              onInspectMuscle={handleInspectMuscle}
+              onInspectMuscle={(regionId) => {
+                const canonical = recoveryMap[regionId]?.canonicalMuscle ?? null;
+                handleOpenBreakdown(canonical);
+              }}
+              onOpenBreakdown={() => handleOpenBreakdown(null)}
             />
           </WidgetErrorBoundary>
         </View>
@@ -1013,10 +1035,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    minHeight: 50,
-    gap: 6,
+    minHeight: 44,
+    gap: 8,
   },
   creatineRowMainSlot: {
     flex: 1,
@@ -1026,10 +1046,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 48,
-    paddingVertical: 10,
+    minHeight: 44,
+    paddingVertical: 2,
     paddingRight: 4,
     gap: 10,
+  },
+  creatineTextCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
   },
   creatineTitleGroup: {
     flexDirection: 'row',
@@ -1039,9 +1064,13 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   creatineLabel: {
-    fontFamily: NATIVE_FONT_FAMILY.sansMedium,
-    fontSize: 14,
-    letterSpacing: -0.1,
+    fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
+    fontSize: 15,
+    letterSpacing: -0.15,
+  },
+  creatineSub: {
+    fontFamily: NATIVE_FONT_FAMILY.sansRegular,
+    fontSize: 12,
   },
   creatineLowDot: {
     width: 6,

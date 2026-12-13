@@ -921,13 +921,30 @@ export function reorderLiftInProgramDay(
   liftIndex: number,
   direction: -1 | 1
 ): TrainingProgram {
+  return moveLiftInProgramDay(program, dayId, liftIndex, liftIndex + direction);
+}
+
+export function moveLiftInProgramDay(
+  program: TrainingProgram,
+  dayId: string,
+  fromIndex: number,
+  toIndex: number
+): TrainingProgram {
   const nextDays = program.days.map((d) => {
     if (d.id !== dayId) return d;
-    const target = liftIndex + direction;
-    if (liftIndex < 0 || target < 0 || target >= d.lifts.length) return d;
+    if (
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= d.lifts.length ||
+      toIndex >= d.lifts.length ||
+      fromIndex === toIndex
+    ) {
+      return d;
+    }
     const nextLifts = [...d.lifts];
-    const [moved] = nextLifts.splice(liftIndex, 1);
-    nextLifts.splice(target, 0, moved!);
+    const [moved] = nextLifts.splice(fromIndex, 1);
+    if (!moved) return d;
+    nextLifts.splice(toIndex, 0, moved);
     return { ...d, lifts: nextLifts };
   });
   return { ...program, days: nextDays };

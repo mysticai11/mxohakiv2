@@ -55,7 +55,7 @@ half4 main(float2 fragCoord) {
   float skyCurve = skyFalloff * skyFalloff;
 
   float3 darkBg = mix(float3(0.043, 0.047, 0.059), float3(0.118, 0.133, 0.173), skyCurve * 0.44);
-  float3 lightBg = mix(float3(0.894, 0.875, 0.835), float3(0.996, 0.992, 0.976), clamp(0.32 + skyFalloff * 0.68, 0.0, 1.0));
+  float3 lightBg = mix(float3(0.875, 0.851, 0.808), float3(0.955, 0.938, 0.906), clamp(0.28 + skyFalloff * 0.72, 0.0, 1.0));
   float3 col = mix(lightBg, darkBg, uIsDark);
 
   // 2. Seismic displacement field (touch gravity well + expanding commit wavefront)
@@ -121,29 +121,29 @@ half4 main(float2 fragCoord) {
   float3 darkKnurlInk = float3(0.84, 0.87, 0.94);
   float3 lightKnurlInk = float3(0.18, 0.16, 0.13);
   float3 knurlInk = mix(lightKnurlInk, darkKnurlInk, uIsDark);
-  float baseKnurlAlpha = mix(0.095, 0.082, uIsDark) + (isMajor * 0.045);
+  float baseKnurlAlpha = mix(0.135, 0.082, uIsDark) + (isMajor * mix(0.065, 0.045, uIsDark));
 
   // Local knurl illumination strictly along touch field and seismic crest
-  float copperBoost = clamp(touchWell * 0.42 + seismicCrest * 0.92, 0.0, 1.0);
+  float copperBoost = clamp(touchWell * 0.48 + seismicCrest * 0.92, 0.0, 1.0);
   float3 copperInk = mix(float3(0.722, 0.365, 0.165), float3(0.831, 0.529, 0.329), uIsDark);
   float3 finalKnurlInk = mix(knurlInk, copperInk, copperBoost);
-  float finalKnurlAlpha = knurlMask * (baseKnurlAlpha + copperBoost * 0.24);
+  float finalKnurlAlpha = knurlMask * (baseKnurlAlpha + copperBoost * 0.26);
 
-  col = mix(col, float3(1.0, 0.996, 0.988), hiDot * 0.24);
-  col = mix(col, finalKnurlInk, clamp(finalKnurlAlpha, 0.0, 0.48));
+  col = mix(col, float3(1.0, 0.996, 0.988), hiDot * 0.28);
+  col = mix(col, finalKnurlInk, clamp(finalKnurlAlpha, 0.0, 0.52));
 
-  // 4. Low-luminance touch micro-glow (~65% reduced vs legacy 187dp aura)
+  // 4. Low-luminance touch micro-glow (~65% reduced vs legacy 187dp aura, daylight-calibrated)
   if (uEnergy > 0.004) {
     float microGlow = exp(-(distTouch * distTouch) / 2900.0) * uEnergy;
-    float microGlowAlpha = microGlow * mix(0.034, 0.050, uIsDark);
+    float microGlowAlpha = microGlow * mix(0.062, 0.050, uIsDark);
     col = mix(col, copperInk, microGlowAlpha);
   }
 
   // 5. Expanding hairline seismic crest ring on set commit / PR
   if (uBloomInt > 0.004) {
     float crestHairline = (1.0 - smoothstep(0.4, 1.8, abs(distBloom - bloomR))) * waveFade;
-    float crestFill = waveBand * waveFade * mix(0.045, 0.068, uIsDark);
-    col = mix(col, copperInk, clamp(crestFill + crestHairline * mix(0.32, 0.42, uIsDark), 0.0, 0.48));
+    float crestFill = waveBand * waveFade * mix(0.085, 0.068, uIsDark);
+    col = mix(col, copperInk, clamp(crestFill + crestHairline * mix(0.48, 0.42, uIsDark), 0.0, 0.52));
   }
 
   // Keep slight ambient frame stability for subtle corner depth
@@ -157,7 +157,7 @@ half4 main(float2 fragCoord) {
 const KNURL_FIELD_EFFECT = Skia.RuntimeEffect.Make(KNURL_GRID_SEISMIC_SKSL);
 
 const FALLBACK_DARK_LIGHT_COLORS: string[] = ['rgba(52, 60, 80, 0.28)', 'rgba(11, 12, 15, 0.0)'];
-const FALLBACK_LIGHT_SKYLIGHT_COLORS: string[] = ['#FFFEFA', '#F4F2EC', '#E5DFD4'];
+const FALLBACK_LIGHT_SKYLIGHT_COLORS: string[] = ['#F5F1E9', '#EBE6DC', '#DFD8CA'];
 
 export function VolumetricDepthCanvas(): React.ReactElement | null {
   const { width, height } = useWindowDimensions();

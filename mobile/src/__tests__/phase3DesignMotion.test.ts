@@ -65,13 +65,17 @@ runTest('1. 4-level Dark Carbon & Daylight Paper depth hierarchy + 0.00 dark wav
   assert.equal(DARK_CARBON_PALETTE.ctaBg, '#F3F1EA');
   assert.equal(DARK_CARBON_PALETTE.ctaText, '#0B0C0F');
 
-  assert.equal(DAYLIGHT_PAPER_PALETTE.bg, '#F4F2EC');
-  assert.equal(DAYLIGHT_PAPER_PALETTE.surface, '#FAF9F5');
+  assert.equal(DAYLIGHT_PAPER_PALETTE.bg, '#EBE6DC');
+  assert.equal(DAYLIGHT_PAPER_PALETTE.surface, '#FAF8F4');
   assert.equal(DAYLIGHT_PAPER_PALETTE.elevated, '#FFFFFF');
-  assert.equal(DAYLIGHT_PAPER_PALETTE.well, '#E5E0D5');
+  assert.equal(DAYLIGHT_PAPER_PALETTE.well, '#E2DCD0');
   assert.equal(DAYLIGHT_PAPER_PALETTE.topSpecularLip, 'rgba(255,255,255,0.90)');
-  assert.equal(DAYLIGHT_PAPER_PALETTE.ctaBg, '#141518');
-  assert.equal(DAYLIGHT_PAPER_PALETTE.ctaText, '#FAF9F5');
+  assert.equal(DAYLIGHT_PAPER_PALETTE.ctaBg, '#171614');
+  assert.equal(DAYLIGHT_PAPER_PALETTE.ctaText, '#FAF8F4');
+  assert.equal(DARK_CARBON_PALETTE.accent, '#5E9474');
+  assert.equal(DARK_CARBON_PALETTE.copper, '#D48754');
+  assert.equal(DAYLIGHT_PAPER_PALETTE.accent, '#2F6D4F');
+  assert.equal(DAYLIGHT_PAPER_PALETTE.copper, '#B85D2A');
 
   assert.equal(getPaletteForMode('dark'), DARK_CARBON_PALETTE);
   assert.equal(getPaletteForMode('light'), DAYLIGHT_PAPER_PALETTE);

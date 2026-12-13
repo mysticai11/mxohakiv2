@@ -707,7 +707,11 @@ export function solveEquipmentRig(
 
   // 3. SELECTORIZED CABLE & WEIGHT-STACK MACHINE
   if (classification.rigType === 'cable_stack') {
-    const stackStepDisplay = unit === 'lb' ? 15 : 10;
+    const isLightStack =
+      displayWeight !== null &&
+      displayWeight > 0 &&
+      (unit === 'lb' ? displayWeight < 75 : displayWeight < 50);
+    const stackStepDisplay = unit === 'lb' ? (isLightStack ? 10 : 15) : isLightStack ? 5 : 10;
     if (displayWeight === null || displayWeight <= 0) {
       const baseSlots = 15;
       return {
@@ -725,22 +729,24 @@ export function solveEquipmentRig(
     const rawSlot = Math.floor(displayWeight / stackStepDisplay);
     const remainder = Math.round((displayWeight - rawSlot * stackStepDisplay) * 100) / 100;
     const activeSlot = Math.max(1, rawSlot === 0 ? 1 : rawSlot);
-    // Dynamically expand tower ceiling for extreme loads (up to 40 slots = 400 kg / 600 lb) cleanly
-    const stackTotalSlots = Math.max(15, Math.min(40, activeSlot + 4));
+    // Dynamically expand tower ceiling for extreme loads cleanly, and shrink back cleanly on small jumps
+    const stackTotalSlots = Math.max(15, Math.min(60, activeSlot + 4));
     const clampedSlot = Math.min(stackTotalSlots, activeSlot);
-    const pinnedBase = rawSlot === 0 ? stackStepDisplay : clampedSlot * stackStepDisplay;
+    const pinnedBase = rawSlot === 0 ? displayWeight : clampedSlot * stackStepDisplay;
     const hasMicroAdder =
       rawSlot > 0 &&
       clampedSlot === rawSlot &&
       remainder >= (unit === 'lb' ? 2.5 : 1.25);
     const microAdderDisplay = hasMicroAdder ? remainder : 0;
-    const loadRatio = clampRigValue(displayWeight / (15 * stackStepDisplay), 0.1, 1);
+    const loadRatio = clampRigValue(displayWeight / (15 * stackStepDisplay), 0.08, 1);
     const stackWindowSlots = buildCableWindowSlots(stackTotalSlots, clampedSlot, stackStepDisplay);
 
     const headerIdentity = classification.rigLabel;
     const leftMathText = hasMicroAdder
       ? `Slot ${clampedSlot} (${fmtNum(pinnedBase)}${NBSP}${unit}) + brass adder`
-      : `Slot ${clampedSlot} of ${stackTotalSlots} · ${fmtNum(stackStepDisplay)}${NBSP}${unit} increments`;
+      : rawSlot === 0
+        ? `Light load (${fmtNum(displayWeight)}${NBSP}${unit}) · top plate`
+        : `Slot ${clampedSlot} of ${stackTotalSlots} · ${fmtNum(stackStepDisplay)}${NBSP}${unit} plates`;
     const breakdownChips: RigBreakdownChip[] = hasMicroAdder
       ? [
           { label: `Pin #${clampedSlot}`, tone: 'crimson' },

@@ -97,11 +97,11 @@ export function TactilePressable({
   }));
 
   const impactBorderColor = isDark
-    ? 'rgba(255, 255, 255, 0.14)'
-    : 'rgba(28, 25, 21, 0.10)';
+    ? 'rgba(255, 255, 255, 0.15)'
+    : 'rgba(23, 22, 20, 0.18)';
   const impactFillColor = isDark
-    ? 'rgba(255, 255, 255, 0.06)'
-    : 'rgba(28, 25, 21, 0.045)';
+    ? 'rgba(255, 255, 255, 0.065)'
+    : 'rgba(23, 22, 20, 0.085)';
 
   return (
     <Pressable
@@ -122,8 +122,8 @@ export function TactilePressable({
             cancelAnimation(impactScale);
             cancelAnimation(impactOpacity);
             impactScale.value = 0.28;
-            impactScale.value = withTiming(1.6, {
-              duration: 165,
+            impactScale.value = withTiming(1.65, {
+              duration: 190,
               easing: Easing.out(Easing.cubic),
               reduceMotion: ReduceMotion.System,
             });
@@ -134,7 +134,7 @@ export function TactilePressable({
                 reduceMotion: ReduceMotion.System,
               }),
               withTiming(0, {
-                duration: 145,
+                duration: 165,
                 easing: Easing.out(Easing.cubic),
                 reduceMotion: ReduceMotion.System,
               })

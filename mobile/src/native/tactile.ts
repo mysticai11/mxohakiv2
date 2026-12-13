@@ -463,24 +463,24 @@ export const tactile = {
     triggerHaptic('selection');
   },
 
-  /** Calibrated native toggle switch cue: medium snap when engaging, soft tick when disengaging. */
+  /** Refined native toggle cue: crisp light tick when engaging, feather selection when disengaging. */
   toggleSnap(enabled: boolean): void {
-    triggerHaptic(enabled ? 'medium' : 'light');
+    triggerHaptic(enabled ? 'light' : 'selection');
   },
 
   magneticSnap(): void {
-    triggerHaptic('medium');
+    triggerHaptic('light');
     if (!isPreloaded) return;
-    void triggerPlayer(nextTickPlayer(), 0.85, 1.06);
+    void triggerPlayer(nextTickPlayer(), 0.82, 1.06);
   },
 
-  /** Muted sheet/overlay transition: soft haptic only (zero air_glide audio chatter). */
+  /** Muted sheet/overlay transition: feather-light selection cue (zero air_glide audio chatter). */
   glide(_opening = true): void {
-    triggerHaptic('light');
+    triggerHaptic('selection');
   },
 
   setLatch(massFactor = 1.0, isPR = false): void {
-    triggerHaptic(isPR ? 'success' : 'heavy');
+    triggerHaptic(isPR ? 'success' : 'medium');
     if (!isPreloaded) return;
     const rate = resolveTactileRate(massFactor, 0);
     void triggerPlayer(latchPlayer, 0.92, rate);
@@ -489,9 +489,9 @@ export const tactile = {
     }
   },
 
-  /** Dedicated rest timer natural 0:00 expiration: double-haptic + gentle detent tick (never pr_chime). */
+  /** Dedicated rest timer natural 0:00 expiration: gentle double-tick + detent (never pr_chime). */
   restComplete(): void {
-    triggerHaptic('light');
+    triggerHaptic('selection');
     if (restSecondPulseTimer !== null) {
       clearTimeout(restSecondPulseTimer);
       restSecondPulseTimer = null;
@@ -503,7 +503,7 @@ export const tactile = {
         if (!getEffectivePrefs().hapticsEnabled) return;
         try {
           const driver = overrideHapticDriver ?? getDefaultHapticDriver();
-          fireHapticSafe(driver.impactMedium);
+          fireHapticSafe(driver.impactLight);
         } catch {
           // Silent degradation on unsupported devices
         }
@@ -513,13 +513,13 @@ export const tactile = {
     void triggerPlayer(nextTickPlayer(), 0.55, 1.04);
   },
 
-  /** Muted release/undo transition: soft haptic only (zero air_glide audio chatter). */
+  /** Muted release/undo transition: feather-light selection cue (zero air_glide audio chatter). */
   hydraulicRelease(): void {
-    triggerHaptic('light');
+    triggerHaptic('selection');
   },
 
   calibrationStep(step: 0 | 1 | 2): void {
-    triggerHaptic(step === 2 ? 'medium' : 'selection');
+    triggerHaptic(step === 2 ? 'light' : 'selection');
     if (!isPreloaded) return;
     const stepRates: readonly [number, number, number] = [0.94, 1.02, 1.12];
     const stepVolumes: readonly [number, number, number] = [0.72, 0.84, 0.96];

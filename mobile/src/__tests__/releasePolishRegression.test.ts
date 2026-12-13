@@ -16,7 +16,18 @@ import * as path from 'node:path';
 import { LATEST_SCHEMA_VERSION, runMigrations } from '../data/migrations';
 import { VaultRepository } from '../data/vaultRepository';
 import { createWebMemoryDatabase } from '../data/webMemoryDatabase';
-import { EXERCISE_CATALOG, getAllExercises } from '../domain';
+import {
+  computeMuscleBreakdown,
+  createFullBody3DayProgram,
+  EXERCISE_CATALOG,
+  getAllExercises,
+  getExerciseById,
+  moveLiftInProgramDay,
+  searchExercises,
+  solveEquipmentRig,
+  swap,
+  type WorkoutRecord,
+} from '../domain';
 import { selectPRLedgerEntries } from '../domain/selectors/train';
 import { parseWorkoutTextOffline } from '../domain/textImport';
 import type { ExerciseBaseline } from '../domain/textImport/types';
@@ -32,6 +43,7 @@ import {
 } from '../screens/shared/phase6Helpers';
 import { useActiveSessionStore } from '../state/activeSessionStore';
 import { clearPersistedPreferences } from '../state/preferencesStore';
+import { DARK_CARBON_PALETTE, DAYLIGHT_PAPER_PALETTE } from '../theme/tokens';
 
 type TestCase = { readonly name: string; readonly run: () => Promise<void> | void };
 const tests: TestCase[] = [];
@@ -353,6 +365,190 @@ test('6. 360° Sculpted Anatomy turntable angle wrap, quadrant resolution, and s
   assertEqual(snapAnatomyAngleToQuadrant(60), 90, '60 snaps to 90');
   assertEqual(snapAnatomyAngleToQuadrant(350), 360, '350 snaps forward to 360 without jump-back');
   assertEqual(snapAnatomyAngleToQuadrant(-80), -90, '-80 snaps to -90');
+});
+
+test('7. Gym-fluent fuzzy exercise search matches abbreviations, multi-word queries, and typos', () => {
+  const rdlHits = searchExercises('rdl', '', []);
+  assertOk(
+    rdlHits.some((e) => e.id === 'rdl' || e.name.toLowerCase().includes('romanian')),
+    'rdl finds Romanian Deadlift'
+  );
+
+  const ohpHits = searchExercises('ohp', '', []);
+  assertOk(
+    ohpHits.some((e) => e.id === 'ohp' || e.name.toLowerCase().includes('overhead')),
+    'ohp finds Overhead Press'
+  );
+
+  const dbPressHits = searchExercises('db press', '', []);
+  assertOk(
+    dbPressHits.some((e) => e.equipment === 'dumbbell' && e.name.toLowerCase().includes('press')),
+    'db press finds dumbbell presses'
+  );
+
+  const typoBench = searchExercises('bnech', '', []);
+  assertOk(
+    typoBench.slice(0, 5).some((e) => e.name.toLowerCase().includes('bench')),
+    'transposed typo bnech still finds Bench Press near top'
+  );
+
+  const typoLateral = searchExercises('latteral raise', '', []);
+  assertOk(
+    typoLateral.slice(0, 5).some((e) => e.name.toLowerCase().includes('lateral')),
+    'typo latteral raise still finds Lateral Raise near top'
+  );
+});
+
+test('8. Swap starting-load guardrails & adaptive cable stack 455 -> 5 kg shrink-back', () => {
+  const nullSwap = swap.estimateSwapLoad({
+    fromExerciseId: 'lateral_raise_db',
+    toExerciseId: 'lateral_raise_machine',
+    fromWorkingKg: null,
+    fromReps: 12,
+    nowDateKey: '2026-04-12',
+  });
+  assertEqual(nullSwap.startKg, null, 'null source working load must never fabricate a ratio load');
+
+  const realSwap = swap.estimateSwapLoad({
+    fromExerciseId: 'lateral_raise_db',
+    toExerciseId: 'lateral_raise_machine',
+    fromWorkingKg: 12,
+    fromReps: 12,
+    nowDateKey: '2026-04-12',
+  });
+  assertOk(
+    realSwap.startKg !== null && realSwap.startKg > 0 && realSwap.startKg <= 100,
+    `lateral_raise_db (12kg) -> machine must produce realistic weight, got ${String(realSwap.startKg)}`
+  );
+
+  const lateralMachine = getExerciseById('lateral_raise_machine') ?? null;
+  const clamped = swap.clampReasonableStartingWeightKg(lateralMachine, 455);
+  assertOk(
+    clamped !== null && clamped <= 140,
+    `isolation machine starting load must be clamped well below 455 kg, got ${String(clamped)}`
+  );
+
+  // Cable stack: extreme 455 kg -> immediate drop to 5 kg must cleanly reset to slot 1 with 5 kg step
+  const highStack = solveEquipmentRig(
+    { id: 'cable_fly', name: 'Cable Fly', equipment: 'cable' },
+    455,
+    'kg'
+  );
+  assertEqual(highStack.classification.rigType, 'cable_stack', 'cable exercise classified as cable_stack');
+  assertOk(highStack.stackTotalSlots <= 60, 'extreme stack capped safely at <= 60 slots');
+
+  const lowStack = solveEquipmentRig(
+    { id: 'cable_fly', name: 'Cable Fly', equipment: 'cable' },
+    5,
+    'kg'
+  );
+  assertEqual(lowStack.stackStepDisplay, 5, 'light cable loads (< 50 kg) use 5 kg plate steps');
+  assertEqual(lowStack.stackSlotIndex, 1, '5 kg locks cleanly at slot 1');
+  assertEqual(lowStack.stackTotalSlots, 15, 'stack shrinks cleanly back to standard 15-slot tower');
+});
+
+test('9. Dual-record computeMuscleBreakdown returns both Est. 1RM and heaviest single lift with dates', () => {
+  const workouts: readonly WorkoutRecord[] = [
+    {
+      id: 'w_rep_pr',
+      profileId: 'default',
+      name: 'Push A',
+      dateKey: '2026-04-08',
+      startTime: '2026-04-08T10:00:00.000Z',
+      endTime: '2026-04-08T11:00:00.000Z',
+      durationMinutes: 60,
+      exercises: [
+        {
+          id: 'ex_1',
+          exerciseId: 'bench',
+          name: 'Flat Barbell Bench Press',
+          sets: [
+            { id: 's1', setNumber: 1, setType: 'working', weightKg: 100, reps: 10, isCompleted: true },
+            { id: 's2', setNumber: 2, setType: 'working', weightKg: 100, reps: 8, isCompleted: true },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'w_heavy_single',
+      profileId: 'default',
+      name: 'Push Heavy',
+      dateKey: '2026-04-11',
+      startTime: '2026-04-11T10:00:00.000Z',
+      endTime: '2026-04-11T11:00:00.000Z',
+      durationMinutes: 60,
+      exercises: [
+        {
+          id: 'ex_2',
+          exerciseId: 'bench',
+          name: 'Flat Barbell Bench Press',
+          sets: [
+            { id: 's3', setNumber: 1, setType: 'working', weightKg: 120, reps: 1, isCompleted: true },
+          ],
+        },
+      ],
+    },
+  ];
+
+  const breakdown = computeMuscleBreakdown({
+    workouts,
+    recoveryMap: {},
+    anchorDateKey: '2026-04-12',
+  });
+  const chest = breakdown.entries.find((e) => e.muscle === 'chest');
+  assertOk(chest !== undefined, 'chest entry present');
+  assertEqual(chest.weeklySets, 3, '3 working chest sets in last 7 days');
+  assertOk(chest.bestE1rm !== null, 'bestE1rm populated');
+  assertEqual(chest.bestE1rm.weightKg, 100, 'bestE1rm comes from 100x10 rep PR');
+  assertEqual(chest.bestE1rm.reps, 10, 'bestE1rm reps = 10');
+  assertEqual(chest.bestE1rm.dateKey, '2026-04-08', 'bestE1rm preserves exact date');
+  assertOk(chest.heaviestLift !== null, 'heaviestLift populated');
+  assertEqual(chest.heaviestLift.weightKg, 120, 'heaviestLift comes from 120x1 heavy single');
+  assertEqual(chest.heaviestLift.reps, 1, 'heaviestLift reps = 1');
+  assertEqual(chest.heaviestLift.dateKey, '2026-04-11', 'heaviestLift preserves exact date');
+});
+
+test('10. Exact multi-row moveLiftInProgramDay reorders across arbitrary indices cleanly', () => {
+  const program = createFullBody3DayProgram('2026-04-01');
+  const firstDay = program.days[0]!;
+  const originalIds = firstDay.lifts.map((l) => l.exerciseId);
+  assertOk(originalIds.length >= 4, 'default Full Body A has at least 4 lifts');
+
+  const movedDown = moveLiftInProgramDay(program, firstDay.id, 0, 3);
+  const downIds = movedDown.days[0]!.lifts.map((l) => l.exerciseId);
+  assertEqual(downIds[3], originalIds[0], 'moving index 0 -> 3 places former index 0 at index 3');
+  assertEqual(downIds[0], originalIds[1], 'former index 1 shifts up to index 0');
+
+  const movedUp = moveLiftInProgramDay(movedDown, firstDay.id, 3, 1);
+  const upIds = movedUp.days[0]!.lifts.map((l) => l.exerciseId);
+  assertEqual(upIds[1], originalIds[0], 'moving index 3 -> 1 places lift at index 1');
+  assertEqual(upIds[0], originalIds[1], 'index 0 remains untouched');
+});
+
+test('11. V3 Theme & SKSL invariants (Warm Ivory Paper, Mineral Sage/Copper preserved, 0 Signal Vermilion, 0 pow())', () => {
+  assertEqual(DARK_CARBON_PALETTE.bg, '#0B0C0F', 'Dark Carbon #0B0C0F preserved');
+  assertEqual(DARK_CARBON_PALETTE.accent, '#5E9474', 'Dark Mineral Sage preserved');
+  assertEqual(DARK_CARBON_PALETTE.copper, '#D48754', 'Dark Anodized Copper preserved');
+  assertEqual(DAYLIGHT_PAPER_PALETTE.bg, '#EBE6DC', 'Warm Ivory Paper canvas #EBE6DC');
+  assertEqual(DAYLIGHT_PAPER_PALETTE.surface, '#FAF8F4', 'Warm Ivory Paper surface #FAF8F4');
+  assertEqual(DAYLIGHT_PAPER_PALETTE.accent, '#2F6D4F', 'Light Mineral Sage preserved');
+  assertEqual(DAYLIGHT_PAPER_PALETTE.copper, '#B85D2A', 'Light Anodized Copper preserved');
+
+  const tokensSrc = fs.readFileSync(path.join(MOBILE_SRC_ROOT, 'theme', 'tokens.ts'), 'utf8');
+  assertOk(
+    !/#FF5232|#D9381E/i.test(tokensSrc),
+    'tokens.ts must NEVER introduce Signal Vermilion (#FF5232 / #D9381E)'
+  );
+
+  const canvasSrc = fs.readFileSync(
+    path.join(MOBILE_SRC_ROOT, 'motion', 'VolumetricDepthCanvas.tsx'),
+    'utf8'
+  );
+  assertOk(!canvasSrc.includes('pow('), 'VolumetricDepthCanvas.tsx must have 0 pow() calls');
+  assertOk(
+    canvasSrc.includes('bloomDelta * bloomDelta'),
+    'VolumetricDepthCanvas.tsx must preserve bloomDelta * bloomDelta SKSL fix'
+  );
 });
 
 async function main(): Promise<void> {

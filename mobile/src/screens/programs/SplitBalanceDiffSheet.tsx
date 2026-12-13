@@ -32,10 +32,19 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react-native';
+import Animated, {
+  Easing,
+  FadeInDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import {
-  EXERCISE_CATALOG,
   formatMuscleLabel,
   getExerciseById,
+  searchExercises,
   splitBalancer,
 } from '../../domain';
 import type {
@@ -110,6 +119,38 @@ export function SplitBalanceDiffSheet({
   const [pickerQuery, setPickerQuery] = useState<string>('');
   const diffScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
   const pickerScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  // Fluid Reanimated progress beam & calm spark pulse during calibration
+  const progressPctSV = useSharedValue<number>(18);
+  const sparkScaleSV = useSharedValue<number>(1);
+
+  useEffect(() => {
+    if (phase.kind === 'calibrating') {
+      const targetPct = CALIBRATION_TELEMETRY[phase.step]?.pct ?? 34;
+      progressPctSV.value = withTiming(targetPct, {
+        duration: 210,
+        easing: Easing.out(Easing.cubic),
+      });
+      sparkScaleSV.value = withRepeat(
+        withSequence(
+          withTiming(1.08, { duration: 420, easing: Easing.inOut(Easing.ease) }),
+          withTiming(0.96, { duration: 420, easing: Easing.inOut(Easing.ease) })
+        ),
+        -1,
+        true
+      );
+    } else {
+      sparkScaleSV.value = withTiming(1, { duration: 160 });
+    }
+  }, [phase, progressPctSV, sparkScaleSV]);
+
+  const progressFillAnimStyle = useAnimatedStyle(() => ({
+    width: `${progressPctSV.value}%`,
+  }));
+
+  const sparkBadgeAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: sparkScaleSV.value }],
+  }));
 
   useEffect(() => {
     if (pickerMode) {
@@ -223,17 +264,8 @@ export function SplitBalanceDiffSheet({
   ]);
 
   const pickerResults = useMemo(() => {
-    const q = pickerQuery.trim().toLowerCase();
-    const all = [...EXERCISE_CATALOG, ...customExercises];
-    if (!q) return all.slice(0, 35);
-    return all
-      .filter(
-        (ex) =>
-          ex.name.toLowerCase().includes(q) ||
-          ex.primaryMuscle.toLowerCase().includes(q) ||
-          ex.equipment.toLowerCase().includes(q)
-      )
-      .slice(0, 40);
+    const results = searchExercises(pickerQuery, '', customExercises);
+    return results.slice(0, pickerQuery.trim() ? 40 : 35);
   }, [pickerQuery, customExercises]);
 
   const handleToggleDay = (dayId: string) => {
@@ -444,9 +476,10 @@ export function SplitBalanceDiffSheet({
     return (
       <View style={styles.calibratingWrap}>
         <View style={styles.calibratingHeader}>
-          <View
+          <Animated.View
             style={[
               styles.sparkBadge,
+              sparkBadgeAnimStyle,
               {
                 backgroundColor: palette.copperSoft,
                 borderColor: palette.copper,
@@ -454,7 +487,7 @@ export function SplitBalanceDiffSheet({
             ]}
           >
             <Sparkles size={18} strokeWidth={2} color={palette.copperText} />
-          </View>
+          </Animated.View>
           <View style={styles.flexMin}>
             <Text style={[styles.calibratingTitle, { color: palette.textPrimary }]}>
               Calibrating Split Balance
@@ -465,13 +498,13 @@ export function SplitBalanceDiffSheet({
           </View>
         </View>
 
-        {/* Hairline 2dp Warm Copper progress beam */}
+        {/* Fluid Warm Copper progress beam */}
         <View style={[styles.progressTrack, { backgroundColor: palette.well }]}>
-          <View
+          <Animated.View
             style={[
               styles.progressFill,
+              progressFillAnimStyle,
               {
-                width: `${activeStage.pct}%`,
                 backgroundColor: palette.copper,
               },
             ]}
@@ -536,7 +569,7 @@ export function SplitBalanceDiffSheet({
   const enabledDayCount = dayDiffs.filter((d) => d.enabled).length;
 
   return (
-    <View style={styles.flexOne}>
+    <Animated.View entering={FadeInDown.duration(220)} style={styles.flexOne}>
       <ScrollView
         ref={diffScrollRef}
         style={styles.flexOne}
@@ -831,7 +864,7 @@ export function SplitBalanceDiffSheet({
           onPress={() => void handleApprovePress()}
         />
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -871,13 +904,13 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   progressTrack: {
-    height: 2,
-    borderRadius: 1,
+    height: 3,
+    borderRadius: 1.5,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    borderRadius: 1,
+    borderRadius: 1.5,
   },
   telemetryList: {
     gap: 8,

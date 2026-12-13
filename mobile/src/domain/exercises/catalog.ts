@@ -174,18 +174,211 @@ export function getExerciseById(
   return null;
 }
 
+const GYM_QUERY_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
+  rdl: ['romanian', 'deadlift'],
+  sldl: ['romanian', 'deadlift', 'stiff'],
+  dl: ['deadlift'],
+  db: ['dumbbell'],
+  dbs: ['dumbbell'],
+  bb: ['barbell'],
+  ohp: ['overhead', 'press', 'shoulder'],
+  bp: ['bench', 'press'],
+  cgbp: ['close', 'grip', 'bench'],
+  inc: ['incline'],
+  dec: ['decline'],
+  lat: ['lat', 'lateral'],
+  lats: ['lat', 'back'],
+  ez: ['ez', 'bar'],
+  tri: ['triceps', 'tricep'],
+  tris: ['triceps', 'tricep'],
+  tricep: ['triceps'],
+  bi: ['biceps', 'bicep'],
+  bis: ['biceps', 'bicep'],
+  bicep: ['biceps'],
+  delt: ['shoulders', 'delt'],
+  delts: ['shoulders', 'delt'],
+  shoulder: ['shoulders'],
+  ham: ['hamstrings', 'hamstring'],
+  hams: ['hamstrings', 'hamstring'],
+  quad: ['quads'],
+  calf: ['calves', 'calf'],
+  glute: ['glutes', 'glute'],
+  abs: ['core', 'ab', 'crunch'],
+  ab: ['core', 'ab'],
+  trap: ['back', 'traps', 'shrug'],
+  traps: ['back', 'traps', 'shrug'],
+  pec: ['chest', 'pec'],
+  pecs: ['chest', 'pec'],
+  pullup: ['pull', 'ups'],
+  pullups: ['pull', 'ups'],
+  chinup: ['chin', 'ups'],
+  chinups: ['chin', 'ups'],
+  pushup: ['push', 'ups'],
+  pushups: ['push', 'ups'],
+  ext: ['extension'],
+  flye: ['fly'],
+  flyes: ['fly'],
+  flies: ['fly'],
+  skull: ['skull', 'crushers'],
+  skullcrusher: ['skull', 'crushers'],
+  bss: ['bulgarian', 'split', 'squat'],
+  kb: ['dumbbell', 'kettlebell'],
+  bw: ['bodyweight'],
+  mach: ['machine'],
+  smith: ['smith'],
+};
+
+function boundedEditDistance(a: string, b: string, maxDist: number): number {
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > maxDist) return maxDist + 1;
+  if (la === 0) return lb;
+  if (lb === 0) return la;
+
+  const prev = new Array<number>(lb + 1);
+  const curr = new Array<number>(lb + 1);
+  for (let j = 0; j <= lb; j++) prev[j] = j;
+
+  for (let i = 1; i <= la; i++) {
+    curr[0] = i;
+    let rowMin = curr[0];
+    const ca = a.charCodeAt(i - 1);
+    for (let j = 1; j <= lb; j++) {
+      const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
+      let val = Math.min(prev[j]! + 1, curr[j - 1]! + 1, prev[j - 1]! + cost);
+      // Adjacent transposition (e.g. "bnech" -> "bench") counts as 1 edit
+      if (
+        i > 1 &&
+        j > 1 &&
+        ca === b.charCodeAt(j - 2) &&
+        a.charCodeAt(i - 2) === b.charCodeAt(j - 1)
+      ) {
+        val = Math.min(val, prev[j - 1]!);
+      }
+      curr[j] = val;
+      if (val < rowMin) rowMin = val;
+    }
+    if (rowMin > maxDist) return maxDist + 1;
+    for (let j = 0; j <= lb; j++) prev[j] = curr[j]!;
+  }
+  return prev[lb]!;
+}
+
+function scoreTokenAgainstWords(token: string, words: readonly string[]): number {
+  let best = 0;
+  const maxDist = token.length >= 7 ? 2 : token.length >= 4 ? 1 : 0;
+
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i]!;
+    if (w === token) return 100;
+    if (w.startsWith(token)) {
+      best = Math.max(best, 84);
+      continue;
+    }
+    if (token.length >= 3 && w.includes(token)) {
+      best = Math.max(best, 72);
+      continue;
+    }
+    if (maxDist > 0 && w.length >= 3) {
+      const dist = boundedEditDistance(token, w, maxDist);
+      if (dist <= maxDist) {
+        best = Math.max(best, dist === 1 ? 62 : 48);
+      }
+    }
+  }
+  return best;
+}
+
+function scoreExerciseSearchMatch(ex: ExerciseDefinition, normalizedQuery: string): number {
+  const normName = normalizeExerciseName(ex.name);
+  const normId = normalizeExerciseName(ex.id);
+  const aliasStr = (ex.aliases ?? []).map(normalizeExerciseName).join(' ');
+  const legacyStr = (ex.legacyNames ?? []).map(normalizeExerciseName).join(' ');
+  const haystack = `${normName} ${normId} ${aliasStr} ${legacyStr} ${ex.primaryMuscle} ${ex.secondaryMuscle ?? ''} ${ex.equipment} ${normalizeExerciseName(ex.swapGroup)}`.trim();
+
+  if (normName === normalizedQuery || normId === normalizedQuery) return 1000;
+  if (normName.startsWith(normalizedQuery)) return 900;
+  if (normName.includes(normalizedQuery)) return 820;
+
+  const words = haystack.split(/\s+/).filter(Boolean);
+  const rawTokens = normalizedQuery.split(/\s+/).filter(Boolean);
+  if (rawTokens.length === 0) return 0;
+
+  let totalScore = 0;
+  for (const tok of rawTokens) {
+    let tokScore = scoreTokenAgainstWords(tok, words);
+    const expanded = GYM_QUERY_SYNONYMS[tok];
+    if (expanded) {
+      if (expanded.length === 1) {
+        tokScore = Math.max(tokScore, scoreTokenAgainstWords(expanded[0]!, words));
+      } else {
+        // Multi-word shorthand like "rdl" -> ["romanian", "deadlift"] or "ohp" -> ["overhead", "press", "shoulder"]
+        let matched = 0;
+        let sum = 0;
+        for (const syn of expanded) {
+          const s = scoreTokenAgainstWords(syn, words);
+          if (s >= 60) {
+            matched += 1;
+            sum += s;
+          }
+        }
+        if (matched >= Math.min(2, expanded.length)) {
+          tokScore = Math.max(tokScore, Math.round(sum / matched) + 12);
+        } else if (matched === 1) {
+          tokScore = Math.max(tokScore, Math.round(sum * 0.72));
+        }
+      }
+    }
+
+    if (tokScore <= 0) return 0;
+    totalScore += tokScore;
+  }
+
+  const avgScore = totalScore / rawTokens.length;
+  // Bonus when query tokens appear directly in the exercise name
+  const nameWords = normName.split(/\s+/).filter(Boolean);
+  let nameHits = 0;
+  for (const tok of rawTokens) {
+    const expanded = GYM_QUERY_SYNONYMS[tok];
+    if (
+      scoreTokenAgainstWords(tok, nameWords) >= 60 ||
+      (expanded && expanded.some((s) => scoreTokenAgainstWords(s, nameWords) >= 60))
+    ) {
+      nameHits += 1;
+    }
+  }
+  return Math.round(avgScore * 5 + (nameHits / rawTokens.length) * 140);
+}
+
+export function searchExerciseList(
+  pool: readonly ExerciseDefinition[],
+  query: string
+): ExerciseDefinition[] {
+  const q = normalizeExerciseName(query);
+  if (!q) return [...pool];
+
+  const scored: { ex: ExerciseDefinition; score: number; idx: number }[] = [];
+  for (let i = 0; i < pool.length; i++) {
+    const ex = pool[i]!;
+    const score = scoreExerciseSearchMatch(ex, q);
+    if (score > 0) {
+      scored.push({ ex, score, idx: i });
+    }
+  }
+  scored.sort((a, b) => (b.score !== a.score ? b.score - a.score : a.idx - b.idx));
+  return scored.map((s) => s.ex);
+}
+
 export function searchExercises(
   query: string,
   muscleFilter: MuscleId | '' = '',
   customExercises: readonly ExerciseDefinition[] = []
 ): ExerciseDefinition[] {
-  const q = normalizeExerciseName(query);
-  return getAllExercises(customExercises).filter((ex) => {
+  const pool = getAllExercises(customExercises).filter((ex) => {
     if (muscleFilter && ex.primaryMuscle !== muscleFilter) return false;
-    if (!q) return true;
-    const haystack = `${normalizeExerciseName(ex.name)} ${ex.primaryMuscle} ${ex.equipment} ${ex.swapGroup}`;
-    return haystack.includes(q);
+    return true;
   });
+  return searchExerciseList(pool, query);
 }
 
 export function getSwapAlternatives(

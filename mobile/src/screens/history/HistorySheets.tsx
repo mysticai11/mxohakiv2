@@ -98,7 +98,7 @@ export function WeightTrendSheetBody(): React.ReactElement {
     [sortedAsc, profile?.weightGoal]
   );
 
-  // Build compact SVG sparkline path (280 × 76)
+  // Build compact SVG sparkline path (280 × 76) with area fill & range markers
   const sparkModel = useMemo(() => {
     const pts = trend.points.slice(-24);
     if (pts.length < 2) return null;
@@ -118,8 +118,20 @@ export function WeightTrendSheetBody(): React.ReactElement {
     const d = coords
       .map((c, idx) => `${idx === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`)
       .join(' ');
+    const first = coords[0]!;
     const last = coords[coords.length - 1]!;
-    return { d, last, W, H };
+    const areaD = `${d} L${last.x.toFixed(1)},${(H - 2).toFixed(1)} L${first.x.toFixed(1)},${(H - 2).toFixed(1)} Z`;
+    return {
+      d,
+      areaD,
+      last,
+      W,
+      H,
+      firstDateKey: pts[0]!.dateKey,
+      lastDateKey: pts[pts.length - 1]!.dateKey,
+      minKg: minV,
+      maxKg: maxV,
+    };
   }, [trend.points]);
 
   const handleSave = async () => {
@@ -232,6 +244,10 @@ export function WeightTrendSheetBody(): React.ReactElement {
               viewBox={`0 0 ${sparkModel.W} ${sparkModel.H}`}
             >
               <Path
+                d={sparkModel.areaD}
+                fill={palette.accentSoft}
+              />
+              <Path
                 d={sparkModel.d}
                 fill="none"
                 stroke={palette.accentBright}
@@ -246,6 +262,17 @@ export function WeightTrendSheetBody(): React.ReactElement {
                 fill={palette.accentBright}
               />
             </Svg>
+            <View style={styles.sparkAxisRow}>
+              <Text style={[styles.sparkAxisLabel, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}>
+                {formatDateShort(sparkModel.firstDateKey)}
+              </Text>
+              <Text style={[styles.sparkAxisLabel, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}>
+                {formatBodyweight(sparkModel.minKg, unit)} – {formatBodyweight(sparkModel.maxKg, unit)}
+              </Text>
+              <Text style={[styles.sparkAxisLabel, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}>
+                {formatDateShort(sparkModel.lastDateKey)}
+              </Text>
+            </View>
           </View>
         ) : (
           <Text style={[styles.trendHint, { color: palette.textMuted }]}>
@@ -313,7 +340,12 @@ export function WeightTrendSheetBody(): React.ReactElement {
           <Text style={[styles.eyebrow, { color: palette.textMuted }]}>
             RECENT WEIGH-INS
           </Text>
-          <View style={[styles.hairlineList, { borderTopColor: palette.hairline }]}>
+          <View
+            style={[
+              styles.surfaceListCard,
+              { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
             {recentDesc.map((entry, idx) => {
               const isLast = idx === recentDesc.length - 1;
               return (
@@ -326,7 +358,7 @@ export function WeightTrendSheetBody(): React.ReactElement {
                   <View
                     style={[
                       styles.entryRow,
-                      { backgroundColor: palette.elevated },
+                      { backgroundColor: palette.surface },
                       !isLast && {
                         borderBottomWidth: StyleSheet.hairlineWidth,
                         borderBottomColor: palette.hairline,
@@ -492,7 +524,12 @@ export function StrengthRecordsSheetBody(): React.ReactElement {
             Complete your first workout to populate personal strength records.
           </Text>
         ) : (
-          <View style={[styles.hairlineList, { borderTopColor: palette.hairline }]}>
+          <View
+            style={[
+              styles.surfaceListCard,
+              { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
             {ledger.slice(0, 40).map((entry, idx, arr) => {
               const isLast = idx === arr.length - 1;
               return (
@@ -596,6 +633,17 @@ const styles = StyleSheet.create({
   },
   sparkWrap: {
     marginTop: 10,
+    gap: 6,
+  },
+  sparkAxisRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  sparkAxisLabel: {
+    fontFamily: NATIVE_FONT_FAMILY.monoRegular,
+    fontSize: 10.5,
   },
   trendHint: {
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,
@@ -634,11 +682,13 @@ const styles = StyleSheet.create({
   listGroup: {
     gap: 8,
   },
-  hairlineList: {
-    borderTopWidth: StyleSheet.hairlineWidth,
+  surfaceListCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: 'hidden',
   },
   entryRow: {
-    paddingHorizontal: 2,
+    paddingHorizontal: 14,
     paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -682,7 +732,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   prRow: {
-    paddingHorizontal: 2,
+    paddingHorizontal: 14,
     paddingVertical: 12,
   },
   prTopRow: {

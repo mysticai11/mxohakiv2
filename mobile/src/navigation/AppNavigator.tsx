@@ -55,6 +55,7 @@ import { OnboardingScreen } from '../screens/onboarding/OnboardingScreen';
 import { ProgramsScreen } from '../screens/programs/ProgramsScreen';
 import { ExerciseBaselinesScreen } from '../screens/settings/ExerciseBaselinesScreen';
 import { SettingsVaultScreen } from '../screens/settings/SettingsVaultScreen';
+import { MuscleBreakdownScreen } from '../screens/train/MuscleBreakdownScreen';
 import { TrainScreen } from '../screens/train/TrainScreen';
 import { ActiveWorkoutScreen } from '../screens/workout/ActiveWorkoutScreen';
 import { useActiveSessionStore } from '../state/activeSessionStore';
@@ -608,6 +609,11 @@ export function AppNavigator(): React.ReactElement {
             />
           ) : activeOverlay.id === 'exercise_baselines' ? (
             <ExerciseBaselinesScreen onBack={closeFullscreenOverlay} />
+          ) : activeOverlay.id === 'muscle_breakdown' ? (
+            <MuscleBreakdownScreen
+              initialMuscle={activeOverlay.initialMuscle}
+              onBack={closeFullscreenOverlay}
+            />
           ) : activeOverlay.id === 'smart_import' ? (
             <SmartTextImportScreen
               initialMode={activeOverlay.initialMode}

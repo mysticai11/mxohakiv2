@@ -91,17 +91,21 @@ export function DraggableReorderRow({
     setIsDragging(false);
   }, []);
 
-  const panGesture = useMemo(
-    () =>
-      Gesture.Pan()
+  const makeDragPan = useCallback(
+    (holdMs: number, failOnHorizontalSwipe: boolean) => {
+      let g = Gesture.Pan()
         .enabled(!disabled && totalCount > 1)
-        .activateAfterLongPress(90)
-        .shouldCancelWhenOutside(false)
+        .activateAfterLongPress(holdMs)
+        .shouldCancelWhenOutside(false);
+      if (failOnHorizontalSwipe) {
+        g = g.failOffsetX([-16, 16]);
+      }
+      return g
         .onStart(() => {
           'worklet';
           cancelAnimation(translateYSV);
           activeSV.value = withTiming(1, {
-            duration: 90,
+            duration: 95,
             reduceMotion: ReduceMotion.System,
           });
           lastSlotSV.value = indexSV.value;
@@ -146,7 +150,8 @@ export function DraggableReorderRow({
           if (!success) {
             scheduleOnRN(onCancelDropRN);
           }
-        }),
+        });
+    },
     [
       activeSV,
       disabled,
@@ -163,12 +168,15 @@ export function DraggableReorderRow({
     ]
   );
 
+  const gripPanGesture = useMemo(() => makeDragPan(60, false), [makeDragPan]);
+  const wholeRowPanGesture = useMemo(() => makeDragPan(185, true), [makeDragPan]);
+
   const animatedRowStyle = useAnimatedStyle(() => {
     const a = activeSV.value;
     return {
       transform: [
         { translateY: translateYSV.value },
-        { scale: 1 + a * 0.016 },
+        { scale: 1 + a * 0.018 },
       ],
       zIndex: a > 0.05 ? 40 : 0,
       opacity: 1,
@@ -176,7 +184,7 @@ export function DraggableReorderRow({
   });
 
   const dragHandle = (
-    <GestureDetector gesture={panGesture}>
+    <GestureDetector gesture={gripPanGesture}>
       <View
         accessible
         accessibilityRole="adjustable"
@@ -197,21 +205,24 @@ export function DraggableReorderRow({
   );
 
   return (
-    <Animated.View
-      onLayout={handleLayout}
-      style={[
-        styles.rowWrap,
-        isDragging
-          ? {
-              borderRadius: 14,
-              borderColor: palette.copper,
-            }
-          : null,
-        animatedRowStyle,
-      ]}
-    >
-      {children(dragHandle, isDragging)}
-    </Animated.View>
+    <GestureDetector gesture={wholeRowPanGesture}>
+      <Animated.View
+        onLayout={handleLayout}
+        style={[
+          styles.rowWrap,
+          isDragging
+            ? {
+                borderRadius: 14,
+                borderWidth: 1,
+                borderColor: palette.copper,
+              }
+            : null,
+          animatedRowStyle,
+        ]}
+      >
+        {children(dragHandle, isDragging)}
+      </Animated.View>
+    </GestureDetector>
   );
 }
 

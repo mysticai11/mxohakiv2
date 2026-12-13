@@ -20,6 +20,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
@@ -65,7 +66,7 @@ import {
 import { tactile } from '../../native/tactile';
 import { useActiveSessionStore } from '../../state/activeSessionStore';
 import { usePreferencesStore } from '../../state/preferencesStore';
-import { NATIVE_FONT_FAMILY, TABULAR_NUMS_STYLE, useTheme } from '../../theme';
+import { NATIVE_FONT_FAMILY, SPACING, TABULAR_NUMS_STYLE, useTheme } from '../../theme';
 import {
   formatExerciseCountLabel,
   formatInlineLoadNoBreak,
@@ -464,8 +465,16 @@ export function PosterStudioScreen({
     return { x, y, width: drawW, height: drawH };
   }, [focal, posterSize.height, posterSize.width, skiaPhoto]);
 
+  const { width: windowWidth } = useWindowDimensions();
   const isStory = aspect === '9:16';
   const framedHeightPct = isStory ? '42%' : '46%';
+  const maxPosterFrameWidth = Math.min(
+    Math.max(240, windowWidth - SPACING.screenHorizontal * 2),
+    364
+  );
+  const resolvedPosterWidth = isStory
+    ? Math.round(maxPosterFrameWidth * 0.78)
+    : maxPosterFrameWidth;
 
   return (
     <View style={styles.root}>
@@ -486,7 +495,8 @@ export function PosterStudioScreen({
                 styles.posterCanvas,
                 {
                   aspectRatio: isStory ? 9 / 16 : 4 / 5,
-                  width: isStory ? '78%' : '100%',
+                  width: resolvedPosterWidth,
+                  maxWidth: '100%',
                   backgroundColor: cardColors.bg,
                   borderColor: cardColors.hairline,
                 },
@@ -1524,10 +1534,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
+    paddingHorizontal: SPACING.screenHorizontal,
+    paddingTop: 4,
     gap: 14,
     paddingBottom: 16,
   },
   previewFrameOuter: {
+    width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1861,6 +1874,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   stickyFooter: {
+    paddingHorizontal: SPACING.screenHorizontal,
     paddingTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
   },

@@ -524,47 +524,74 @@ export const BACK_ANATOMY_REGIONS = ANATOMY_REGIONS.filter((r) => r.side === 'ba
 
 // ============================================================================
 // 360° LATERAL PROFILE SILHOUETTE & MUSCLE REGIONS (90° RIGHT & 270° LEFT)
-// Athletic side profile in the same 240 × 460 viewBox (facing right at 90°,
-// mirrored cleanly around x = 120 for 270° left profile).
+// Studio-proportioned athletic side profile in the 240 × 460 viewBox:
+// - 90° Right Side faces right (anterior = +x, posterior = -x).
+// - 270° Left Side mirrors cleanly around x = 120 (facing left).
 // ============================================================================
 
 const LATERAL_RIGHT_SILHOUETTE =
-  'M 124 14 ' +
-  'C 138 14 146 24 146 37 ' +
-  'C 146 44 144 49 147 54 ' +
-  'C 148 58 143 62 138 64 ' +
-  'C 136 69 135 74 136 80 ' +
-  'C 145 86 156 97 158 112 ' +
-  'C 160 125 154 138 148 148 ' +
-  'C 149 165 147 184 144 202 ' +
-  'C 143 214 146 225 148 238 ' +
-  'C 151 258 150 284 144 310 ' +
-  'C 141 324 141 336 142 350 ' +
-  'C 144 372 142 396 138 418 ' +
-  'C 144 426 154 434 156 442 ' +
-  'C 157 447 150 449 134 449 ' +
-  'C 118 449 109 446 108 438 ' +
-  'C 107 430 112 421 112 409 ' +
-  'C 105 391 101 372 104 352 ' +
-  'C 107 336 108 322 104 304 ' +
-  'C 97 282 95 256 97 234 ' +
-  'C 98 220 103 206 105 190 ' +
-  'C 103 171 97 152 94 133 ' +
-  'C 92 117 95 101 103 88 ' +
-  'C 108 81 110 73 108 66 ' +
-  'C 102 58 99 48 100 37 ' +
-  'C 101 23 111 14 124 14 Z';
+  'M 121 15 ' +
+  // Forehead, brow, nose, lips, chin & jaw (facing right)
+  'C 132 15 138 22 139 32 ' +
+  'C 140 35 139 38 140 40 ' +
+  'L 144 45 ' +
+  'C 144 47 141 48 139 48 ' +
+  'C 141 50 141 53 139 54 ' +
+  'C 140 57 139 60 136 62 ' +
+  'C 132 64 128 65 127 68 ' +
+  // Front neck, clavicle & sculpted pectoral profile
+  'C 127 74 128 80 131 85 ' +
+  'C 138 92 146 102 147 115 ' +
+  'C 147 125 143 133 139 139 ' +
+  // Ribcage, abs & anterior hip
+  'C 141 154 141 174 139 196 ' +
+  'C 138 209 136 220 137 232 ' +
+  // Quadriceps anterior thigh sweep & knee cap
+  'C 142 252 143 280 138 308 ' +
+  'C 136 319 134 327 135 335 ' +
+  'C 135 340 133 345 132 350 ' +
+  // Anterior shin & ankle into dorsal foot & toes
+  'C 131 372 130 398 129 422 ' +
+  'C 134 429 143 435 151 440 ' +
+  'C 155 442 156 445 154 447 ' +
+  'C 151 449 140 449 124 449 ' +
+  // Sole & heel back up into Achilles tendon
+  'C 113 449 107 447 107 442 ' +
+  'C 107 437 111 432 112 424 ' +
+  'C 112 417 110 411 107 405 ' +
+  // Gastrocnemius / soleus calf curve & popliteal knee hollow
+  'C 100 390 98 372 103 354 ' +
+  'C 106 344 108 336 106 326 ' +
+  // Hamstrings posterior thigh & gluteal fold
+  'C 101 308 98 288 99 272 ' +
+  // Sculpted glute curve & lumbar arch
+  'C 92 264 89 249 92 232 ' +
+  'C 94 220 100 208 103 194 ' +
+  // Lower back, latissimus & upper thoracic sweep
+  'C 102 174 96 154 95 132 ' +
+  'C 94 114 96 98 102 86 ' +
+  // Trapezius slope & posterior neck into occiput skull
+  'C 106 78 108 70 108 62 ' +
+  'C 104 54 102 45 103 35 ' +
+  'C 104 23 111 15 121 15 Z';
 
 const LATERAL_RIGHT_ARM_CONTOUR =
-  'M 122 95 ' +
-  'C 132 98 138 110 137 126 ' +
-  'C 136 144 135 164 134 182 ' +
-  'C 135 200 137 218 138 236 ' +
-  'C 139 248 136 259 130 262 ' +
-  'C 124 263 120 256 120 244 ' +
-  'C 118 224 115 204 113 184 ' +
-  'C 110 165 108 145 110 126 ' +
-  'C 111 110 115 98 122 95 Z';
+  'M 121 91 ' +
+  // Rounded deltoid cap & anterior bicep/forearm contour
+  'C 131 92 137 102 136 118 ' +
+  'C 135 129 133 136 132 142 ' +
+  'C 134 154 133 168 130 181 ' +
+  'C 133 196 134 214 132 231 ' +
+  // Wrist & relaxed anatomical hand/thumb resting beside hip
+  'C 134 239 136 248 135 258 ' +
+  'C 134 265 130 269 126 268 ' +
+  'C 122 267 120 262 120 255 ' +
+  'C 118 249 117 241 119 233 ' +
+  // Posterior forearm, elbow & tricep contour back into rear delt
+  'C 115 216 112 198 112 182 ' +
+  'C 109 167 108 152 110 137 ' +
+  'C 106 128 105 115 108 103 ' +
+  'C 110 95 115 91 121 91 Z';
 
 export const ANATOMY_LATERAL_SILHOUETTES: Readonly<
   Record<'right' | 'left', readonly string[]>
@@ -580,14 +607,18 @@ export const ANATOMY_LATERAL_GUIDES: Readonly<
   Record<'right' | 'left', readonly string[]>
 > = {
   right: [
-    'M 110 82 C 102 112 104 146 111 180 C 115 200 111 218 106 232', // Spinal curvature
-    'M 122 94 L 123 182 L 128 242', // Arm lateral axis
-    'M 124 236 L 125 326 L 124 416', // Femur/tibia plumb line
+    'M 116 40 C 113 41 113 49 116 51 C 118 51 119 48 118 44', // Ear profile detail
+    'M 127 64 C 122 64 118 61 116 56', // Subtle jawline
+    'M 120 233 C 124 234 128 234 132 232', // Wrist crease
+    'M 129 247 C 130 254 129 261 127 266', // Hand finger separation
+    'M 126 330 C 129 335 129 341 126 346', // Patella knee line
   ],
   left: [
-    mirrorSvgPathX('M 110 82 C 102 112 104 146 111 180 C 115 200 111 218 106 232', ANATOMY_AXIS_X),
-    mirrorSvgPathX('M 122 94 L 123 182 L 128 242', ANATOMY_AXIS_X),
-    mirrorSvgPathX('M 124 236 L 125 326 L 124 416', ANATOMY_AXIS_X),
+    mirrorSvgPathX('M 116 40 C 113 41 113 49 116 51 C 118 51 119 48 118 44', ANATOMY_AXIS_X),
+    mirrorSvgPathX('M 127 64 C 122 64 118 61 116 56', ANATOMY_AXIS_X),
+    mirrorSvgPathX('M 120 233 C 124 234 128 234 132 232', ANATOMY_AXIS_X),
+    mirrorSvgPathX('M 129 247 C 130 254 129 261 127 266', ANATOMY_AXIS_X),
+    mirrorSvgPathX('M 126 330 C 129 335 129 341 126 346', ANATOMY_AXIS_X),
   ],
 };
 
@@ -601,140 +632,140 @@ const LATERAL_RIGHT_REGIONS_RAW: readonly Omit<LateralAnatomyRegionSpec, 'quadra
     label: 'Traps',
     shortLabel: 'TRAPS',
     canonicalMuscle: 'back',
-    paths: ['M 114 77 C 107 82 101 90 99 101 C 106 104 114 102 119 95 C 121 88 120 81 114 77 Z'],
+    paths: ['M 112 73 C 106 79 101 86 98 96 C 104 99 111 97 117 91 C 119 85 117 78 112 73 Z'],
     detailPaths: [],
-    hitBoxes: [{ x: 96, y: 76, w: 26, h: 28 }],
-    centroid: { x: 110, y: 90 },
+    hitBoxes: [{ x: 96, y: 72, w: 24, h: 28 }],
+    centroid: { x: 108, y: 86 },
   },
   {
     id: 'chest',
     label: 'Chest',
     shortLabel: 'CHEST',
     canonicalMuscle: 'chest',
-    paths: ['M 136 94 C 148 97 156 108 156 122 C 155 133 149 140 139 141 C 137 127 137 110 136 94 Z'],
-    detailPaths: ['M 138 118 C 145 120 151 119 155 116'],
-    hitBoxes: [{ x: 135, y: 92, w: 24, h: 52 }],
-    centroid: { x: 147, y: 118 },
+    paths: ['M 133 90 C 141 95 147 104 147 116 C 146 126 142 134 134 136 C 133 122 133 106 133 90 Z'],
+    detailPaths: ['M 135 116 C 140 118 144 117 146 114'],
+    hitBoxes: [{ x: 132, y: 89, w: 18, h: 49 }],
+    centroid: { x: 141, y: 114 },
   },
   {
     id: 'front_delts',
     label: 'Front Delts',
     shortLabel: 'DELTS',
     canonicalMuscle: 'shoulders',
-    paths: ['M 122 94 C 132 95 139 105 139 119 C 138 129 133 136 125 137 C 123 124 122 108 122 94 Z'],
-    detailPaths: [],
-    hitBoxes: [{ x: 121, y: 93, w: 20, h: 46 }],
-    centroid: { x: 131, y: 115 },
+    paths: ['M 121 92 C 130 93 136 102 136 116 C 135 127 131 134 123 137 C 121 124 121 107 121 92 Z'],
+    detailPaths: ['M 122 103 C 126 112 128 122 127 132'],
+    hitBoxes: [{ x: 120, y: 91, w: 18, h: 48 }],
+    centroid: { x: 129, y: 114 },
   },
   {
     id: 'rear_delts',
     label: 'Rear Delts',
     shortLabel: 'REAR DELTS',
     canonicalMuscle: 'shoulders',
-    paths: ['M 121 95 C 113 98 108 107 107 119 C 107 128 111 135 118 137 C 121 124 122 109 121 95 Z'],
+    paths: ['M 120 92 C 112 94 107 103 106 116 C 106 126 110 134 118 137 C 121 124 121 107 120 92 Z'],
     detailPaths: [],
-    hitBoxes: [{ x: 105, y: 94, w: 18, h: 45 }],
-    centroid: { x: 114, y: 116 },
+    hitBoxes: [{ x: 105, y: 91, w: 17, h: 48 }],
+    centroid: { x: 113, y: 114 },
   },
   {
     id: 'lats',
     label: 'Lats & Upper Back',
     shortLabel: 'LATS / BACK',
     canonicalMuscle: 'back',
-    paths: ['M 105 107 C 96 118 95 136 98 156 C 101 169 106 179 112 183 C 115 167 114 148 111 130 C 109 121 107 113 105 107 Z'],
-    detailPaths: ['M 99 138 C 104 144 108 150 112 156'],
-    hitBoxes: [{ x: 93, y: 106, w: 22, h: 78 }],
-    centroid: { x: 104, y: 146 },
+    paths: ['M 105 102 C 97 112 95 130 97 151 C 99 164 103 174 109 180 C 112 164 111 144 109 126 C 108 117 107 109 105 102 Z'],
+    detailPaths: ['M 98 134 C 103 140 106 146 109 152'],
+    hitBoxes: [{ x: 93, y: 101, w: 20, h: 80 }],
+    centroid: { x: 102, y: 142 },
   },
   {
     id: 'biceps',
     label: 'Biceps',
     shortLabel: 'BICEPS',
     canonicalMuscle: 'biceps',
-    paths: ['M 125 138 C 133 141 137 154 136 168 C 135 177 131 182 125 182 C 123 168 123 152 125 138 Z'],
+    paths: ['M 123 139 C 130 142 134 154 132 168 C 131 176 128 181 122 181 C 121 168 121 152 123 139 Z'],
     detailPaths: [],
-    hitBoxes: [{ x: 123, y: 137, w: 16, h: 47 }],
-    centroid: { x: 130, y: 160 },
+    hitBoxes: [{ x: 121, y: 138, w: 15, h: 45 }],
+    centroid: { x: 127, y: 160 },
   },
   {
     id: 'triceps',
     label: 'Triceps',
     shortLabel: 'TRICEPS',
     canonicalMuscle: 'triceps',
-    paths: ['M 122 138 C 114 141 110 153 111 168 C 112 177 116 182 122 182 C 123 168 123 152 122 138 Z'],
+    paths: ['M 120 139 C 113 142 109 153 110 168 C 111 176 114 181 120 181 C 121 168 121 152 120 139 Z'],
     detailPaths: [],
-    hitBoxes: [{ x: 109, y: 137, w: 15, h: 47 }],
-    centroid: { x: 117, y: 160 },
+    hitBoxes: [{ x: 108, y: 138, w: 14, h: 45 }],
+    centroid: { x: 115, y: 160 },
   },
   {
     id: 'forearms',
     label: 'Forearms',
     shortLabel: 'FOREARMS',
     canonicalMuscle: 'biceps',
-    paths: ['M 116 186 C 124 185 132 186 135 190 C 137 205 138 222 136 237 C 132 241 125 241 121 236 C 118 220 116 203 116 186 Z'],
-    detailPaths: [],
-    hitBoxes: [{ x: 114, y: 184, w: 26, h: 58 }],
-    centroid: { x: 127, y: 212 },
+    paths: ['M 114 184 C 122 183 129 184 132 189 C 134 203 133 219 131 232 C 127 235 122 234 119 231 C 116 216 114 200 114 184 Z'],
+    detailPaths: ['M 124 191 C 125 204 125 217 124 229'],
+    hitBoxes: [{ x: 112, y: 183, w: 23, h: 53 }],
+    centroid: { x: 124, y: 208 },
   },
   {
     id: 'abs',
     label: 'Abs & Obliques',
     shortLabel: 'CORE',
     canonicalMuscle: 'core',
-    paths: ['M 136 146 C 143 147 148 152 148 164 C 148 182 146 202 144 218 C 139 221 134 218 134 206 C 135 186 136 164 136 146 Z'],
-    detailPaths: ['M 137 168 L 146 168', 'M 137 186 L 146 186'],
-    hitBoxes: [{ x: 133, y: 145, w: 18, h: 76 }],
-    centroid: { x: 142, y: 182 },
+    paths: ['M 132 142 C 137 143 141 149 141 162 C 141 180 139 199 137 216 C 133 219 130 216 130 204 C 131 184 132 162 132 142 Z'],
+    detailPaths: ['M 133 164 L 140 164', 'M 133 182 L 139 182', 'M 132 199 L 138 199'],
+    hitBoxes: [{ x: 129, y: 141, w: 14, h: 78 }],
+    centroid: { x: 136, y: 180 },
   },
   {
     id: 'lower_back',
     label: 'Lower Back',
     shortLabel: 'LOWER BACK',
     canonicalMuscle: 'back',
-    paths: ['M 105 178 C 111 181 115 186 116 198 C 116 210 113 219 107 223 C 103 218 102 206 103 194 C 103 187 104 182 105 178 Z'],
+    paths: ['M 103 176 C 108 179 112 184 113 196 C 113 208 110 217 104 221 C 101 215 100 204 101 192 C 101 185 102 180 103 176 Z'],
     detailPaths: [],
-    hitBoxes: [{ x: 100, y: 176, w: 18, h: 49 }],
-    centroid: { x: 109, y: 201 },
+    hitBoxes: [{ x: 99, y: 175, w: 16, h: 48 }],
+    centroid: { x: 106, y: 199 },
   },
   {
     id: 'glutes',
     label: 'Glutes',
     shortLabel: 'GLUTES',
     canonicalMuscle: 'glutes',
-    paths: ['M 104 224 C 114 225 121 232 122 246 C 122 260 116 271 106 274 C 98 269 95 256 97 242 C 98 232 100 227 104 224 Z'],
+    paths: ['M 102 222 C 112 224 118 232 118 247 C 117 261 111 271 101 273 C 93 268 90 254 92 239 C 94 230 97 224 102 222 Z'],
     detailPaths: [],
-    hitBoxes: [{ x: 94, y: 223, w: 30, h: 54 }],
-    centroid: { x: 109, y: 249 },
+    hitBoxes: [{ x: 90, y: 221, w: 30, h: 54 }],
+    centroid: { x: 104, y: 248 },
   },
   {
     id: 'quads',
     label: 'Quads',
     shortLabel: 'QUADS',
     canonicalMuscle: 'quads',
-    paths: ['M 126 232 C 138 234 147 248 148 272 C 148 294 144 314 137 325 C 130 326 125 318 124 303 C 124 281 124 256 126 232 Z'],
-    detailPaths: ['M 136 248 C 138 272 137 296 134 318'],
-    hitBoxes: [{ x: 124, y: 230, w: 26, h: 98 }],
-    centroid: { x: 137, y: 279 },
+    paths: ['M 124 234 C 134 236 141 250 142 272 C 142 293 138 313 133 324 C 127 325 123 317 122 302 C 122 281 122 257 124 234 Z'],
+    detailPaths: ['M 132 250 C 134 273 133 296 130 317'],
+    hitBoxes: [{ x: 121, y: 232, w: 23, h: 95 }],
+    centroid: { x: 133, y: 279 },
   },
   {
     id: 'hamstrings',
     label: 'Hamstrings',
     shortLabel: 'HAMSTRINGS',
     canonicalMuscle: 'hamstrings',
-    paths: ['M 103 276 C 112 276 119 280 121 294 C 122 310 120 326 114 334 C 107 332 103 318 101 302 C 100 291 101 282 103 276 Z'],
-    detailPaths: ['M 111 286 C 111 302 110 318 109 330'],
-    hitBoxes: [{ x: 99, y: 275, w: 24, h: 62 }],
-    centroid: { x: 111, y: 305 },
+    paths: ['M 101 275 C 110 275 117 280 119 294 C 120 310 118 325 112 333 C 106 330 101 317 100 301 C 99 290 100 281 101 275 Z'],
+    detailPaths: ['M 109 286 C 109 302 108 317 107 328'],
+    hitBoxes: [{ x: 98, y: 274, w: 23, h: 61 }],
+    centroid: { x: 109, y: 304 },
   },
   {
     id: 'calves',
     label: 'Calves',
     shortLabel: 'CALVES',
     canonicalMuscle: 'calves',
-    paths: ['M 107 346 C 116 346 124 352 126 368 C 127 386 123 403 116 411 C 108 405 104 388 104 370 C 104 358 105 351 107 346 Z'],
-    detailPaths: [],
-    hitBoxes: [{ x: 102, y: 344, w: 27, h: 70 }],
-    centroid: { x: 115, y: 378 },
+    paths: ['M 105 348 C 113 348 121 354 122 370 C 123 387 119 403 112 411 C 104 404 100 388 100 371 C 101 360 102 353 105 348 Z'],
+    detailPaths: ['M 111 356 C 113 372 112 388 109 402'],
+    hitBoxes: [{ x: 98, y: 346, w: 26, h: 67 }],
+    centroid: { x: 111, y: 379 },
   },
 ];
 

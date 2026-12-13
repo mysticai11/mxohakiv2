@@ -39,11 +39,11 @@ export interface DepthCardProps {
 }
 
 const DARK_CHAMFER_GRADIENT = ['#181B22', '#14161C', '#111318'] as const;
-const LIGHT_PAPER_GRADIENT = ['#FDFCF9', '#FAF9F5', '#F5F2EB'] as const;
+const LIGHT_PAPER_GRADIENT = ['#FFFFFF', '#FAF8F4', '#F3EFE6'] as const;
 const LIGHT_PAPER_BOX_SHADOW_PRIMARY =
-  '0px 10px 26px -6px rgba(38, 32, 24, 0.11), 0px 2px 6px -1px rgba(38, 32, 24, 0.06)';
+  '0px 10px 26px -6px rgba(32, 27, 20, 0.14), 0px 2px 6px -1px rgba(32, 27, 20, 0.08)';
 const LIGHT_PAPER_BOX_SHADOW_SECONDARY =
-  '0px 6px 16px -4px rgba(38, 32, 24, 0.08), 0px 1px 4px -1px rgba(38, 32, 24, 0.05)';
+  '0px 6px 16px -4px rgba(32, 27, 20, 0.10), 0px 1px 4px -1px rgba(32, 27, 20, 0.06)';
 
 interface AnimatedDepthSurfaceProps {
   readonly radius: number;

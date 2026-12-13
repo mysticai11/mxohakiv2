@@ -20,7 +20,6 @@ import {
   addLiftToProgramDay,
   createProgramFromPreset,
   detectSplitPresetId,
-  EXERCISE_CATALOG,
   formatDateShort,
   formatE1RM,
   formatLoadNumber,
@@ -30,6 +29,7 @@ import {
   getExerciseHistorySeries,
   getProgramTrainingDaysCount,
   kgToUnit,
+  searchExercises,
   SPLIT_PRESETS,
   unitToKg,
   type SplitPresetId,
@@ -268,17 +268,8 @@ export function AddProgramExerciseSheetBody({
   );
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const all = [...EXERCISE_CATALOG, ...customExercises];
-    if (!q) return all.slice(0, 40);
-    return all
-      .filter(
-        (ex) =>
-          ex.name.toLowerCase().includes(q) ||
-          ex.primaryMuscle.toLowerCase().includes(q) ||
-          ex.equipment.toLowerCase().includes(q)
-      )
-      .slice(0, 45);
+    const results = searchExercises(query, '', customExercises);
+    return results.slice(0, query.trim() ? 45 : 40);
   }, [query, customExercises]);
 
   const handleAdd = async (exerciseId: string) => {

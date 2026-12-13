@@ -148,7 +148,7 @@ console.log('\nPhase 7 Round 2 — UI Contrast, Numeric Integrity & Portal Coord
 
 test('R2.10: Dark Carbon & Daylight Paper L0 canvas align with splash hexes', () => {
   assertEqual(DARK_CARBON_PALETTE.bg, '#0B0C0F', 'Dark Carbon L0 canvas');
-  assertEqual(DAYLIGHT_PAPER_PALETTE.bg, '#F4F2EC', 'Daylight Paper L0 canvas');
+  assertEqual(DAYLIGHT_PAPER_PALETTE.bg, '#EBE6DC', 'Daylight Paper L0 canvas');
 });
 
 test('R2.10: Dark Carbon passes strict WCAG 2.2 AA (>= 4.5:1) across all semantic inks', () => {

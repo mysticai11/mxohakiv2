@@ -22,7 +22,6 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   ChevronRight,
-  FileUp,
   Play,
   Plus,
   RotateCcw,
@@ -33,13 +32,13 @@ import {
 import Animated from 'react-native-reanimated';
 import {
   CANONICAL_MUSCLE_ORDER,
-  EXERCISE_CATALOG,
   formatLoadWithUnit,
   formatMuscleLabel,
   getExerciseById,
   getProgramTrainingDaysCount,
+  moveLiftInProgramDay,
   removeLiftFromProgramDay,
-  reorderLiftInProgramDay,
+  searchExercises,
   splitBalancer,
 } from '../../domain';
 import type {
@@ -217,19 +216,11 @@ export function ProgramsScreen({
     if (subTab !== 'library') {
       return lastLibraryRef.current;
     }
-    const q = libraryQuery.trim().toLowerCase();
-    const all = [...EXERCISE_CATALOG, ...customExercises];
-    const next = all.filter((ex) => {
-      if (libraryMuscle !== 'all' && ex.primaryMuscle !== libraryMuscle) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        ex.name.toLowerCase().includes(q) ||
-        ex.primaryMuscle.toLowerCase().includes(q) ||
-        ex.equipment.toLowerCase().includes(q)
-      );
-    });
+    const next = searchExercises(
+      libraryQuery,
+      libraryMuscle === 'all' ? '' : libraryMuscle,
+      customExercises
+    );
     lastLibraryRef.current = next;
     return next;
   }, [isActive, subTab, libraryQuery, libraryMuscle, customExercises]);
@@ -284,8 +275,7 @@ export function ProgramsScreen({
   const handleReorderLift = async (dayId: string, fromIdx: number, toIdx: number) => {
     if (!program || toIdx === fromIdx) return;
     tactile.navTap();
-    const dir: -1 | 1 = toIdx < fromIdx ? -1 : 1;
-    const updated = reorderLiftInProgramDay(program, dayId, fromIdx, dir);
+    const updated = moveLiftInProgramDay(program, dayId, fromIdx, toIdx);
     await updateProgram(updated);
   };
 
@@ -300,41 +290,20 @@ export function ProgramsScreen({
 
   const headerAndControls = (
     <View style={styles.topStack}>
-      {/* Header — Stacked Eyebrow + Full-Width Title Above Contained Action Row (Zero 320dp Clipping) */}
+      {/* Header — Clean Title + Single Contained Change Split Action (Zero Redundant Import Pill) */}
       <View style={styles.headerBlock}>
         <Text style={[styles.eyebrow, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}>
           {trainingDaysCount} WORKOUT {trainingDaysCount === 1 ? 'DAY' : 'DAYS'} · {restDaysCount} REST{' '}
           {restDaysCount === 1 ? 'DAY' : 'DAYS'}
         </Text>
-        <Text
-          maxFontSizeMultiplier={1.25}
-          style={[styles.screenTitle, { color: palette.textPrimary }]}
-        >
-          {program?.name ?? 'Training Program'}
-        </Text>
-
-        <View style={styles.headerActionRow}>
-          <TactilePressable
-            pressedScale={0.96}
-            onPress={() => {
-              tactile.navTap();
-              openFullscreenOverlay({ id: 'smart_import', initialMode: 'history' });
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Import workouts"
-            contentStyle={[
-              styles.headerPillBtn,
-              {
-                backgroundColor: palette.surface,
-                borderColor: palette.border,
-              },
-            ]}
+        <View style={styles.headerTitleRow}>
+          <Text
+            maxFontSizeMultiplier={1.25}
+            numberOfLines={2}
+            style={[styles.screenTitle, styles.flexMin, { color: palette.textPrimary }]}
           >
-            <FileUp size={14} strokeWidth={2} color={palette.textSecondary} />
-            <Text style={[styles.headerPillText, { color: palette.textPrimary }]}>
-              Import
-            </Text>
-          </TactilePressable>
+            {program?.name ?? 'Training Program'}
+          </Text>
 
           <TactilePressable
             pressedScale={0.96}
@@ -465,7 +434,7 @@ export function ProgramsScreen({
 
   // Virtualized Year-3 FlatList path for Exercises Library (flat hairline-divided list)
   if (subTab === 'library') {
-    const fadeStart = isDark ? 'rgba(11,12,15,0)' : 'rgba(244,242,236,0)';
+    const fadeStart = isDark ? 'rgba(11,12,15,0)' : 'rgba(235,230,220,0)';
     return (
       <SafeScreen>
         <Animated.FlatList
@@ -1009,12 +978,11 @@ const styles = StyleSheet.create({
     lineHeight: 33,
     letterSpacing: -0.5,
   },
-  headerActionRow: {
+  headerTitleRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 4,
+    justifyContent: 'space-between',
+    gap: 12,
   },
   headerPillBtn: {
     flexDirection: 'row',

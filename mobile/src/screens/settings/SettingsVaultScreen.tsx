@@ -41,7 +41,6 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react-native';
-import { formatMuscleLabel } from '../../domain';
 import type { RestorePlan } from '../../domain/backup/importer';
 import type { VolumeLandmarkPreset } from '../../domain/fatigue';
 import type {
@@ -257,14 +256,14 @@ export function SettingsVaultScreen({
         fileName: `haki-backup-${dateSlug}.haki`,
         content: JSON.stringify(bundle, null, 2),
         mimeType: 'application/json',
-        dialogTitle: 'Export Signed HAKI Backup',
+        dialogTitle: 'Save HAKI Backup',
       });
       if (res.status === 'shared') {
         await updateProfile({ lastBackupAt: nowIso });
         tactile.setLatch(1.0, false);
         setNotice({
           tone: 'ok',
-          text: `Signed backup exported (${profile?.workouts.length ?? 0} sessions).`,
+          text: `Backup saved (${profile?.workouts.length ?? 0} sessions).`,
         });
       } else {
         tactile.validationReject();
@@ -313,7 +312,7 @@ export function SettingsVaultScreen({
         text:
           err instanceof Error
             ? err.message
-            : 'Backup file failed integrity verification and was not imported.',
+            : 'This backup file could not be read or appears damaged.',
       });
     }
   }, [getRepository]);
@@ -361,7 +360,7 @@ export function SettingsVaultScreen({
       setPendingRestore(null);
       setNotice({
         tone: 'ok',
-        text: 'Backup verified and restored cleanly.',
+        text: 'Backup restored cleanly.',
       });
     } catch (err) {
       tactile.validationReject();
@@ -391,7 +390,7 @@ export function SettingsVaultScreen({
       setConfirmingRollback(false);
       setNotice({
         tone: 'ok',
-        text: 'Previous safety snapshot restored cleanly.',
+        text: 'Automatic backup restored cleanly.',
       });
     } catch (err) {
       tactile.validationReject();
@@ -400,7 +399,7 @@ export function SettingsVaultScreen({
         text:
           err instanceof Error
             ? err.message
-            : 'Could not restore the safety snapshot without altering your data.',
+            : 'Could not restore the automatic backup. Your current data is unchanged.',
       });
     } finally {
       setRestoringRollback(false);
@@ -477,14 +476,14 @@ export function SettingsVaultScreen({
             numberOfLines={1}
             maxFontSizeMultiplier={1.3}
           >
-            Settings & Vault
+            Settings
           </Text>
           <Text
             style={[styles.headerSubtitle, { color: palette.textMuted }]}
             numberOfLines={1}
             maxFontSizeMultiplier={1.3}
           >
-            Preferences, baselines & encrypted archives
+            Preferences, starting weights & backups
           </Text>
         </View>
       </View>
@@ -765,9 +764,9 @@ export function SettingsVaultScreen({
           </View>
         </View>
 
-        {/* 4. Vault & Data */}
+        {/* 4. Backups & Data */}
         <View style={styles.sectionBlock}>
-          <Text style={[styles.sectionEyebrow, { color: palette.textMuted }]}>VAULT & DATA</Text>
+          <Text style={[styles.sectionEyebrow, { color: palette.textMuted }]}>BACKUPS & DATA</Text>
 
           <TactilePressable
             onPress={() => {
@@ -776,7 +775,7 @@ export function SettingsVaultScreen({
             }}
             pressedScale={0.985}
             accessibilityRole="button"
-            accessibilityLabel="Import Notes or CSV"
+            accessibilityLabel="Import Workouts"
             contentStyle={styles.navRow}
           >
             <View style={styles.navIconWrap}>
@@ -784,10 +783,10 @@ export function SettingsVaultScreen({
             </View>
             <View style={styles.rowTextCol}>
               <Text style={[styles.rowLabel, { color: palette.textPrimary }]}>
-                Import Notes or CSV
+                Import Workouts
               </Text>
               <Text style={[styles.rowDesc, { color: palette.textMuted }]} numberOfLines={1}>
-                Paste workouts, phone notes, or CSV logs offline
+                Bring in past gym notes or CSV workout logs
               </Text>
             </View>
             <ChevronRight size={17} strokeWidth={2} color={palette.textMuted} />
@@ -800,7 +799,7 @@ export function SettingsVaultScreen({
             onPress={() => void handleExportBackup()}
             pressedScale={0.985}
             accessibilityRole="button"
-            accessibilityLabel="Export Signed Backup"
+            accessibilityLabel="Save Backup File"
             contentStyle={styles.navRow}
           >
             <View style={styles.navIconWrap}>
@@ -808,15 +807,15 @@ export function SettingsVaultScreen({
             </View>
             <View style={styles.rowTextCol}>
               <Text style={[styles.rowLabel, { color: palette.textPrimary }]}>
-                {busyExport ? 'Signing Backup…' : 'Export Signed Backup (.haki)'}
+                {busyExport ? 'Saving Backup…' : 'Save Backup File'}
               </Text>
               <Text
                 style={[styles.rowDesc, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}
                 numberOfLines={1}
               >
                 {profile?.lastBackupAt
-                  ? `Last exported ${profile.lastBackupAt.slice(0, 10)}`
-                  : 'Portable SHA-256 verified archive'}
+                  ? `Last saved ${profile.lastBackupAt.slice(0, 10)}`
+                  : 'Save a full offline copy of your workouts'}
               </Text>
             </View>
             <ChevronRight size={17} strokeWidth={2} color={palette.textMuted} />
@@ -828,7 +827,7 @@ export function SettingsVaultScreen({
             onPress={() => void handlePickRestoreFile()}
             pressedScale={0.985}
             accessibilityRole="button"
-            accessibilityLabel="Restore from Backup File"
+            accessibilityLabel="Restore from Backup"
             contentStyle={styles.navRow}
           >
             <View style={styles.navIconWrap}>
@@ -836,10 +835,10 @@ export function SettingsVaultScreen({
             </View>
             <View style={styles.rowTextCol}>
               <Text style={[styles.rowLabel, { color: palette.textPrimary }]}>
-                Restore from Backup File
+                Restore from Backup
               </Text>
               <Text style={[styles.rowDesc, { color: palette.textMuted }]} numberOfLines={1}>
-                Dry-run verify before merging or replacing
+                Preview changes before merging or replacing
               </Text>
             </View>
             <ChevronRight size={17} strokeWidth={2} color={palette.textMuted} />
@@ -899,7 +898,7 @@ export function SettingsVaultScreen({
                 }}
                 pressedScale={0.985}
                 accessibilityRole="button"
-                accessibilityLabel="Restore Safety Snapshot"
+                accessibilityLabel="Restore Automatic Backup"
                 contentStyle={styles.navRow}
               >
                 <View style={styles.navIconWrap}>
@@ -907,13 +906,13 @@ export function SettingsVaultScreen({
                 </View>
                 <View style={styles.rowTextCol}>
                   <Text style={[styles.rowLabel, { color: palette.textPrimary }]}>
-                    Restore Safety Snapshot
+                    Restore Automatic Backup
                   </Text>
                   <Text
                     style={[styles.rowDesc, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}
                     numberOfLines={1}
                   >
-                    {formatSnapshotRelativeTime(safetySnapshot.savedAtMs)} · Automatic pre-change backup
+                    {formatSnapshotRelativeTime(safetySnapshot.savedAtMs)} · Saved before last major change
                   </Text>
                 </View>
                 <ChevronRight size={17} strokeWidth={2} color={palette.textMuted} />
@@ -923,12 +922,11 @@ export function SettingsVaultScreen({
                 <RecessedWell radius={14} padding={12}>
                   <View style={styles.restoreBox}>
                     <Text style={[styles.rowDesc, { color: palette.textSecondary }]}>
-                      Revert your local vault to the automatic snapshot captured before the last
-                      restore or wipe?
+                      Restore the automatic backup saved before your last major change?
                     </Text>
                     <View style={styles.inlineBtns}>
                       <TactileButton
-                        label={restoringRollback ? 'Restoring…' : 'Restore Snapshot'}
+                        label={restoringRollback ? 'Restoring…' : 'Restore Backup'}
                         variant="primary"
                         size="sm"
                         disabled={restoringRollback}
@@ -1024,7 +1022,7 @@ export function SettingsVaultScreen({
                 </Text>
               </View>
               <Text style={[styles.rowDesc, { color: palette.textMuted }]}>
-                Export a signed .haki backup first if you want a permanent copy.
+                Save a backup file first if you want to keep a copy of your history.
               </Text>
               <View style={styles.inlineBtns}>
                 <TactileButton
@@ -1047,7 +1045,7 @@ export function SettingsVaultScreen({
           ) : (
             <View style={styles.dangerConfirmBlock}>
               <Text style={[styles.dangerConfirmTitle, { color: palette.dangerText }]}>
-                Final confirmation — erase device vault now?
+                Final confirmation — erase all data on this phone?
               </Text>
               <View style={styles.inlineBtns}>
                 <TactileButton

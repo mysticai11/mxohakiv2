@@ -15,7 +15,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import {
   classifyCreatineDayFill,
@@ -52,6 +52,11 @@ const TUB_PRESET_OPTIONS = [
   { value: '500', label: '500g' },
 ] as const;
 
+const TUB_UNIT_OPTIONS = [
+  { value: 'grams', label: 'Grams' },
+  { value: 'scoops', label: 'Scoops' },
+] as const;
+
 export interface CreatineCalendarContentProps {
   readonly calYear?: number;
   readonly calMonth0?: number;
@@ -77,6 +82,8 @@ export function CreatineCalendarContent({
   const [internalYear, setInternalYear] = useState<number>(initialDate.getFullYear());
   const [internalMonth0, setInternalMonth0] = useState<number>(initialDate.getMonth());
   const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
+  const [tubInputUnit, setTubInputUnit] = useState<'grams' | 'scoops'>('grams');
+  const [manualTubDraft, setManualTubDraft] = useState<string>('');
 
   const calYear = controlledYear ?? internalYear;
   const calMonth0 = controlledMonth0 ?? internalMonth0;
@@ -161,13 +168,29 @@ export function CreatineCalendarContent({
 
   const handleTubPresetChange = (val: string) => {
     if (val === 'off') {
+      setManualTubDraft('');
       void startCreatineTub(null);
       return;
     }
     const grams = Number(val);
     if (Number.isFinite(grams) && grams > 0) {
+      setManualTubDraft('');
       void startCreatineTub(grams);
     }
+  };
+
+  const handleApplyManualTub = () => {
+    const cleaned = manualTubDraft.replace(',', '.').trim();
+    const numeric = Number(cleaned);
+    if (!Number.isFinite(numeric) || numeric <= 0) return;
+    const grams =
+      tubInputUnit === 'scoops'
+        ? Math.round(numeric * summary.maintenanceDoseGrams)
+        : Math.round(numeric);
+    const clampedGrams = Math.max(5, Math.min(5000, grams));
+    tactile.magneticSnap();
+    setManualTubDraft('');
+    void startCreatineTub(clampedGrams);
   };
 
   const timelineValue =
@@ -192,13 +215,14 @@ export function CreatineCalendarContent({
 
   return (
     <View style={styles.root}>
-      {/* Top 3-Metric Hairline Strip */}
+      {/* Card 1 — 3-Metric Telemetry Surface */}
       <View
         style={[
+          styles.sectionCard,
           styles.metricStrip,
           {
-            borderTopColor: palette.hairline,
-            borderBottomColor: palette.hairline,
+            backgroundColor: palette.surface,
+            borderColor: palette.border,
           },
         ]}
       >
@@ -263,8 +287,18 @@ export function CreatineCalendarContent({
         </View>
       </View>
 
-      {/* Month Navigation + Swiss Dot Calendar Grid */}
-      <View style={styles.calendarSection}>
+      {/* Card 2 — Month Calendar + Selected Day Editor */}
+      <View
+        style={[
+          styles.sectionCard,
+          styles.calendarCard,
+          {
+            backgroundColor: palette.surface,
+            borderColor: palette.border,
+          },
+        ]}
+      >
+        <View style={styles.calendarSection}>
         <View style={styles.monthHeader}>
           <IconButton
             icon={<ChevronLeft size={16} strokeWidth={2} color={palette.textPrimary} />}
@@ -458,9 +492,19 @@ export function CreatineCalendarContent({
           })}
         </View>
       </View>
+      </View>
 
-      {/* Compact Footer Controls */}
-      <View style={[styles.footerSection, { borderTopColor: palette.hairline }]}>
+      {/* Card 3 — Protocol Settings & Tub Supply */}
+      <View
+        style={[
+          styles.sectionCard,
+          styles.footerSection,
+          {
+            backgroundColor: palette.surface,
+            borderColor: palette.border,
+          },
+        ]}
+      >
         {/* Maintenance Dose Tier */}
         <View style={styles.controlBlock}>
           <View style={styles.controlLabelRow}>
@@ -503,7 +547,7 @@ export function CreatineCalendarContent({
           />
         </View>
 
-        {/* Optional Tub Supply Countdown */}
+        {/* Optional Tub Supply Countdown + Manual Grams/Scoops Entry */}
         <View
           style={[
             styles.tubBlock,
@@ -524,7 +568,10 @@ export function CreatineCalendarContent({
               ]}
             >
               {creatinePrefs.tubRemainingGrams !== null && summary.tubDaysRemaining !== null
-                ? `${Math.round(creatinePrefs.tubRemainingGrams)}g · ~${summary.tubDaysRemaining}d left`
+                ? `${Math.round(creatinePrefs.tubRemainingGrams)}g (${Math.max(
+                    0,
+                    Math.round(creatinePrefs.tubRemainingGrams / Math.max(1, summary.maintenanceDoseGrams))
+                  )} scoops) · ~${summary.tubDaysRemaining}d`
                 : 'Off'}
             </Text>
           </View>
@@ -533,15 +580,77 @@ export function CreatineCalendarContent({
             value={activeTubPreset}
             onChange={handleTubPresetChange}
             height={44}
-            accessibilityLabel="Creatine tub supply tracker"
+            accessibilityLabel="Creatine tub supply preset"
           />
-        </View>
 
-        {/* Quiet 1-Line Kinetics Caption */}
-        <Text style={[styles.kineticsCaption, { color: palette.textMuted }]}>
-          Estimated from standard creatine kinetics
-        </Text>
+          <View style={styles.manualTubWrap}>
+            <ScrubbableRail
+              options={TUB_UNIT_OPTIONS}
+              value={tubInputUnit}
+              onChange={(v) => setTubInputUnit(v === 'scoops' ? 'scoops' : 'grams')}
+              height={38}
+              accessibilityLabel="Manual tub entry unit"
+            />
+            <View style={styles.manualTubInputRow}>
+              <TextInput
+                value={manualTubDraft}
+                onChangeText={setManualTubDraft}
+                keyboardType="decimal-pad"
+                returnKeyType="done"
+                onSubmitEditing={handleApplyManualTub}
+                placeholder={
+                  tubInputUnit === 'scoops'
+                    ? `Remaining scoops (${summary.maintenanceDoseGrams}g each)`
+                    : 'Remaining grams (e.g. 240)'
+                }
+                placeholderTextColor={palette.textMuted}
+                style={[
+                  styles.manualTubInput,
+                  TABULAR_NUMS_STYLE,
+                  {
+                    backgroundColor: palette.well,
+                    borderColor: palette.border,
+                    color: palette.textPrimary,
+                  },
+                ]}
+              />
+              <TactilePressable
+                onPress={handleApplyManualTub}
+                disabled={manualTubDraft.trim().length === 0}
+                pressedScale={0.95}
+                accessibilityRole="button"
+                accessibilityLabel="Set remaining creatine supply"
+                contentStyle={[
+                  styles.manualTubApplyBtn,
+                  {
+                    backgroundColor:
+                      manualTubDraft.trim().length > 0 ? palette.accentBright : palette.well,
+                    borderColor:
+                      manualTubDraft.trim().length > 0 ? palette.accentBright : palette.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.manualTubApplyText,
+                    {
+                      color:
+                        manualTubDraft.trim().length > 0 ? palette.ctaText : palette.textMuted,
+                    },
+                  ]}
+                >
+                  Set
+                </Text>
+              </TactilePressable>
+            </View>
+          </View>
+        </View>
       </View>
+
+      {/* Quiet 1-Line Kinetics Caption */}
+      <Text style={[styles.kineticsCaption, { color: palette.textMuted }]}>
+        Estimated from standard creatine kinetics
+      </Text>
     </View>
   );
 }
@@ -572,14 +681,21 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   },
   root: {
-    gap: 16,
+    gap: 14,
+  },
+  sectionCard: {
+    borderRadius: 16,
+    borderWidth: 1,
   },
   metricStrip: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingVertical: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+  },
+  calendarCard: {
+    padding: 14,
+    gap: 14,
   },
   metricCell: {
     flex: 1,
@@ -729,8 +845,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   footerSection: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 14,
+    padding: 14,
     gap: 14,
   },
   controlBlock: {
@@ -767,7 +882,38 @@ const styles = StyleSheet.create({
   tubBlock: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: 12,
+    gap: 10,
+  },
+  manualTubWrap: {
     gap: 8,
+    paddingTop: 2,
+  },
+  manualTubInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  manualTubInput: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 11,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    fontFamily: NATIVE_FONT_FAMILY.monoMedium,
+    fontSize: 13,
+  },
+  manualTubApplyBtn: {
+    minWidth: 64,
+    minHeight: 44,
+    borderRadius: 11,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+  },
+  manualTubApplyText: {
+    fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
+    fontSize: 13,
   },
   kineticsCaption: {
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,

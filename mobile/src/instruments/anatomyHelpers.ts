@@ -85,9 +85,9 @@ export const ANATOMY_QUADRANT_VIEWBOX: Readonly<
 
 export const ANATOMY_QUADRANT_LABELS: Readonly<Record<AnatomyQuadrant, string>> = {
   front: 'Front',
-  right: 'Right',
+  right: 'Right Side',
   back: 'Back',
-  left: 'Left',
+  left: 'Left Side',
 };
 
 /**
@@ -439,24 +439,30 @@ export interface MuscleInspectorCopy {
  */
 export function formatMuscleInspectorCopy(
   regionLabel: string | null,
-  recovery: RegionRecoveryState | null
+  recovery: RegionRecoveryState | null,
+  weeklySets?: number | null
 ): MuscleInspectorCopy {
   if (!regionLabel || !recovery) {
     return {
       primaryLine: 'Tap any muscle to inspect',
-      secondaryLine: 'Drag horizontally or tap 180° to view Front and Back',
+      secondaryLine: 'Drag horizontally or tap 90° to rotate 360°',
       tier: null,
     };
   }
 
   const pct = Math.round(Math.max(0, Math.min(100, recovery.freshnessPct)));
   const isFresh = recovery.stimulusSets <= 0 || pct >= ANATOMY_FRESH_THRESHOLD;
+  const weeklyText =
+    typeof weeklySets === 'number' && Number.isFinite(weeklySets) && weeklySets > 0
+      ? `${Math.round(weeklySets * 10) / 10} sets this wk`
+      : null;
 
   if (isFresh) {
     return {
       primaryLine: `${regionLabel} · Fresh (${pct}%)`,
-      secondaryLine:
-        recovery.stimulusSets > 0
+      secondaryLine: weeklyText
+        ? `${weeklyText} · Ready to train`
+        : recovery.stimulusSets > 0
           ? `${recovery.stimulusSets} recent sets · Fully recovered`
           : 'No recent fatigue · Ready to train',
       tier: 'fresh',
@@ -466,18 +472,20 @@ export function formatMuscleInspectorCopy(
   if (pct >= ANATOMY_RECOVERING_THRESHOLD) {
     const horizon =
       recovery.hoursRemaining > 0 ? `~${recovery.hoursRemaining}h to fresh` : 'Nearly fresh';
+    const setsPart = weeklyText ?? `${recovery.stimulusSets} sets logged`;
     return {
       primaryLine: `${regionLabel} · Recovering (${pct}%)`,
-      secondaryLine: `${recovery.stimulusSets} sets logged · ${horizon}`,
+      secondaryLine: `${setsPart} · ${horizon}`,
       tier: 'recovering',
     };
   }
 
   const horizon =
     recovery.hoursRemaining > 0 ? `~${recovery.hoursRemaining}h to fresh` : 'Active recovery';
+  const setsPart = weeklyText ?? `${recovery.stimulusSets} sets logged`;
   return {
     primaryLine: `${regionLabel} · Fatigued (${pct}%)`,
-    secondaryLine: `${recovery.stimulusSets} sets logged · ${horizon}`,
+    secondaryLine: `${setsPart} · ${horizon}`,
     tier: 'fatigued',
   };
 }
