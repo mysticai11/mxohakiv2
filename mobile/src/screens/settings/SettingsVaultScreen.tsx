@@ -240,6 +240,8 @@ export function SettingsVaultScreen({
     [unit, updateProfile]
   );
 
+  const workoutCount = profile?.workouts.length ?? 0;
+
   const handleExportBackup = useCallback(async () => {
     if (busyExport) return;
     const repo = getRepository();
@@ -265,7 +267,7 @@ export function SettingsVaultScreen({
         tactile.setLatch(1.0, false);
         setNotice({
           tone: 'ok',
-          text: `Backup saved (${profile?.workouts.length ?? 0} sessions).`,
+          text: `Backup saved (${workoutCount} sessions).`,
         });
       } else {
         tactile.validationReject();
@@ -280,7 +282,7 @@ export function SettingsVaultScreen({
     } finally {
       setBusyExport(false);
     }
-  }, [busyExport, getRepository, profile?.workouts.length, updateProfile]);
+  }, [busyExport, getRepository, updateProfile, workoutCount]);
 
   const handlePickRestoreFile = useCallback(async () => {
     const repo = getRepository();
@@ -1125,9 +1127,13 @@ export function SettingsProfileEditSheetBody({
   const [saving, setSaving] = useState<boolean>(false);
 
   const nameRef = useRef(nameDraft);
-  nameRef.current = nameDraft;
-  const savedNameRef = useRef(profileDisplayName || profile?.name || 'Athlete');
-  savedNameRef.current = profileDisplayName || profile?.name || 'Athlete';
+  const savedName = profileDisplayName || profile?.name || 'Athlete';
+  const savedNameRef = useRef(savedName);
+
+  useEffect(() => {
+    nameRef.current = nameDraft;
+    savedNameRef.current = savedName;
+  }, [nameDraft, savedName]);
 
   // Safely flush unsaved name edits if user dismisses sheet by drag/backdrop/back
   useEffect(() => {

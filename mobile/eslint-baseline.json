@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-13T16:21:37.609Z",
-  "totalErrors": 35,
+  "generatedAt": "2026-12-13T19:11:48.585Z",
+  "totalErrors": 32,
   "totalWarnings": 301,
   "errorsByFileRule": {
     "src/kit/FlywheelStepper.tsx::react-hooks/purity": 1,
@@ -17,8 +17,6 @@
     "src/screens/programs/ProgramsScreen.tsx::react-hooks/set-state-in-effect": 1,
     "src/screens/programs/SplitBalanceDiffSheet.tsx::react-hooks/set-state-in-effect": 1,
     "src/screens/settings/ExerciseBaselinesScreen.tsx::react-hooks/set-state-in-effect": 1,
-    "src/screens/settings/SettingsVaultScreen.tsx::react-hooks/preserve-manual-memoization": 1,
-    "src/screens/settings/SettingsVaultScreen.tsx::react-hooks/refs": 2,
     "src/screens/settings/SettingsVaultScreen.tsx::react-hooks/set-state-in-effect": 1,
     "src/screens/train/MuscleBreakdownScreen.tsx::react-hooks/purity": 1,
     "src/screens/train/TrainScreen.tsx::react-hooks/set-state-in-effect": 1,
