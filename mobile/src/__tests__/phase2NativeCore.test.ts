@@ -19,6 +19,15 @@ import { VaultRepository } from '../data/vaultRepository';
 import { createWebMemoryDatabase } from '../data/webMemoryDatabase';
 import { parseWorkoutTextOffline } from '../domain/textImport';
 import {
+  clearCrashLog,
+  installGlobalCrashHandlers,
+  MAX_CRASH_LOG_ENTRIES,
+  readCrashLog,
+  recordCrashEntry,
+  resetCrashLogForTesting,
+  setCrashLogStorageForTesting,
+} from '../native/crashLog';
+import {
   resetRestTimerServiceForTesting,
   restTimerService,
   setNotificationsModuleForTesting,
@@ -770,6 +779,53 @@ test('hydrate mid-workout re-arms unexpired restTimerService alert and cancels e
   assert.ok(cancelled.includes('rearmed-id'));
 
   resetRestTimerServiceForTesting();
+});
+
+test('crashLog: bounded 50-entry offline ring buffer and ErrorUtils delegation', () => {
+  resetCrashLogForTesting();
+  let persisted = '[]';
+  setCrashLogStorageForTesting({
+    read: () => persisted,
+    write: (payload) => {
+      persisted = payload;
+    },
+  });
+
+  // Ring buffer caps at MAX_CRASH_LOG_ENTRIES (50)
+  for (let i = 1; i <= MAX_CRASH_LOG_ENTRIES + 5; i++) {
+    recordCrashEntry(new Error(`boom-${i}`), { isFatal: false, nowIso: `2026-12-14T00:00:${String(i).padStart(2, '0')}Z` });
+  }
+  const entries = readCrashLog();
+  assert.equal(entries.length, MAX_CRASH_LOG_ENTRIES);
+  assert.equal(entries[0]?.message, 'boom-6');
+  assert.equal(entries[entries.length - 1]?.message, `boom-${MAX_CRASH_LOG_ENTRIES + 5}`);
+
+  clearCrashLog();
+  assert.equal(readCrashLog().length, 0);
+
+  // installGlobalCrashHandlers records error and delegates to previous handler
+  let delegatedMsg = '';
+  let activeHandler: ((error: unknown, isFatal?: boolean) => void) | undefined = (err) => {
+    delegatedMsg = err instanceof Error ? err.message : String(err);
+  };
+  const fakeHost = {
+    ErrorUtils: {
+      getGlobalHandler: () => activeHandler,
+      setGlobalHandler: (next: (error: unknown, isFatal?: boolean) => void) => {
+        activeHandler = next;
+      },
+    },
+  };
+  assert.equal(installGlobalCrashHandlers(fakeHost), true);
+  assert.equal(installGlobalCrashHandlers(fakeHost), false); // idempotent
+  activeHandler?.(new Error('fatal-test'), true);
+  assert.equal(delegatedMsg, 'fatal-test');
+  const logged = readCrashLog();
+  assert.equal(logged.length, 1);
+  assert.equal(logged[0]?.isFatal, true);
+  assert.equal(logged[0]?.message, 'fatal-test');
+
+  resetCrashLogForTesting();
 });
 
 async function main(): Promise<void> {

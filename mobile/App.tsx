@@ -57,6 +57,7 @@ import {
   type Phase5SheetEntry,
 } from './src/navigation/Phase5OverlayHost';
 import { deletePersistedMediaFile } from './src/native/files';
+import { installGlobalCrashHandlers } from './src/native/crashLog';
 import { restTimerService } from './src/native/restTimerService';
 import { tactile } from './src/native/tactile';
 import {
@@ -101,6 +102,9 @@ import {
   ThemeProvider,
   useTheme,
 } from './src/theme';
+
+// Capture uncaught JS exceptions into bounded offline ring buffer before delegating
+installGlobalCrashHandlers();
 
 // Hold native splash screen cleanly until all 11 static .ttf fonts & SQLite hydrate
 SplashScreen.preventAutoHideAsync().catch(() => {
