@@ -41,6 +41,7 @@ const EMERGENCY_DUMP_TABLES = [
   'rest_timer_state',
   'weight_entries',
   'measurement_entries',
+  'creatine_logs',
 ] as const;
 
 export interface OpenNativeSqliteOptions {

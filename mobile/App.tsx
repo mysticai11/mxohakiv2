@@ -90,7 +90,7 @@ import {
   WorkoutSwapSheetBody,
 } from './src/screens/workout/WorkoutSubSheets';
 import { useActiveSessionStore } from './src/state/activeSessionStore';
-import { registerAvatarCleanupHandler } from './src/state/preferencesStore';
+import { registerAvatarCleanupHandler, usePreferencesStore } from './src/state/preferencesStore';
 import { useSheetStore, type ActiveSheetEntry } from './src/state/sheetStore';
 import { reconcileRestTimerOnForeground } from './src/state/useRestTimer';
 import {
@@ -112,6 +112,7 @@ function SheetContentResolver({
   readonly entry: ActiveSheetEntry;
 }): React.ReactElement {
   const { palette } = useTheme();
+  const staticBackground = usePreferencesStore((s) => s.staticBackground);
   const closeSheet = useSheetStore((s) => s.closeSheet);
 
   if (entry.id === 'weight_log') {
@@ -151,6 +152,7 @@ function SheetContentResolver({
 
 function HakiLayerCake(): React.ReactElement {
   const { palette } = useTheme();
+  const staticBackground = usePreferencesStore((s) => s.staticBackground);
   const captureRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const {
     pushPhase5Sheet,
@@ -409,7 +411,7 @@ function HakiLayerCake(): React.ReactElement {
           style={[styles.captureRoot, { backgroundColor: palette.bg }]}
         >
           {/* Layer 0: Pure Declarative Skia Volumetric Depth Canvas */}
-          <VolumetricDepthCanvas />
+          {staticBackground ? null : <VolumetricDepthCanvas />}
 
           {/* Layer 10: Zero-Flash 3-Tab Shell + Full-Screen Active Workout */}
           <AppNavigator />

@@ -156,6 +156,8 @@ export function SettingsVaultScreen({
   const themePreference = usePreferencesStore((s) => s.themePreference);
   const soundLevel = usePreferencesStore((s) => s.soundLevel);
   const hapticsEnabled = usePreferencesStore((s) => s.hapticsEnabled);
+  const staticBackground = usePreferencesStore((s) => s.staticBackground);
+  const setStaticBackground = usePreferencesStore((s) => s.setStaticBackground);
   const unit = usePreferencesStore((s) => s.unit);
   const defaultRestSeconds = usePreferencesStore((s) => s.defaultRestSeconds);
   const profileDisplayName = usePreferencesStore((s) => s.profileDisplayName);
@@ -639,6 +641,28 @@ export function SettingsVaultScreen({
               accessibilityLabel="Tactile haptics"
             />
           </View>
+
+          <View style={[styles.switchRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.hairline }]}>
+            <View style={styles.rowTextCol}>
+              <Text style={[styles.rowLabel, { color: palette.textPrimary }]}>
+                Static Background (Low Power)
+              </Text>
+              <Text
+                style={[styles.rowDesc, { color: palette.textMuted }]}
+                maxFontSizeMultiplier={1.3}
+              >
+                Disables animated background grid to save battery on older devices
+              </Text>
+            </View>
+            <TactileSwitch
+              value={staticBackground}
+              onValueChange={(nextVal) => {
+                setStaticBackground(nextVal);
+                tactile.magneticSnap();
+              }}
+              accessibilityLabel="Static background low power mode"
+            />
+          </View>
         </View>
 
         {/* 3. Training Setup */}
@@ -655,7 +679,7 @@ export function SettingsVaultScreen({
             }}
             pressedScale={0.985}
             accessibilityRole="button"
-            accessibilityLabel="Exercise Baselines"
+            accessibilityLabel="Starting Weights"
             contentStyle={styles.navRow}
           >
             <View style={styles.navIconWrap}>
@@ -663,7 +687,7 @@ export function SettingsVaultScreen({
             </View>
             <View style={styles.rowTextCol}>
               <Text style={[styles.rowLabel, { color: palette.textPrimary }]}>
-                Exercise Baselines
+                Starting Weights
               </Text>
               <Text
                 style={[styles.rowDesc, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}

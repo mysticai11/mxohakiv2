@@ -488,7 +488,7 @@ export function ProgramsScreen({
                     openFullscreenOverlay({ id: 'exercise_baselines' });
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel="Manage Exercise Baselines"
+                  accessibilityLabel="Manage Starting Weights"
                   contentStyle={[
                     styles.baselinesQuickBtn,
                     { backgroundColor: palette.surface, borderColor: palette.border },
@@ -496,7 +496,7 @@ export function ProgramsScreen({
                 >
                   <SlidersHorizontal size={14} strokeWidth={2} color={palette.copperText} />
                   <Text style={[styles.baselinesQuickBtnText, { color: palette.textPrimary }]}>
-                    Baselines
+                    Starting Weights
                   </Text>
                 </TactilePressable>
               </View>

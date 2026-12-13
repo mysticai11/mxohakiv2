@@ -32,6 +32,7 @@ type PersistablePrefKey =
   | 'autoAdvanceExercise'
   | 'trainingInsightsEnabled'
   | 'hapticsEnabled'
+  | 'staticBackground'
   | 'soundLevel'
   | 'soundEnabled'
   | 'barWeightKg'
@@ -173,6 +174,7 @@ export interface PreferencesState {
   readonly autoAdvanceExercise: boolean;
   readonly trainingInsightsEnabled: boolean;
   readonly hapticsEnabled: boolean;
+  readonly staticBackground: boolean;
   readonly soundLevel: SoundLevel;
   readonly soundEnabled: boolean;
   readonly barWeightKg: number;
@@ -193,6 +195,7 @@ export interface PreferencesState {
   setAutoAdvanceExercise: (enabled: boolean) => void;
   setTrainingInsightsEnabled: (enabled: boolean) => void;
   setHapticsEnabled: (enabled: boolean) => void;
+  setStaticBackground: (enabled: boolean) => void;
   setSoundLevel: (level: SoundLevel) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setBarWeightKg: (kg: number) => void;
@@ -215,6 +218,7 @@ export interface PreferencesState {
       readonly autoAdvanceExercise?: boolean;
       readonly trainingInsightsEnabled?: boolean;
       readonly hapticsEnabled: boolean;
+      readonly staticBackground?: boolean;
       readonly soundLevel?: SoundLevel | null;
       readonly soundEnabled: boolean;
       readonly barWeightKg?: number;
@@ -247,6 +251,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
   autoAdvanceExercise: true,
   trainingInsightsEnabled: true,
   hapticsEnabled: true,
+  staticBackground: false,
   soundLevel: 'subtle',
   soundEnabled: true,
   barWeightKg: DEFAULT_BAR_WEIGHT_KG,
@@ -315,6 +320,10 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
   setHapticsEnabled: (enabled) => {
     lockedKeySet.add('hapticsEnabled');
     set({ hapticsEnabled: enabled });
+  },
+  setStaticBackground: (enabled) => {
+    lockedKeySet.add('staticBackground');
+    set({ staticBackground: enabled });
   },
 
   setSoundLevel: (level) => {

@@ -232,7 +232,7 @@ export function ExerciseBaselinesScreen({
             numberOfLines={1}
             maxFontSizeMultiplier={1.3}
           >
-            Exercise Baselines
+            Starting Weights
           </Text>
           <Text
             style={[styles.headerSubtitle, TABULAR_NUMS_STYLE, { color: palette.textMuted }]}

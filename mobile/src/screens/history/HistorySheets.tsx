@@ -574,7 +574,7 @@ export function StrengthRecordsSheetBody(): React.ReactElement {
                         {entry.e1rmKg ? formatE1RM(entry.e1rmKg, unit) : `${entry.topReps} reps`}
                       </Text>
                       <Text style={[styles.prUnitHint, { color: palette.textMuted }]}>
-                        Est. 1RM
+                        Est. 1-Rep Max
                       </Text>
                     </View>
                   </View>

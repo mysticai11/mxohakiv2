@@ -108,7 +108,7 @@ const MODE_OPTIONS: readonly {
 }[] = [
   {
     id: 'baseline',
-    label: 'Baselines',
+    label: 'Starting Weights',
     desc: 'Set your current working weights and reps for future sessions without cluttering History.',
   },
   {

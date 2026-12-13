@@ -665,11 +665,150 @@ const RIR_CHOICES: readonly { readonly value: number | null; readonly label: str
   { value: 3, label: '3' },
 ];
 
+/** Leaf-isolated Vernier rest hairline so 250ms timer ticks never re-render ActiveWorkoutScreen. */
+const RestVernierHairline = React.memo(function RestVernierHairline(): React.ReactElement | null {
+  const { palette } = useTheme();
+  const rest = useRestTimer();
+  const vernierProgressSV = useSharedValue(0);
+  const vernierTrackWidthSV = useSharedValue(1);
+
+  useEffect(() => {
+    const targetProgress = rest.hasTimer
+      ? rest.isExpired
+        ? 1
+        : Math.max(0, Math.min(1, rest.progressFraction))
+      : 0;
+    vernierProgressSV.value = withTiming(targetProgress, { duration: 220 });
+  }, [rest.hasTimer, rest.isExpired, rest.progressFraction, vernierProgressSV]);
+
+  const vernierFillStyle = useAnimatedStyle(() => {
+    const w = vernierTrackWidthSV.value;
+    const p = vernierProgressSV.value;
+    return {
+      transform: [{ translateX: -w * (1 - p) * 0.5 }, { scaleX: Math.max(0, Math.min(1, p)) }],
+    };
+  });
+
+  if (!rest.hasTimer) return null;
+
+  const vernierBarColor = rest.isExpired
+    ? palette.accentBright
+    : rest.isPreWarning
+      ? palette.copper
+      : palette.accentBright;
+
+  return (
+    <View
+      onLayout={(e) => {
+        vernierTrackWidthSV.value = Math.max(1, e.nativeEvent.layout.width);
+      }}
+      style={[styles.vernierTrack, { backgroundColor: palette.hairline }]}
+    >
+      <Animated.View
+        style={[styles.vernierFill, { backgroundColor: vernierBarColor }, vernierFillStyle]}
+      />
+    </View>
+  );
+});
+
+/** Leaf-isolated Rest Timer pill so 250ms timer ticks never re-render ActiveWorkoutScreen. */
+const RestTimerPillLeaf = React.memo(function RestTimerPillLeaf(): React.ReactElement | null {
+  const { palette } = useTheme();
+  const rest = useRestTimer();
+  if (!rest.hasTimer) return null;
+
+  return (
+    <Animated.View
+      entering={FadeIn.duration(160)}
+      exiting={FadeOut.duration(120)}
+      style={[
+        styles.inlineRestBar,
+        {
+          backgroundColor: rest.isExpired
+            ? palette.accentSoft
+            : rest.isPreWarning
+              ? palette.copperSoft
+              : palette.elevated,
+          borderColor: rest.isExpired
+            ? palette.accentBorder
+            : rest.isPreWarning
+              ? palette.copper
+              : palette.borderStrong,
+        },
+      ]}
+    >
+      <Text
+        style={[
+          styles.inlineRestText,
+          TABULAR_NUMS_STYLE,
+          {
+            color: rest.isExpired
+              ? palette.accentBright
+              : rest.isPreWarning
+                ? palette.copperText
+                : palette.textPrimary,
+          },
+        ]}
+        numberOfLines={1}
+      >
+        {rest.isExpired ? 'Rest Complete' : `Rest ${formatRest(rest.remainingSeconds)}`}
+      </Text>
+
+      <View style={styles.inlineRestBtns}>
+        {!rest.isExpired ? (
+          <>
+            <TactilePressable
+              onPress={() => rest.adjustRest(-15)}
+              hitSlop={8}
+              pressedScale={0.93}
+              accessibilityRole="button"
+              accessibilityLabel="Subtract 15 seconds rest"
+              contentStyle={[styles.restStepBtn, { borderColor: palette.border }]}
+            >
+              <Text style={[styles.restStepText, TABULAR_NUMS_STYLE, { color: palette.textSecondary }]}>
+                −15s
+              </Text>
+            </TactilePressable>
+            <TactilePressable
+              onPress={() => rest.adjustRest(30)}
+              hitSlop={8}
+              pressedScale={0.93}
+              accessibilityRole="button"
+              accessibilityLabel="Add 30 seconds rest"
+              contentStyle={[styles.restStepBtn, { borderColor: palette.border }]}
+            >
+              <Text style={[styles.restStepText, TABULAR_NUMS_STYLE, { color: palette.textSecondary }]}>
+                +30s
+              </Text>
+            </TactilePressable>
+          </>
+        ) : null}
+        <TactilePressable
+          onPress={rest.dismissRest}
+          hitSlop={10}
+          pressedScale={0.9}
+          accessibilityRole="button"
+          accessibilityLabel="Dismiss rest timer"
+          contentStyle={styles.restDismissBtn}
+        >
+          <X size={14} strokeWidth={2.2} color={palette.textMuted} />
+        </TactilePressable>
+      </View>
+    </Animated.View>
+  );
+});
+
+function dismissRestIfExpired(): void {
+  const rt = useActiveSessionStore.getState().restTimer;
+  if (rt.endsAtMs !== null && !rt.acknowledged && Date.now() >= rt.endsAtMs) {
+    useActiveSessionStore.getState().dismissRest();
+  }
+}
+
 export function ActiveWorkoutScreen(): React.ReactElement | null {
   const { palette } = useTheme();
   const insets = useSafeAreaInsets();
   const motionDepth = useMotionDepth();
-  const rest = useRestTimer();
   const {
     openPhase5Sheet,
     minimizeWorkout,
@@ -737,8 +876,6 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
 
   const cardPress = useSharedValue(0);
   const ctaShakeX = useSharedValue(0);
-  const vernierProgressSV = useSharedValue(0);
-  const vernierTrackWidthSV = useSharedValue(1);
   const knurlVernierPhaseSV = useSharedValue(0);
 
   // Drag-scrub tracking for Hero Weight Input (worklet-safe flat SharedValues)
@@ -881,20 +1018,9 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
         setUndoVisible(false);
         clearUndoBanner();
       }
-      if (rest.isExpired) {
-        rest.dismissRest();
-      }
+      dismissRestIfExpired();
     }
-  }, [clearUndoBanner, lastLoggedSetCursor?.autoAdvancedToExerciseIndex, rest, safeExIdx]);
-
-  useEffect(() => {
-    const targetProgress = rest.hasTimer
-      ? rest.isExpired
-        ? 1
-        : Math.max(0, Math.min(1, rest.progressFraction))
-      : 0;
-    vernierProgressSV.value = withTiming(targetProgress, { duration: 220 });
-  }, [rest.hasTimer, rest.isExpired, rest.progressFraction, vernierProgressSV]);
+  }, [clearUndoBanner, lastLoggedSetCursor?.autoAdvancedToExerciseIndex, safeExIdx]);
 
   // Sync live lifted mass into VolumetricDepthProvider
   const effectiveWeightKg =
@@ -1029,10 +1155,6 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
   safeExIdxRef.current = safeExIdx;
   const safeSetIdxRef = useRef(safeSetIdx);
   safeSetIdxRef.current = safeSetIdx;
-  const restExpiredRef = useRef(rest.isExpired);
-  restExpiredRef.current = rest.isExpired;
-  const dismissRestRef = useRef(rest.dismissRest);
-  dismissRestRef.current = rest.dismissRest;
 
   const applyWeightDisplay = useCallback(
     (nextDisplay: number, fireCue = true) => {
@@ -1043,9 +1165,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
       const nextKg = clean > 0 ? Math.round(unitToKg(clean, unit) * 100) / 100 : 0;
       displayWeightRef.current = clean;
       setOptimisticWeightDisplay(clean);
-      if (restExpiredRef.current) {
-        dismissRestRef.current();
-      }
+      dismissRestIfExpired();
       if (fireCue && clean !== prev) {
         knurlVernierPhaseSV.value = withSpring(
           knurlVernierPhaseSV.value + (clean > prev ? -10 : 10),
@@ -1182,17 +1302,6 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
   const ctaShakeStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: ctaShakeX.value }],
   }));
-
-  const vernierFillStyle = useAnimatedStyle(() => {
-    const p = vernierProgressSV.value;
-    const w = vernierTrackWidthSV.value;
-    return {
-      transform: [
-        { translateX: -((1 - p) * w) / 2 },
-        { scaleX: Math.max(0.0001, p) },
-      ],
-    };
-  });
 
   // Infinite cyclic GPU translation (mod 50dp = 5 ticks × 10dp pitch) for machined knurled vernier strip
   const knurlVernierStripStyle = useAnimatedStyle(() => {
@@ -1338,7 +1447,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
   const handleRepsStep = (delta: number) => {
     const next = Math.max(1, Math.min(200, repsValue + delta));
     if (next === repsValue) return;
-    if (rest.isExpired) rest.dismissRest();
+    dismissRestIfExpired();
     setOptimisticReps(next);
     const now = Date.now();
     const isRapidBurst = now - lastNudgeAudioMsRef.current < 110;
@@ -1503,12 +1612,6 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
     setPocketGuardOpen(false);
   };
 
-  const vernierBarColor = rest.isExpired
-    ? palette.accentBright
-    : rest.isPreWarning
-      ? palette.copper
-      : palette.accentBright;
-
   return (
     <KeyboardAvoidingView
       style={styles.root}
@@ -1656,23 +1759,8 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
           radius={22}
           padding={0}
         >
-          {/* 2dp Top Vernier Rest Hairline (Strict GPU scaleX — zero layout reflow) */}
-          {rest.hasTimer ? (
-            <View
-              onLayout={(e) => {
-                vernierTrackWidthSV.value = Math.max(1, e.nativeEvent.layout.width);
-              }}
-              style={[styles.vernierTrack, { backgroundColor: palette.hairline }]}
-            >
-              <Animated.View
-                style={[
-                  styles.vernierFill,
-                  { backgroundColor: vernierBarColor },
-                  vernierFillStyle,
-                ]}
-              />
-            </View>
-          ) : null}
+          {/* 2dp Top Vernier Rest Hairline (Leaf-isolated — zero parent re-renders) */}
+          <RestVernierHairline />
 
           <View style={styles.cockpitInner}>
             {/* Row 1: Compact Set Pills + Optional Quiet W Badge + Single Options Button */}
@@ -2075,7 +2163,9 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
 
               {/* Honest RIR Row (`— · 0 · 1 · 2 · 3`, defaults to `—`) */}
               <View style={styles.rirCol}>
-                <Text style={[styles.microEyebrow, { color: palette.textMuted }]}>RIR</Text>
+                <Text style={[styles.microEyebrow, { color: palette.textMuted }]}>
+                  RIR · REPS LEFT
+                </Text>
                 <View style={styles.rirChipsRow} accessibilityRole="radiogroup" accessibilityLabel="Reps in reserve">
                   {RIR_CHOICES.map((opt) => {
                     const active = currentRir === opt.value;
@@ -2182,7 +2272,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
               tactile.magneticSnap();
               setUndoVisible(false);
               clearUndoBanner();
-              if (rest.isExpired) rest.dismissRest();
+              dismissRestIfExpired();
               const firstUnlogged = nextIncompleteExercise.sets.findIndex((s) => !s.isCompleted);
               setActiveFocusCursor(
                 nextIncompleteExerciseIdx,
@@ -2195,8 +2285,8 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
             contentStyle={[
               styles.nextExBar,
               {
-                backgroundColor: rest.isExpired ? palette.copperSoft : palette.surface,
-                borderColor: rest.isExpired ? palette.copper : palette.borderStrong,
+                backgroundColor: palette.surface,
+                borderColor: palette.borderStrong,
               },
             ]}
           >
@@ -2204,10 +2294,10 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
               <Text
                 style={[
                   styles.nextExEyebrow,
-                  { color: rest.isExpired ? palette.copperText : palette.textMuted },
+                  { color: palette.textMuted },
                 ]}
               >
-                {rest.isExpired ? 'REST COMPLETE · NEXT UP' : 'ALL SETS LOGGED · NEXT UP'}
+                ALL SETS LOGGED · NEXT UP
               </Text>
               <Text
                 numberOfLines={1}
@@ -2219,7 +2309,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
             <ArrowRight
               size={18}
               strokeWidth={2.2}
-              color={rest.isExpired ? palette.copperText : palette.accentBright}
+              color={palette.accentBright}
             />
           </TactilePressable>
         ) : null}
@@ -2253,91 +2343,8 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
       </ScrollView>
 
       {/* Dedicated Non-Overlapping Bottom Status Dock (Compact Rest Pill + 6s Undo Pill — NEVER over title) */}
-      {(rest.hasTimer ||
-        (undoVisible &&
-          lastLoggedSetCursor &&
-          (lastLoggedSetCursor.exerciseIndex === safeExIdx ||
-            lastLoggedSetCursor.autoAdvancedToExerciseIndex === safeExIdx))) ? (
-        <View style={styles.bottomStatusDock}>
-          {rest.hasTimer ? (
-            <Animated.View
-              entering={FadeIn.duration(160)}
-              exiting={FadeOut.duration(120)}
-              style={[
-                styles.inlineRestBar,
-                {
-                  backgroundColor: rest.isExpired
-                    ? palette.accentSoft
-                    : rest.isPreWarning
-                      ? palette.copperSoft
-                      : palette.elevated,
-                  borderColor: rest.isExpired
-                    ? palette.accentBorder
-                    : rest.isPreWarning
-                      ? palette.copper
-                      : palette.borderStrong,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.inlineRestText,
-                  TABULAR_NUMS_STYLE,
-                  {
-                    color: rest.isExpired
-                      ? palette.accentBright
-                      : rest.isPreWarning
-                        ? palette.copperText
-                        : palette.textPrimary,
-                  },
-                ]}
-                numberOfLines={1}
-              >
-                {rest.isExpired ? 'Rest Complete' : `Rest ${formatRest(rest.remainingSeconds)}`}
-              </Text>
-
-              <View style={styles.inlineRestBtns}>
-                {!rest.isExpired ? (
-                  <>
-                    <TactilePressable
-                      onPress={() => rest.adjustRest(-15)}
-                      hitSlop={8}
-                      pressedScale={0.93}
-                      accessibilityRole="button"
-                      accessibilityLabel="Subtract 15 seconds rest"
-                      contentStyle={[styles.restStepBtn, { borderColor: palette.border }]}
-                    >
-                      <Text style={[styles.restStepText, TABULAR_NUMS_STYLE, { color: palette.textSecondary }]}>
-                        −15s
-                      </Text>
-                    </TactilePressable>
-                    <TactilePressable
-                      onPress={() => rest.adjustRest(30)}
-                      hitSlop={8}
-                      pressedScale={0.93}
-                      accessibilityRole="button"
-                      accessibilityLabel="Add 30 seconds rest"
-                      contentStyle={[styles.restStepBtn, { borderColor: palette.border }]}
-                    >
-                      <Text style={[styles.restStepText, TABULAR_NUMS_STYLE, { color: palette.textSecondary }]}>
-                        +30s
-                      </Text>
-                    </TactilePressable>
-                  </>
-                ) : null}
-                <TactilePressable
-                  onPress={rest.dismissRest}
-                  hitSlop={10}
-                  pressedScale={0.9}
-                  accessibilityRole="button"
-                  accessibilityLabel="Dismiss rest timer"
-                  contentStyle={styles.restDismissBtn}
-                >
-                  <X size={14} strokeWidth={2.2} color={palette.textMuted} />
-                </TactilePressable>
-              </View>
-            </Animated.View>
-          ) : null}
+      <View style={styles.bottomStatusDock}>
+        <RestTimerPillLeaf />
 
           {undoVisible &&
           lastLoggedSetCursor &&
@@ -2379,7 +2386,6 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
             </Animated.View>
           ) : null}
         </View>
-      ) : null}
 
       {/* Pinned Bottom Quick-Lift Queue Dock (`flexShrink: 0` — NEVER pushed off-screen!) */}
       <View
@@ -2460,7 +2466,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
                       if (idx !== safeExIdx) {
                         setUndoVisible(false);
                         clearUndoBanner();
-                        if (rest.isExpired) rest.dismissRest();
+                        dismissRestIfExpired();
                       }
                       const firstOpen = ex.sets.findIndex((s) => !s.isCompleted);
                       setActiveFocusCursor(idx, firstOpen >= 0 ? firstOpen : 0);
