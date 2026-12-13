@@ -7,9 +7,8 @@
 ## 1. Project Snapshot & Commands
 
 - **Repo:** `mxohakiv2` | **Active branch:** `chore/agent-setup` (branched from `main` @ `63e8723`)
-- **Primary target (`mobile/`):** Expo SDK `~58.1.2`, React Native `0.88.2` (New Arch / Fabric + Hermes), React `19.3.0`, TypeScript `~6.0.3` (`strict: true`), Zustand `^5.1.0`, `expo-sqlite` `~58.0.18` (WAL v6), Reanimated `4.7.1`, Gesture Handler `~3.3.0`, Skia `2.14.0`.
-- **Canonical domain:** `src/domain/` ↔ mirrored byte-for-byte to `mobile/src/domain/`.
-- **Legacy Android (`android/`):** Capacitor wrapper for root web app — **do not edit**.
+- **Single target (`mobile/`):** Expo SDK `~58.1.2`, React Native `0.88.2` (New Arch / Fabric + Hermes), React `19.3.0`, TypeScript `~6.0.3` (`strict: true`), Zustand `^5.1.0`, `expo-sqlite` `~58.0.18` (WAL v6), Reanimated `4.7.1`, Gesture Handler `~3.3.0`, Skia `2.14.0`.
+- **Canonical domain:** `mobile/src/domain/` (legacy web `src/`, `public/`, `android/`, and `android-apk.yml` removed).
 - **Shell note (Windows):** PowerShell ExecutionPolicy blocks `npm.ps1`/`npx.ps1`; use `npm.cmd`, `npx.cmd`, and Git Bash (`C:\Program Files\Git\usr\bin\bash.exe`) for `.sh` scripts.
 
 ### Key Commands
@@ -77,9 +76,9 @@ npm run lint                       # Full ESLint output
   }
   ```
 
-### 3.3 Legacy `.github/workflows/android-apk.yml` Warning
-- `android-apk.yml` triggers on `on: push: branches: [main]` and `workflow_dispatch:`.
-- Merging `chore/agent-setup` into `main` will automatically build the **legacy Capacitor `android/`** wrapper (`npm run build && npx cap sync android && ./gradlew assembleDebug`), **NOT** `mobile/`. Review or gate `android-apk.yml` before merging to `main`.
+### 3.3 Legacy Web & Capacitor Cleanup (Done)
+- Removed `src/`, `public/`, `android/`, `capacitor.config.json`, `index.html`, `vite.config.ts`, `tsconfig.json`, `metadata.json`, `.env.example`, and `.github/workflows/android-apk.yml`.
+- `mobile/src/domain/` is now the single canonical domain source; `check:parity` verifies `.agents/skills/` ↔ `.claude/skills/`.
 
 ### 3.4 Vault Backup Encryption & Auto-Backup Stubs (`mobile/src/native/vaultBackupService.ts`)
 - `registeredCryptoPort` is never registered on mobile (`encryptNative()` returns `'unsupported'`).
@@ -138,7 +137,7 @@ npm run lint                       # Full ESLint output
 - **Resolved:** `expo-notifications` plugin + `POST_NOTIFICATIONS` approved (`f14e966`); `eslint.config.js` `__dirname` `no-undef` fixed (`0deef3f`).
 - **Open:**
   1. Owner to add `context7` and `mobile-mcp` globally in `~/.gemini/config/mcp_config.json`.
-  2. Merge `chore/agent-setup` into `main` ONLY after completing the on-device checklist below and reviewing `.github/workflows/android-apk.yml`.
+  2. Merge `chore/agent-setup` into `main` ONLY after completing the on-device checklist below.
 
 ---
 

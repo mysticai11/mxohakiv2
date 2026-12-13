@@ -17,16 +17,15 @@ HAKI is an offline-first strength-training and body-tracking Android/mobile app.
 - `npm run typecheck` — TypeScript check (`tsc --noEmit`)
 - `npm run test:all` — All 14 `tsx` verification suites
 - `npm run lint` — ESLint flat config (`eslint .`)
-- `npm run check:parity` — Verify `src/domain` and `mobile/src/domain` are byte-for-byte identical
-- `npm run sync:domain` — Copy canonical `../src/domain` into `mobile/src/domain` and re-check parity
+- `npm run check:parity` — Verify `.agents/skills/` and `.claude/skills/` mirrors are byte-for-byte identical
 - `npm run hooks:install` (from repo root) — Point `core.hooksPath` to tracked `.githooks/`
 - `npx expo install <package>` — Install SDK-compatible Expo packages (always commit `mobile/package-lock.json` and verify `npm ci --include=dev`)
 
 ## Non-Negotiable Invariants
-1. **Domain Mirroring:** `src/domain/` (repo root) is canonical. Never edit `mobile/src/domain/` directly without mirroring from `src/domain/`. Run `npm run sync:domain` then `npm run check:parity` (`diff -rq ../src/domain src/domain` must exit `0`).
+1. **Canonical Domain:** `mobile/src/domain/` is the single zero-DOM source of truth (no external web mirror).
 2. **SQLite Emergency Backup Parity:** Every table created in `src/data/migrations.ts` MUST be listed in `EMERGENCY_DUMP_TABLES` in `src/data/sqliteDatabase.ts`.
 3. **Expo Packages & Lockfile:** Install Expo packages exclusively with `npx expo install` and commit `mobile/package-lock.json`. Do not add native dependencies or Android permissions without asking first.
-4. **Legacy `android/` Directory:** Root `android/` is a legacy Capacitor wrapper for the root web app. **Do NOT edit `android/`.** Expo manages native Android via CNG and `mobile/app.json`.
+4. **Native Android (CNG):** Expo manages native Android via CNG and `mobile/app.json`.
 5. **Assets & Permissions:** Never overwrite Concept B icons in `mobile/assets/` (`icon.png`, `android-icon-*.png`, `splash-icon.png`, `favicon.png`) and preserve Android 13+ photo-only `expo-media-library` config (`granularPermissions: ["photo"]`, `isAccessMediaLocationEnabled: false`) in `mobile/app.json`.
 
 ## Banned Patterns
@@ -47,7 +46,7 @@ Run `/verify` (or the four commands: `check:parity`, `typecheck`, `test:all`, `l
 ## Standing Rules for All Future Work
 1. **Plan & Scope:** Plan before coding; keep diffs small; one concern per commit.
 2. **File Size & Splits:** Never grow a file past ~800 LOC; extract helpers/components instead. Split existing oversized files (`ActiveWorkoutScreen.tsx`, `activeSessionStore.ts`, `SmartTextImportScreen.tsx`, `KineticEquipmentRig.tsx`, `PosterStudioScreen.tsx`, `HistoryScreen.tsx`) ONLY in separate, test-backed steps — never mixed with features.
-3. **Domain Workflow:** Edit canonical `src/domain/`, run `npm run sync:domain`, then run `npm run check:parity`.
+3. **Domain Discipline:** Keep `mobile/src/domain/` zero-DOM (no React, RN, or SQLite imports).
 4. **Verification Gate:** Before saying "done", `typecheck`, `test:all`, `lint`, and `check:parity` must run and report exact counts.
 5. **Device Verification:** UI, gesture, or Skia changes require an emulator check (`mobile-mcp` or `.maestro/`) OR an explicit `"not verified on device"` note.
 6. **Native Dependencies & Permissions:** Ask the user before adding any new native dependency or Android permission.
