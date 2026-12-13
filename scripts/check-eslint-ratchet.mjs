@@ -27,7 +27,8 @@ if (!res.stdout || !res.stdout.trim().startsWith('[')) {
 }
 
 const results = JSON.parse(res.stdout);
-const currentCounts = {};
+const errorCounts = {};
+const warningCounts = {};
 let totalErrors = 0;
 let totalWarnings = 0;
 
@@ -36,23 +37,29 @@ for (const fileResult of results) {
   totalErrors += fileResult.errorCount || 0;
   totalWarnings += fileResult.warningCount || 0;
   for (const msg of fileResult.messages || []) {
-    if (msg.severity !== 2) continue;
     const rule = msg.ruleId || 'unknown';
     const key = `${rel}::${rule}`;
-    currentCounts[key] = (currentCounts[key] || 0) + 1;
+    if (msg.severity === 2) {
+      errorCounts[key] = (errorCounts[key] || 0) + 1;
+    } else if (msg.severity === 1) {
+      warningCounts[key] = (warningCounts[key] || 0) + 1;
+    }
   }
 }
 
-const sortedCounts = Object.fromEntries(
-  Object.entries(currentCounts).sort(([a], [b]) => a.localeCompare(b))
-);
+const sortObj = (obj) =>
+  Object.fromEntries(Object.entries(obj).sort(([a], [b]) => a.localeCompare(b)));
+
+const sortedErrors = sortObj(errorCounts);
+const sortedWarnings = sortObj(warningCounts);
 
 if (updateMode) {
   const payload = {
     generatedAt: new Date().toISOString(),
     totalErrors,
     totalWarnings,
-    errorsByFileRule: sortedCounts,
+    errorsByFileRule: sortedErrors,
+    warningsByFileRule: sortedWarnings,
   };
   fs.writeFileSync(baselinePath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
   console.log(`Updated ${path.relative(repoRoot, baselinePath)}: ${totalErrors} errors, ${totalWarnings} warnings.`);
@@ -65,24 +72,32 @@ if (!fs.existsSync(baselinePath)) {
 }
 
 const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
-const baselineMap = baseline.errorsByFileRule || {};
+const baseErrors = baseline.errorsByFileRule || {};
+const baseWarnings = baseline.warningsByFileRule || {};
 const regressions = [];
 
-for (const [key, count] of Object.entries(sortedCounts)) {
-  const allowed = baselineMap[key] || 0;
+for (const [key, count] of Object.entries(sortedErrors)) {
+  const allowed = baseErrors[key] || 0;
   if (count > allowed) {
-    regressions.push({ key, count, allowed });
+    regressions.push({ kind: 'error', key, count, allowed });
+  }
+}
+
+for (const [key, count] of Object.entries(sortedWarnings)) {
+  const allowed = baseWarnings[key] || 0;
+  if (count > allowed) {
+    regressions.push({ kind: 'warning', key, count, allowed });
   }
 }
 
 if (regressions.length > 0) {
-  console.error(`ESLint ratchet FAILED: ${regressions.length} new error bucket(s) above baseline:`);
+  console.error(`ESLint ratchet FAILED: ${regressions.length} new regression(s) above baseline:`);
   for (const r of regressions) {
-    console.error(`  - ${r.key}: ${r.count} (baseline ${r.allowed})`);
+    console.error(`  - [${r.kind}] ${r.key}: ${r.count} (baseline ${r.allowed})`);
   }
   process.exit(1);
 }
 
 console.log(
-  `ESLint ratchet PASSED: ${totalErrors} errors (baseline ${baseline.totalErrors}), ${totalWarnings} warnings.`
+  `ESLint ratchet PASSED: ${totalErrors} errors (baseline ${baseline.totalErrors}), ${totalWarnings} warnings (baseline ${baseline.totalWarnings}).`
 );

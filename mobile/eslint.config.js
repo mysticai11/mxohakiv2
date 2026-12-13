@@ -36,6 +36,16 @@ module.exports = defineConfig([
     ignores: ['node_modules/**', '.expo/**', 'dist/**', 'android/**', 'ios/**'],
   },
   {
+    files: ['eslint.config.js'],
+    languageOptions: {
+      globals: {
+        __dirname: 'readonly',
+        require: 'readonly',
+        module: 'readonly',
+      },
+    },
+  },
+  {
     plugins: {
       'unused-imports': unusedImports,
     },
