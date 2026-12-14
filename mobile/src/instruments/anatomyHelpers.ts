@@ -445,7 +445,7 @@ export function formatMuscleInspectorCopy(
   if (!regionLabel || !recovery) {
     return {
       primaryLine: 'Tap any muscle to inspect',
-      secondaryLine: 'Drag horizontally or tap 90° to rotate 360°',
+      secondaryLine: 'Drag horizontally or tap 180° to flip',
       tier: null,
     };
   }

@@ -44,6 +44,11 @@ import {
 import { OdometerNumber } from './OdometerNumber';
 import { RecessedWell } from './RecessedWell';
 
+function workletNowMs(): number {
+  'worklet';
+  return Date.now();
+}
+
 export interface FlywheelStepperProps {
   readonly label?: string;
   readonly value: number;
@@ -233,7 +238,7 @@ export function FlywheelStepper({
       .failOffsetY([-14, 14])
       .onStart(() => {
         'worklet';
-        dragStartMsSV.value = Date.now();
+        dragStartMsSV.value = workletNowMs();
         dragTravelSV.value = 0;
         detentCountSV.value = 0;
         accumPxSV.value = 0;

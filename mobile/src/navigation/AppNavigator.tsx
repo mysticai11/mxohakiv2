@@ -95,9 +95,12 @@ function MiniBarLiveSubtitle(): React.ReactElement | null {
 
   useEffect(() => {
     if (!activeSession || activeSession.isPaused) return;
-    setNowMs(Date.now());
+    const kick = setTimeout(() => setNowMs(Date.now()), 0);
     const id = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(id);
+    return () => {
+      clearTimeout(kick);
+      clearInterval(id);
+    };
   }, [activeSession?.id, activeSession?.isPaused]);
 
   if (!activeSession) return null;

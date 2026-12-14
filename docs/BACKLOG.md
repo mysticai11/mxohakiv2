@@ -55,12 +55,12 @@
 
 ### Reliability and Data Safety
 
-5. **Vault backup encryption & auto-backup resolution (`vaultBackupService.ts`)**
-   - **Evidence:** `mobile/src/native/vaultBackupService.ts:96-170` (`registeredCryptoPort = null`, `isAutoBackupEnabled()` returns `false`); `.haki` exports are SHA-256 signed JSON rather than encrypted containers. Either wire a verified native crypto adapter (e.g., passkey/passphrase key derivation) or remove misleading UI hints until implemented.
+5. **Vault backup encryption & auto-backup resolution (`vaultBackupService.ts`)** *(UI copy verified honest)*
+   - **Evidence:** `mobile/src/native/vaultBackupService.ts:96-170` (`registeredCryptoPort = null`, `isAutoBackupEnabled()` returns `false`); `.haki` exports are SHA-256 signed JSON rather than encrypted containers. `SettingsVaultScreen.tsx` copy was audited and confirmed plain-English with zero misleading encryption or auto-backup claims; native encryption awaits future native crypto adapter approval.
    - **Effort:** `L` | **Risk:** High | **Owner approval required:** Yes (if adding a native crypto dependency or Android SAF folder permissions).
-6. **Triage & fix ESLint baseline correctness errors (`32` remaining baseline errors)**
-   - **Evidence:** Fixed `SettingsVaultScreen.tsx` (`refs` 2 + `preserve-manual-memoization` 1) in `c45ab70` (`35` → `32`). Remaining `mobile/eslint-baseline.json` items (`set-state-in-effect`: 17, `purity`: 13, `preserve-manual-memoization`: 2) are listed in `docs/AGENT_HANDOFF.md` §3.6.
-   - **Effort:** `M` | **Risk:** Medium | **Owner approval required:** No (split into small, test-backed bugfix PRs).
+6. **Triage & fix ESLint baseline correctness errors (`32` → `0`)** *(Done in `e49c62e`)*
+   - **Evidence:** Resolved all `32` React 19 hook correctness errors (`set-state-in-effect`: 17, `purity`: 13, `preserve-manual-memoization`: 2) without `eslint-disable` suppressions and lowered `mobile/eslint-baseline.json` to `0` errors / `299` warnings.
+   - **Effort:** `M` | **Risk:** Medium | **Owner approval required:** No.
 7. **Offline `ErrorUtils` local crash ring buffer** *(Done in `ebd8a6a`; device test pending)*
    - **Evidence:** Implemented `mobile/src/native/crashLog.ts` (50-entry `Paths.document/haki-crash-log.json` ring buffer) wired in `mobile/App.tsx` with pure Node tests in `phase2NativeCore.test.ts` (`11/11`).
    - **Effort:** `S` | **Risk:** Low | **Owner approval required:** No.
@@ -73,8 +73,8 @@
 9. **Eliminate remaining hardcoded colors & header padding drift** *(Done in `polish(tokens)`)*
    - **Evidence:** Replaced genuine UI chrome hex drift in `SlideToLogBar.tsx`, `MuscleBreakdownScreen.tsx`, and `ActiveWorkoutScreen.tsx:249` with `tokens.ts` palette values, and synced `TrainScreen.tsx:5` doc comment (`20` → `16`). Intentional `PosterStudioScreen` photo presets and `#000000` OLED Pocket Guard preserved.
    - **Effort:** `S` | **Risk:** Low | **Owner approval required:** No.
-10. **Tactile & audio feel tuning (device-dependent)**
-    - **Evidence:** Legacy `haptics.ts`, `audio.ts`, and `audioMap.ts` have been retired and tests migrated to `mobile/src/native/tactile.ts`. Remaining decision (requires phone): whether to adjust `setLatch`/`restComplete` cues or drop unused `air_glide.wav`.
+10. **Tactile & audio feel tuning (device-dependent)** *(`air_glide.wav` preload removed in `bf03d91`)*
+    - **Evidence:** Legacy `haptics.ts`, `audio.ts`, and `audioMap.ts` have been retired and `air_glide.wav` preload removed (`4` active players in `tactile.ts`). Remaining decision (requires phone): whether to adjust `setLatch`/`restComplete` cues on device.
     - **Effort:** `S` | **Risk:** Low | **Owner approval required:** No (test audio/haptics on device).
 11. **First closed-loop `/haki-ui-critique` pass (Dark Carbon, Daylight Paper, `font_scale 1.3`, WCAG 2.2 AA)**
     - **Evidence:** `.agents/skills/haki-ui-critique/SKILL.md` written; awaits `mobile-mcp` global config + Android emulator. Verify `accentInk` contrast, `maxFontSizeMultiplier`, and SC 2.5.7 drag-alternative taps.

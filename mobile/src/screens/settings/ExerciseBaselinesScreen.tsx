@@ -388,11 +388,14 @@ export function ExerciseBaselineEditSheetBody({
   const [seedPR, setSeedPR] = useState<boolean>(Boolean(existing?.seedPR));
   const [saving, setSaving] = useState<boolean>(false);
 
-  useEffect(() => {
+  const baselineSyncKey = `${exerciseId}|${existing?.seedPR ?? ''}|${existing?.workingReps ?? ''}|${initialDisplayWeight}`;
+  const [prevBaselineSyncKey, setPrevBaselineSyncKey] = useState<string>(baselineSyncKey);
+  if (prevBaselineSyncKey !== baselineSyncKey) {
+    setPrevBaselineSyncKey(baselineSyncKey);
     setDisplayWeight(initialDisplayWeight);
     setReps(existing?.workingReps ?? 8);
     setSeedPR(Boolean(existing?.seedPR));
-  }, [exerciseId, existing?.seedPR, existing?.workingReps, initialDisplayWeight]);
+  }
 
   const weightKg = useMemo(() => unitToKg(displayWeight, unit), [displayWeight, unit]);
   const est1RmKg = useMemo(() => computeE1RM(weightKg, reps), [reps, weightKg]);

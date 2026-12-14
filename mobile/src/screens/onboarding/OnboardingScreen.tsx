@@ -215,7 +215,7 @@ export function OnboardingScreen({
     logWeightEntry,
     name,
     onComplete,
-    profile?.customExercises,
+    profile,
     saving,
     setGymSetup,
     setOnboardingCompleted,

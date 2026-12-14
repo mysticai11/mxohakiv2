@@ -86,7 +86,7 @@ Derived strictly from `mobile/src/theme/tokens.ts`, `mobile/src/motion/tokens.ts
 ## 8. Sound Map (`mobile/src/native/tactile.ts`)
 - **Current Implementation:**
   - `TACTILE_AUDIO_MODE`: `interruptionMode: 'mixWithOthers'`, `playsInSilentMode: false`, `shouldPlayInBackground: false`, `allowsRecording: false`.
-  - Bundled WAVs (`mobile/assets/audio/`): `detent_tick.wav` (dual-voice `tickPool`), `steel_latch.wav`, `pr_chime.wav`, `air_glide.wav`, plus fallback/legacy `tick.wav`, `light.wav`, `medium.wav`, `heavy.wav`, `success.wav`.
+  - Bundled WAVs (`mobile/assets/audio/`): `detent_tick.wav` (dual-voice `tickPool`), `steel_latch.wav`, `pr_chime.wav` (`4` active players preloaded; unused `air_glide.wav` preload removed in `bf03d91`).
   - Gain scaling (`TACTILE_SOUND_LEVEL_GAIN`): `off: 0.0`, `subtle: 0.45`, `crisp: 0.78`. Retrigger guard: `35 ms` (`TACTILE_PLAYER_INFLIGHT_GUARD_MS`).
 - **Target Standard for New Work:**
   - Keep cues `< 300 ms`, preloaded, loudness-normalized with faded tails, gated by `soundLevel` (`Off / Subtle / Crisp`), non-interrupting (`mixWithOthers`), and routed solely through `tactile.ts`.
@@ -95,6 +95,6 @@ Derived strictly from `mobile/src/theme/tokens.ts`, `mobile/src/motion/tokens.ts
 
 ## 9. Observed Codebase Inconsistencies (Reported, Not Silently Changed)
 1. **Tokens:** Remaining intentional non-token hexes in `screens/` are limited to `PosterStudioScreen.tsx` (Dark/Paper poster export presets) and `ActiveWorkoutScreen.tsx` (`#000000` OLED Pocket Guard overlay). Genuine UI chrome drift (`SlideToLogBar.tsx`, `MuscleBreakdownScreen.tsx`, `ActiveWorkoutScreen.tsx` lock icon) and the `TrainScreen.tsx` header doc comment (`16`) have been aligned.
-2. **Motion:** Some `withTiming` calls omit `reduceMotion` (Reanimated 4 defaults omitted `reduceMotion` to `ReduceMotion.System`, and `ReducedMotionConfig` / `ReduceMotion.Never` have 0 occurrences, so it is not a bug). `AppNavigator.tsx` doc comment (`0.935`, `26`) was synced to `MOTION_THRESHOLDS` (`0.976`, `20`).
+2. **Motion:** All `withTiming` and `withSpring` calls now explicitly pass `reduceMotion: ReduceMotion.System` (`bf03d91`; `0` occurrences of `ReducedMotionConfig` or `ReduceMotion.Never`). `AppNavigator.tsx` doc comment (`0.935`, `26`) was synced to `MOTION_THRESHOLDS` (`0.976`, `20`).
 3. **Haptics:** Legacy `haptics.ts` adapter has been removed (`tactile.ts` is now the sole implementation). `setLatch` uses `medium`/`success` and `restComplete` uses `selection`+`impactLight` rather than `success`/`heavy` (requires device feel check before changing).
-4. **Sound:** Legacy `audio.ts`/`audioMap.ts` have been removed (`tactile.ts` is now the sole implementation). `air_glide.wav` is preloaded (`glidePlayer`) in `tactile.ts` but intentionally muted in `glide()` and `hydraulicRelease()`.
+4. **Sound:** Legacy `audio.ts`/`audioMap.ts` have been removed and the unused `air_glide.wav` preload was removed from `tactile.ts` in `bf03d91` (`4` active players).

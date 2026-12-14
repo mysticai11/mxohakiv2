@@ -213,8 +213,14 @@ export function SettingsVaultScreen({
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-    void refreshSafetySnapshot();
-  }, [refreshSafetySnapshot]);
+    let cancelled = false;
+    void readPreDestructiveRollbackSnapshot().then((snap) => {
+      if (!cancelled) setSafetySnapshot(snap);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleBackPress = useCallback(() => {
     tactile.navTap();

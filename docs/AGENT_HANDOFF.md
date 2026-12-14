@@ -64,6 +64,10 @@ npm run lint                       # Full ESLint output
 | `c45ab70` | Fixed `SettingsVaultScreen.tsx` `refs` (2) & `preserve-manual-memoization` (1); lowered ESLint baseline `35` → `32` | `tsc`: 0; `lint:ratchet`: PASS (`32`/`301`) |
 | `ebd8a6a` | Added offline 50-entry `ErrorUtils` crash ring buffer (`crashLog.ts`, `App.tsx`, `phase2NativeCore.test.ts`) | `tsc`: 0; `test:phase2`: 11/11; `lint:ratchet`: PASS |
 | *Metro + Docs* | Added `mobile/metro.config.js` (`inlineRequires: true`) & synced docs | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
+| `0d457cc` | Scoped EAS `preview` APK to `arm64-v8a,armeabi-v7a` with `--max-workers=2` and removed deprecated `edgeToEdgeEnabled`; EAS build `6e2e3d9d` `FINISHED` in `15m 33s` | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
+| `0461d40` | Migrated `MediaLibrary.Asset.create`, fixed `ActiveWorkoutScreen` dock/`Undo` clipping, Anodized Copper rig pin, `PreWorkoutPreviewSheet` wrapping, and `180°` Front ↔ Back anatomy flip | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS; `test:all`: 14/14 |
+| `bf03d91` | Dropped unused `air_glide.wav` preload (`4` players) and enforced explicit `reduceMotion: ReduceMotion.System` on all `withTiming` calls | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS (`32`/`299`); `test:all`: 14/14 |
+| `e49c62e` | Resolved all `32` React 19 ESLint hook correctness errors (`purity`, `set-state-in-effect`, `preserve-manual-memoization`) and lowered baseline to `0` | Parity: 0; `tsc`: 0; `lint:ratchet`: PASS (`0`/`299`); `test:all`: 14/14 |
 
 **Vite `GEMINI_API_KEY` audit (read-only):** `GEMINI_API_KEY` appears ONLY in `.env.example` — NOT referenced in `vite.config.ts` or `src/` — so it is **not** injected into the client bundle. No `.env` or secret files are tracked or staged.
 
@@ -102,7 +106,7 @@ npm run lint                       # Full ESLint output
 ### 3.4 Vault Backup Encryption & Auto-Backup Stubs (`mobile/src/native/vaultBackupService.ts`)
 - `registeredCryptoPort` is never registered on mobile (`encryptNative()` returns `'unsupported'`).
 - `isAutoBackupEnabled()` returns `false` and `runAutoBackupIfConfigured()` returns `'unsupported'`.
-- Mobile `.haki` exports are currently SHA-256 signed plaintext JSON, not encrypted archives.
+- Mobile `.haki` exports are currently SHA-256 signed plaintext JSON, not encrypted archives. `SettingsVaultScreen.tsx` copy was audited and confirmed honest & plain-English (no misleading encryption or auto-backup claims).
 
 ### 3.5 Oversized Files Requiring Future Phased Splits
 - `mobile/src/screens/workout/ActiveWorkoutScreen.tsx` (~3,400 LOC)
@@ -115,39 +119,14 @@ npm run lint                       # Full ESLint output
 ### 3.7 Design System Inconsistencies (`docs/DESIGN.md` §9)
 - **Tokens:** Genuine UI chrome hex drift (`SlideToLogBar.tsx`, `MuscleBreakdownScreen.tsx`, `ActiveWorkoutScreen.tsx:249`) and `TrainScreen.tsx:5` doc comment (`16`) resolved; intentional `PosterStudioScreen` presets and `#000000` OLED Pocket Guard remain.
 - **Motion:** Some `withTiming` calls omit `reduceMotion` (defaults to `ReduceMotion.System` in Reanimated 4; `0` hits for `ReducedMotionConfig` or `ReduceMotion.Never`).
-- **Haptics & Sound:** Legacy `haptics.ts`, `audio.ts`, and `audioMap.ts` are retired (`tactile.ts` is the sole facade); preloaded `air_glide.wav` is intentionally muted in `tactile.ts`; `setLatch`/`restComplete` feel tuning awaits device verification.
+- **Haptics & Sound:** Legacy `haptics.ts`, `audio.ts`, and `audioMap.ts` are retired (`tactile.ts` is the sole facade); unused `air_glide.wav` preload was removed (`4` active players); `setLatch`/`restComplete` feel tuning awaits device verification.
 
 ### 3.8 Backlog, Third-Party Audit & Global Skills (`docs/BACKLOG.md`)
 - Installed approved global skills (`react-native-best-practices` @ `59e9d174`, `expo-animation` @ `6ec5639d`) to `~/.gemini/antigravity/skills/` (skipped `expo-design-system`).
 - Mirrored 10 project skills in `.agents/skills/` ↔ `.claude/skills/`. Slash-command skills `/verify` and `/plan-split` live in `.agents/skills/{verify,plan-split}/SKILL.md`.
 
-### 3.6 ESLint Triage List (32 Errors Total in `mobile/eslint-baseline.json`)
-(`set-state-in-effect`: 17, `purity`: 13, `preserve-manual-memoization`: 2)
-
-- **`react-hooks/set-state-in-effect` (17):**
-  - `src/kit/PhysicsSheet.tsx:140`
-  - `src/navigation/AppNavigator.tsx:98`
-  - `src/navigation/Phase5OverlayHost.tsx:305`, `555`
-  - `src/screens/history/HistorySheets.tsx:88`
-  - `src/screens/programs/ProgramSheets.tsx:442`
-  - `src/screens/programs/ProgramsScreen.tsx:154`
-  - `src/screens/programs/SplitBalanceDiffSheet.tsx:184`
-  - `src/screens/settings/ExerciseBaselinesScreen.tsx:392`
-  - `src/screens/settings/SettingsVaultScreen.tsx:216`
-  - `src/screens/train/TrainScreen.tsx:78`
-  - `src/screens/workout/ActiveWorkoutScreen.tsx:136`, `988`, `993`, `1004`, `1020`
-  - `src/state/useRestTimer.ts:81`
-- **`react-hooks/purity` (13):**
-  - `src/kit/FlywheelStepper.tsx:236`
-  - `src/motion/RootTouchObserver.tsx:47`, `55`
-  - `src/screens/history/HistorySheets.tsx:96`
-  - `src/screens/history/WorkoutDetailScreen.tsx:239` (x2)
-  - `src/screens/train/MuscleBreakdownScreen.tsx:84`
-  - `src/screens/train/TrainSheets.tsx:63`
-  - `src/screens/workout/ActiveWorkoutScreen.tsx:1259`
-  - `src/screens/workout/FinishWorkoutSheet.tsx:53`
-  - `src/screens/workout/PreWorkoutPreviewSheet.tsx:271`, `525`
-  - `src/screens/workout/WorkoutSubSheets.tsx:329`
+### 3.6 ESLint Triage List (`0` Errors, `299` Warnings in `mobile/eslint-baseline.json`)
+- All `32` React 19 hook correctness errors (`set-state-in-effect`, `purity`, `preserve-manual-memoization`) were resolved in `e49c62e` without `eslint-disable` suppressions (`0` errors, `299` warnings).
 
 ---
 

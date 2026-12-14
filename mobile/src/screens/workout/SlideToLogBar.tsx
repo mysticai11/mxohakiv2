@@ -87,9 +87,9 @@ export function SlideToLogBar({
   // Always snap thumb cleanly back to resting origin if mode changes to Update / disabled
   useEffect(() => {
     if (isCompleted || disabled) {
-      dragXSV.value = withTiming(0, { duration: 150 });
-      pressSV.value = withTiming(0, { duration: 120 });
-      recoilSV.value = withTiming(0, { duration: 120 });
+      dragXSV.value = withTiming(0, { duration: 150, reduceMotion: ReduceMotion.System });
+      pressSV.value = withTiming(0, { duration: 120, reduceMotion: ReduceMotion.System });
+      recoilSV.value = withTiming(0, { duration: 120, reduceMotion: ReduceMotion.System });
       crossedSnapSV.value = 0;
     }
   }, [crossedSnapSV, disabled, dragXSV, isCompleted, pressSV, recoilSV]);
@@ -210,7 +210,7 @@ export function SlideToLogBar({
       .onFinalize(() => {
         'worklet';
         crossedSnapSV.value = 0;
-        dragXSV.value = withTiming(0, { duration: 165, easing: Easing.out(Easing.cubic) });
+        dragXSV.value = withTiming(0, { duration: 165, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System });
         thumbSmearSV.value = withSpring(0, SPRING_PRESETS.pressReleaseQuick);
         pressSV.value = withSpring(0, SPRING_PRESETS.pressReleaseHeavy);
       });

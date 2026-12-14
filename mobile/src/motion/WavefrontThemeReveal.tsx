@@ -35,6 +35,7 @@ import Animated, {
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
+  ReduceMotion,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -177,6 +178,7 @@ export function WavefrontThemeReveal({
         {
           duration: MOTION_DURATIONS.themeCrossfadeFallbackMs,
           easing: Easing.out(Easing.cubic),
+          reduceMotion: ReduceMotion.System,
         },
         (finished) => {
           'worklet';
@@ -267,6 +269,7 @@ export function WavefrontThemeReveal({
             {
               duration: MOTION_DURATIONS.wavefrontRevealMs,
               easing: Easing.out(Easing.cubic),
+              reduceMotion: ReduceMotion.System,
             },
             (finished) => {
               'worklet';

@@ -46,6 +46,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
   interpolate,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -304,12 +305,14 @@ export function Phase5OverlayProvider({
   const hasSessionOrSummary = useActiveSessionStore(
     (s) => s.activeSession !== null || s.lastCompletedSummary !== null
   );
-  useEffect(() => {
+  const [prevHasSession, setPrevHasSession] = useState(hasSessionOrSummary);
+  if (prevHasSession !== hasSessionOrSummary) {
+    setPrevHasSession(hasSessionOrSummary);
     if (!hasSessionOrSummary && isWorkoutExpanded) {
       setIsPocketGuardLocked(false);
       setIsWorkoutExpanded(false);
     }
-  }, [hasSessionOrSummary, isWorkoutExpanded]);
+  }
 
   useEffect(() => {
     return registerOverlayResetHandler(() => {
@@ -503,13 +506,13 @@ export function Phase5OverlayHost({
       setKeyboardHeight(h);
       if (isIOS) {
         const lift = h > 0 ? Math.max(0, h - insets.bottom) : 0;
-        keyboardLiftSV.value = withTiming(lift, { duration: 220 });
+        keyboardLiftSV.value = withTiming(lift, { duration: 220, reduceMotion: ReduceMotion.System });
       }
     });
     const hideSub = Keyboard.addListener(hideEvent, () => {
       setKeyboardHeight(0);
       if (isIOS) {
-        keyboardLiftSV.value = withTiming(0, { duration: 220 });
+        keyboardLiftSV.value = withTiming(0, { duration: 220, reduceMotion: ReduceMotion.System });
       }
     });
     return () => {
@@ -551,15 +554,22 @@ export function Phase5OverlayHost({
 
   const lastImmediateNonceRef = useRef<number>(immediateCloseNonce);
 
+  const [prevActiveSheet, setPrevActiveSheet] = useState(activeSheet);
+  if (activeSheet && activeSheet !== prevActiveSheet) {
+    setPrevActiveSheet(activeSheet);
+    setRenderedSheet(activeSheet);
+    setIsVisible(true);
+  } else if (!activeSheet && prevActiveSheet) {
+    setPrevActiveSheet(null);
+  }
+
   useEffect(() => {
     if (activeSheet) {
       if (!isVisible) {
         translateYSV.value = windowHeight;
       }
-      setRenderedSheet(activeSheet);
-      setIsVisible(true);
       translateYSV.value = withSpring(0, SPRING_PRESETS.settle);
-      backdropSV.value = withTiming(1, { duration: 190 });
+      backdropSV.value = withTiming(1, { duration: 190, reduceMotion: ReduceMotion.System });
       motionDepth.sheetProgress.value = withSpring(1, SPRING_PRESETS.settle);
     } else if (isVisible) {
       Keyboard.dismiss();
@@ -576,7 +586,7 @@ export function Phase5OverlayHost({
       }
       translateYSV.value = withTiming(
         Math.max(sheetHeightSV.value + 80, windowHeight * 0.8),
-        { duration: 220 },
+        { duration: 220, reduceMotion: ReduceMotion.System },
         (finished) => {
           'worklet';
           if (finished) {
@@ -584,10 +594,10 @@ export function Phase5OverlayHost({
           }
         }
       );
-      backdropSV.value = withTiming(0, { duration: 180 });
+      backdropSV.value = withTiming(0, { duration: 180, reduceMotion: ReduceMotion.System });
       // Only reset shared Layer 0 recession when BOTH portals are closed
       if (!useSheetStore.getState().activeSheet) {
-        motionDepth.sheetProgress.value = withTiming(0, { duration: 210 });
+        motionDepth.sheetProgress.value = withTiming(0, { duration: 210, reduceMotion: ReduceMotion.System });
       }
     }
   }, [
@@ -655,7 +665,7 @@ export function Phase5OverlayHost({
             scheduleOnRN(dismissNow);
           } else {
             translateYSV.value = withSpring(0, SPRING_PRESETS.settle);
-            backdropSV.value = withTiming(1, { duration: 160 });
+            backdropSV.value = withTiming(1, { duration: 160, reduceMotion: ReduceMotion.System });
             motionDepth.sheetProgress.value = withSpring(1, SPRING_PRESETS.settle);
           }
         }),

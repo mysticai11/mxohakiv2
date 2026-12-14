@@ -73,9 +73,7 @@ import {
   getRegionsForQuadrant,
   projectTouchToAnatomyQuadrant,
   resolveAnatomyMuscleStyle,
-  resolveAnatomyQuadrant,
   resolveAnatomyQuadrantHitFallback,
-  snapAnatomyAngleToQuadrant,
   type AnatomyMuscleVisualStyle,
   type AnyAnatomyRegionSpec,
 } from './anatomyHelpers';
@@ -254,7 +252,7 @@ export const SculptedAnatomyStage = React.memo(function SculptedAnatomyStage({
   hideInspectorBar = false,
   initialSide = 'front',
   stageHeight = 308,
-  subtitle = 'Drag 360°',
+  subtitle = 'Drag 180°',
 }: SculptedAnatomyStageProps): React.ReactElement {
   const { palette, isDark } = useTheme();
   const themeMode = isDark ? 'dark' : 'light';
@@ -312,24 +310,24 @@ export const SculptedAnatomyStage = React.memo(function SculptedAnatomyStage({
     [pathTransform.scaleX, pathTransform.scaleY]
   );
 
-  const notifyQuadrantTick = useCallback((nextQ: AnatomyQuadrant) => {
+  const notifyQuadrantTick = useCallback((nextQ: AnatomySide) => {
     setVisibleQuadrant(nextQ);
-    tactile.glide(nextQ === 'back' || nextQ === 'right');
+    tactile.glide(nextQ === 'back');
   }, []);
 
-  // Continuous 360° quadrant crossing handoff (Front 0° ↔ Right 90° ↔ Back 180° ↔ Left 270°)
+  // Continuous 180° Front ↔ Back flip handoff
   useAnimatedReaction(
-    () => resolveAnatomyQuadrant(flipDeg.value),
-    (nextQuadrant, prevQuadrant) => {
-      if (prevQuadrant !== null && nextQuadrant !== prevQuadrant) {
-        scheduleOnRN(notifyQuadrantTick, nextQuadrant);
+    () => (Math.cos((flipDeg.value * Math.PI) / 180) >= 0 ? 'front' : 'back') as AnatomySide,
+    (nextSide, prevSide) => {
+      if (prevSide !== null && nextSide !== prevSide) {
+        scheduleOnRN(notifyQuadrantTick, nextSide);
       }
     }
   );
 
   const handleRotateStep = useCallback(() => {
-    const snapped = snapAnatomyAngleToQuadrant(flipDeg.value);
-    const target = snapped + 90;
+    const snapped = Math.round(flipDeg.value / 180) * 180;
+    const target = snapped + 180;
     flipDeg.value = withSpring(target, FLIP_SPRING);
   }, [flipDeg]);
 
@@ -421,7 +419,7 @@ export const SculptedAnatomyStage = React.memo(function SculptedAnatomyStage({
       .onEnd((e) => {
         'worklet';
         const projected = flipDeg.value + e.velocityX * 0.11;
-        const target = snapAnatomyAngleToQuadrant(projected);
+        const target = Math.round(projected / 180) * 180;
         flipDeg.value = withSpring(target, FLIP_SPRING);
       });
 
@@ -447,10 +445,9 @@ export const SculptedAnatomyStage = React.memo(function SculptedAnatomyStage({
   const flipGroupTransform = useDerivedValue(() => {
     'worklet';
     const raw = flipDeg.value;
-    const snappedCenter = Math.round(raw / 90) * 90;
+    const snappedCenter = Math.round(raw / 180) * 180;
     const localOffsetRad = ((raw - snappedCenter) * Math.PI) / 180;
-    // Continuous volumetric foreshortening: 1.0 at cardinal face, ~0.72 at 45° quadrant handoff
-    const sx = Math.max(0.68, Math.cos(localOffsetRad));
+    const sx = Math.max(0.06, Math.abs(Math.cos(localOffsetRad)));
     const tx = Math.sin(localOffsetRad) * 6;
     return [{ translateX: tx }, { scaleX: sx }];
   });
@@ -556,11 +553,11 @@ export const SculptedAnatomyStage = React.memo(function SculptedAnatomyStage({
 
         <View style={styles.headerRightStack}>
           <TactileButton
-            label="90°"
+            label="180°"
             variant="chip"
             size="sm"
             leftIcon={<RotateCw size={13} strokeWidth={2.1} color={palette.textSecondary} />}
-            accessibilityLabel={`Rotate anatomy 90 degrees from ${ANATOMY_QUADRANT_LABELS[visibleQuadrant]}`}
+            accessibilityLabel={`Flip anatomy 180 degrees from ${ANATOMY_QUADRANT_LABELS[visibleQuadrant]}`}
             onPress={handleRotateStep}
           />
           {onOpenBreakdown ? (

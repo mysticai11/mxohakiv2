@@ -149,15 +149,14 @@ export function ProgramsScreen({
     }
   }, [isActive, subTab]);
 
-  useEffect(() => {
-    if (!program) {
-      setSelectedDayId(null);
-      return;
+  if (!program && selectedDayId !== null) {
+    setSelectedDayId(null);
+  } else if (program && (!selectedDayId || !program.days.some((d) => d.id === selectedDayId))) {
+    const fallbackId = program.days[0]?.id ?? null;
+    if (fallbackId !== selectedDayId) {
+      setSelectedDayId(fallbackId);
     }
-    if (!selectedDayId || !program.days.some((d) => d.id === selectedDayId)) {
-      setSelectedDayId(program.days[0]?.id ?? null);
-    }
-  }, [program, selectedDayId]);
+  }
 
   useEffect(() => {
     return () => {

@@ -437,12 +437,15 @@ export function LiftDossierSheetBody({
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [exerciseId]);
 
-  useEffect(() => {
+  const baselineSyncKey = `${exerciseId}|${savedBaseline?.workingWeightKg ?? ''}|${savedBaseline?.workingReps ?? ''}|${unit}`;
+  const [prevBaselineSyncKey, setPrevBaselineSyncKey] = useState<string>(baselineSyncKey);
+  if (prevBaselineSyncKey !== baselineSyncKey) {
+    setPrevBaselineSyncKey(baselineSyncKey);
     const kg = savedBaseline?.workingWeightKg;
     setWeightText(kg && kg > 0 ? formatLoadNumber(kgToUnit(kg, unit)) : '');
     setRepsDraft(savedBaseline?.workingReps ?? 8);
     setBaselineNotice(null);
-  }, [exerciseId, savedBaseline?.workingWeightKg, savedBaseline?.workingReps, unit]);
+  }
 
   const parsedWeightUnit = useMemo(() => {
     const n = Number(weightText.replace(',', '.').trim());

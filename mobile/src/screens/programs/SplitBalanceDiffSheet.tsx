@@ -39,6 +39,7 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withSequence,
+  ReduceMotion,
   withTiming,
 } from 'react-native-reanimated';
 import {
@@ -130,17 +131,18 @@ export function SplitBalanceDiffSheet({
       progressPctSV.value = withTiming(targetPct, {
         duration: 210,
         easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
       });
       sparkScaleSV.value = withRepeat(
         withSequence(
-          withTiming(1.08, { duration: 420, easing: Easing.inOut(Easing.ease) }),
-          withTiming(0.96, { duration: 420, easing: Easing.inOut(Easing.ease) })
+          withTiming(1.08, { duration: 420, easing: Easing.inOut(Easing.ease), reduceMotion: ReduceMotion.System }),
+          withTiming(0.96, { duration: 420, easing: Easing.inOut(Easing.ease), reduceMotion: ReduceMotion.System })
         ),
         -1,
         true
       );
     } else {
-      sparkScaleSV.value = withTiming(1, { duration: 160 });
+      sparkScaleSV.value = withTiming(1, { duration: 160, reduceMotion: ReduceMotion.System });
     }
   }, [phase, progressPctSV, sparkScaleSV]);
 
@@ -181,24 +183,33 @@ export function SplitBalanceDiffSheet({
 
     // Once initial calibration finishes, style override or background updates never re-flash the 540ms loader
     if (overrideStyle !== null) {
-      setPhase((cur) => transitionCalibrationPhase(cur, { type: 'OVERRIDE_STYLE' }));
+      const tPhase = setTimeout(() => {
+        setPhase((cur) => transitionCalibrationPhase(cur, { type: 'OVERRIDE_STYLE' }));
+      }, 0);
       const tOverride = setTimeout(() => {
         tactile.calibrationStep(2);
         computeNow();
       }, 180);
-      return () => clearTimeout(tOverride);
+      return () => {
+        clearTimeout(tPhase);
+        clearTimeout(tOverride);
+      };
     }
 
     if (hasCompletedInitialCalibrationRef.current) {
-      computeNow();
-      return;
+      const tImmediate = setTimeout(() => {
+        computeNow();
+      }, 0);
+      return () => clearTimeout(tImmediate);
     }
 
     // Precision 540ms Warm Copper calibration cadence (150ms -> 340ms -> 540ms)
-    setPhase((cur) =>
-      transitionCalibrationPhase(cur, { type: 'OPEN_CALIBRATE', skipAnimation: false })
-    );
-    tactile.calibrationStep(0);
+    const tStart = setTimeout(() => {
+      setPhase((cur) =>
+        transitionCalibrationPhase(cur, { type: 'OPEN_CALIBRATE', skipAnimation: false })
+      );
+      tactile.calibrationStep(0);
+    }, 0);
 
     const t1 = setTimeout(() => {
       tactile.calibrationStep(1);
@@ -217,6 +228,7 @@ export function SplitBalanceDiffSheet({
     }, 540);
 
     return () => {
+      clearTimeout(tStart);
       clearTimeout(t1);
       clearTimeout(t2);
       clearTimeout(t3);

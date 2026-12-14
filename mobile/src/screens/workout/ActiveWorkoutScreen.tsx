@@ -60,6 +60,7 @@ import Animated, {
   FadeIn,
   FadeOut,
   cancelAnimation,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
@@ -116,6 +117,11 @@ import {
  * Isolated Wake-Lock Leaf (Mounted ONLY While Active Session Is Expanded)
  * ─────────────────────────────────────────────────────────────────────────── */
 
+function workletNowMs(): number {
+  'worklet';
+  return Date.now();
+}
+
 function WorkoutWakeLock(): null {
   useKeepAwake('haki-active-workout');
   return null;
@@ -134,9 +140,12 @@ const ActiveElapsedClock = React.memo(function ActiveElapsedClock(): React.React
 
   useEffect(() => {
     if (!activeSession || activeSession.isPaused) return;
-    setNowMs(Date.now());
+    const kick = setTimeout(() => setNowMs(Date.now()), 0);
     const id = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(id);
+    return () => {
+      clearTimeout(kick);
+      clearInterval(id);
+    };
   }, [activeSession?.id, activeSession?.isPaused]);
 
   if (!activeSession) return null;
@@ -679,7 +688,7 @@ const RestVernierHairline = React.memo(function RestVernierHairline(): React.Rea
         ? 1
         : Math.max(0, Math.min(1, rest.progressFraction))
       : 0;
-    vernierProgressSV.value = withTiming(targetProgress, { duration: 220 });
+    vernierProgressSV.value = withTiming(targetProgress, { duration: 220, reduceMotion: ReduceMotion.System });
   }, [rest.hasTimer, rest.isExpired, rest.progressFraction, vernierProgressSV]);
 
   const vernierFillStyle = useAnimatedStyle(() => {
@@ -992,15 +1001,42 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
     ? (exerciseStickyNotes[activeExercise.exerciseId] ?? '')
     : '';
 
-  useEffect(() => {
+  const pinSyncKey = `${activeExercise?.exerciseId ?? ''}|${savedPin}`;
+  const [prevPinSyncKey, setPrevPinSyncKey] = useState<string>(pinSyncKey);
+  if (prevPinSyncKey !== pinSyncKey) {
+    setPrevPinSyncKey(pinSyncKey);
     setPinDraft(savedPin);
     setEditingPin(false);
-  }, [activeExercise?.exerciseId, savedPin]);
+  }
 
-  useEffect(() => {
+  const noteSyncKey = `${activeExercise?.exerciseId ?? ''}|${savedNote}`;
+  const [prevNoteSyncKey, setPrevNoteSyncKey] = useState<string>(noteSyncKey);
+  if (prevNoteSyncKey !== noteSyncKey) {
+    setPrevNoteSyncKey(noteSyncKey);
     setNoteDraft(savedNote);
     setNoteOpen(false);
-  }, [activeExercise?.exerciseId, savedNote]);
+  }
+
+  const setFocusKey = `${safeExIdx}|${safeSetIdx}|${activeSet?.id ?? ''}`;
+  const [prevSetFocusKey, setPrevSetFocusKey] = useState<string>(setFocusKey);
+  if (prevSetFocusKey !== setFocusKey) {
+    setPrevSetFocusKey(setFocusKey);
+    setOptimisticWeightDisplay(null);
+    setOptimisticReps(null);
+    setEditingWeight(false);
+    setEditingReps(false);
+    setZeroLoadHint(null);
+  }
+
+  const [prevExIdxState, setPrevExIdxState] = useState<number>(safeExIdx);
+  if (prevExIdxState !== safeExIdx) {
+    setPrevExIdxState(safeExIdx);
+    const isAutoAdvanceDestination =
+      lastLoggedSetCursor?.autoAdvancedToExerciseIndex === safeExIdx;
+    if (!isAutoAdvanceDestination) {
+      setUndoVisible(false);
+    }
+  }
 
   const prevExIdxRef = useRef<number>(safeExIdx);
   useEffect(() => {
@@ -1009,11 +1045,6 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
 
   useEffect(() => {
     flushPendingSetWrite();
-    setOptimisticWeightDisplay(null);
-    setOptimisticReps(null);
-    setEditingWeight(false);
-    setEditingReps(false);
-    setZeroLoadHint(null);
   }, [flushPendingSetWrite, safeExIdx, safeSetIdx, activeSet?.id]);
 
   // Clear stale cross-exercise Undo whisper & expired Rest Complete banner on manual switches,
@@ -1025,7 +1056,6 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
       const isAutoAdvanceDestination =
         lastLoggedSetCursor?.autoAdvancedToExerciseIndex === safeExIdx;
       if (!isAutoAdvanceDestination) {
-        setUndoVisible(false);
         clearUndoBanner();
       }
       dismissRestIfExpired();
@@ -1264,7 +1294,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
       .failOffsetY([-14, 14])
       .onBegin(() => {
         'worklet';
-        scrubStartMsSV.value = Date.now();
+        scrubStartMsSV.value = workletNowMs();
         scrubTravelSV.value = 0;
         scrubDetentsSV.value = 0;
         scrubAccumPxSV.value = 0;
@@ -1331,10 +1361,10 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
       setZeroLoadHint(null);
     }, 2200);
     ctaShakeX.value = withSequence(
-      withTiming(-5, { duration: 48 }),
-      withTiming(5, { duration: 54 }),
-      withTiming(-4, { duration: 52 }),
-      withTiming(4, { duration: 48 }),
+      withTiming(-5, { duration: 48, reduceMotion: ReduceMotion.System }),
+      withTiming(5, { duration: 54, reduceMotion: ReduceMotion.System }),
+      withTiming(-4, { duration: 52, reduceMotion: ReduceMotion.System }),
+      withTiming(4, { duration: 48, reduceMotion: ReduceMotion.System }),
       withSpring(0, SPRING_PRESETS.recoil)
     );
   }, [ctaShakeX]);
@@ -2324,8 +2354,11 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
             />
           </TactilePressable>
         ) : null}
+      </ScrollView>
 
-        {/* All Sets Done Bar */}
+      {/* Dedicated Non-Overlapping Bottom Status Dock (Session Complete + Compact Rest Pill + 6s Undo Pill) */}
+      <View style={styles.bottomStatusDock}>
+        {/* All Sets Done Bar — pinned above Rest/Undo so it is never clipped by ScrollView */}
         {allSetsDoneInWorkout ? (
           <TactilePressable
             onPress={() => {
@@ -2351,10 +2384,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
             <Check size={18} strokeWidth={2.5} color={palette.accentBright} />
           </TactilePressable>
         ) : null}
-      </ScrollView>
 
-      {/* Dedicated Non-Overlapping Bottom Status Dock (Compact Rest Pill + 6s Undo Pill — NEVER over title) */}
-      <View style={styles.bottomStatusDock}>
         <RestTimerPillLeaf />
 
           {undoVisible &&
@@ -3092,6 +3122,8 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   whisperText: {
+    flex: 1,
+    flexShrink: 1,
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 12.5,
   },
@@ -3099,6 +3131,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
+    flexShrink: 0,
   },
   whisperUndoText: {
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,

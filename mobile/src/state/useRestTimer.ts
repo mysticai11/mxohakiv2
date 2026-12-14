@@ -78,11 +78,16 @@ export function useRestTimer(): UseRestTimerResult {
       return;
     }
     activeEndsAtRef.current = endsAtMs;
-    setNowMs(Date.now());
+    const kick = setTimeout(() => {
+      setNowMs(Date.now());
+    }, 0);
     const id = setInterval(() => {
       setNowMs(Date.now());
     }, 250);
-    return () => clearInterval(id);
+    return () => {
+      clearTimeout(kick);
+      clearInterval(id);
+    };
   }, [hasTimer, endsAtMs]);
 
   const snap = computeRestTimerSnapshot(restTimer, nowMs);
