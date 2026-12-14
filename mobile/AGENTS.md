@@ -59,3 +59,6 @@ Run `/verify` (or the four commands: `check:parity`, `typecheck`, `test:all`, `l
 - Always mirror new `migrations.ts` tables into `EMERGENCY_DUMP_TABLES` (`sqliteDatabase.ts`).
 - Never declare unused `FOREGROUND_SERVICE*` permissions in `mobile/app.json`.
 - `.git/hooks/*` scripts must resolve the repo root via `git rev-parse --show-toplevel`, not relative to `BASH_SOURCE[0]`.
+- Use `MediaLibrary.Asset.create(uri)` instead of deprecated `MediaLibrary.createAssetAsync` in Expo SDK 58.
+- Pin `SESSION COMPLETE` / bottom action bars outside `<ScrollView>` above `bottomStatusDock`, and give `flex: 1, flexShrink: 1` to toast text beside an `Undo` action.
+- Use `useState(() => Date.now())` (never `useMemo(() => Date.now(), [])`) for render-pure timestamps, and pass `reduceMotion: ReduceMotion.System` on all `withTiming`/`withSpring` calls.
