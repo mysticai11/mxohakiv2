@@ -1497,7 +1497,7 @@ export function PosterStudioScreen({
         <View style={styles.footerActionRow}>
           <View style={styles.footerActionCol}>
             <TactileButton
-              label={busyAction === 'save' ? 'Saving…' : 'Save to Gallery'}
+              label={busyAction === 'save' ? 'Saving…' : 'Save Photo'}
               variant="secondary"
               size="lg"
               fullWidth

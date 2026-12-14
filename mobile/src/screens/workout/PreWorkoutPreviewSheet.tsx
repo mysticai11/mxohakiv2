@@ -170,7 +170,7 @@ function DraftExerciseCard({
       <View style={styles.cardRow2}>
         <View style={styles.cardMetaCol}>
           <Text
-            numberOfLines={1}
+            numberOfLines={2}
             maxFontSizeMultiplier={1.25}
             style={[styles.cardMetaText, { color: palette.textMuted }]}
           >
@@ -1118,12 +1118,12 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     borderWidth: 1,
     height: 34,
-    paddingHorizontal: 4,
-    gap: 6,
+    paddingHorizontal: 2,
+    gap: 2,
     flexShrink: 0,
   },
   setStepBtn: {
-    width: 28,
+    width: 26,
     height: 28,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1131,7 +1131,7 @@ const styles = StyleSheet.create({
   setStepLabel: {
     fontFamily: NATIVE_FONT_FAMILY.monoSemiBold,
     fontSize: 12,
-    minWidth: 46,
+    minWidth: 42,
     textAlign: 'center',
   },
   stickyFooter: {

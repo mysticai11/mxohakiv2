@@ -2324,8 +2324,11 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
             />
           </TactilePressable>
         ) : null}
+      </ScrollView>
 
-        {/* All Sets Done Bar */}
+      {/* Dedicated Non-Overlapping Bottom Status Dock (Session Complete + Compact Rest Pill + 6s Undo Pill) */}
+      <View style={styles.bottomStatusDock}>
+        {/* All Sets Done Bar — pinned above Rest/Undo so it is never clipped by ScrollView */}
         {allSetsDoneInWorkout ? (
           <TactilePressable
             onPress={() => {
@@ -2351,10 +2354,7 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
             <Check size={18} strokeWidth={2.5} color={palette.accentBright} />
           </TactilePressable>
         ) : null}
-      </ScrollView>
 
-      {/* Dedicated Non-Overlapping Bottom Status Dock (Compact Rest Pill + 6s Undo Pill — NEVER over title) */}
-      <View style={styles.bottomStatusDock}>
         <RestTimerPillLeaf />
 
           {undoVisible &&
@@ -3092,6 +3092,8 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   whisperText: {
+    flex: 1,
+    flexShrink: 1,
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 12.5,
   },
@@ -3099,6 +3101,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
+    flexShrink: 0,
   },
   whisperUndoText: {
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,

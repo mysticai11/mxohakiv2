@@ -556,10 +556,10 @@ export async function saveImageToGallery(uri: string): Promise<SaveGalleryResult
       };
     }
 
-    const asset = await MediaLibrary.createAssetAsync(target.uri);
+    const asset = await MediaLibrary.Asset.create(target.uri);
     return {
       status: 'saved',
-      assetUri: asset?.uri ?? target.uri,
+      assetUri: asset?.id ?? target.uri,
       message: 'Saved to Photos.',
     };
   } catch (err) {
