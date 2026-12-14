@@ -54,11 +54,10 @@ export interface TactilePlayerLike {
   remove(): void;
 }
 
-export type TactileAssetSlot = 'detent_tick' | 'air_glide' | 'steel_latch' | 'pr_chime';
+export type TactileAssetSlot = 'detent_tick' | 'steel_latch' | 'pr_chime';
 
 export interface TactileBundledAssets {
   readonly detent_tick: number;
-  readonly air_glide: number;
   readonly steel_latch: number;
   readonly pr_chime: number;
 }
@@ -140,15 +139,6 @@ function loadBundledAudioAssets(): TactileBundledAssets {
     detentTick = require('../../assets/audio/tick.wav') as number;
   }
 
-  let airGlide: number;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    airGlide = require('../../assets/audio/air_glide.wav') as number;
-  } catch {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    airGlide = require('../../assets/audio/light.wav') as number;
-  }
-
   let steelLatch: number;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -169,7 +159,6 @@ function loadBundledAudioAssets(): TactileBundledAssets {
 
   return {
     detent_tick: detentTick,
-    air_glide: airGlide,
     steel_latch: steelLatch,
     pr_chime: prChime,
   };
@@ -187,7 +176,6 @@ let nowProvider: () => number = () => Date.now();
 
 let tickPool: TactilePlayerLike[] = [];
 let tickVoiceCursor = 0;
-let glidePlayer: TactilePlayerLike | null = null;
 let latchPlayer: TactilePlayerLike | null = null;
 let chimePlayer: TactilePlayerLike | null = null;
 
@@ -378,9 +366,6 @@ export function disposeTactile(): void {
   tickPool = [];
   tickVoiceCursor = 0;
 
-  safeRemove(glidePlayer);
-  glidePlayer = null;
-
   safeRemove(latchPlayer);
   latchPlayer = null;
 
@@ -410,9 +395,6 @@ export async function preloadTactile(): Promise<void> {
       const tickB = driver.createPlayer('detent_tick');
       tickB.volume = initialVol;
       tickPool.push(tickB);
-
-      glidePlayer = driver.createPlayer('air_glide');
-      glidePlayer.volume = initialVol;
 
       latchPlayer = driver.createPlayer('steel_latch');
       latchPlayer.volume = initialVol;

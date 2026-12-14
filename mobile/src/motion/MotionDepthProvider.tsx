@@ -20,6 +20,7 @@ import {
   SensorType,
   useAnimatedReaction,
   useAnimatedSensor,
+  ReduceMotion,
   useReducedMotion,
   useSharedValue,
   withSequence,
@@ -212,10 +213,12 @@ export function MotionDepthProvider({
         impulseEnergy.value = withTiming(0, {
           duration: 540,
           easing: Easing.out(Easing.cubic),
+          reduceMotion: ReduceMotion.System,
         });
         scrollImpulse.value = withTiming(0, {
           duration: 420,
           easing: Easing.out(Easing.cubic),
+          reduceMotion: ReduceMotion.System,
         });
       }
     }
@@ -233,10 +236,12 @@ export function MotionDepthProvider({
       impulseEnergy.value = withTiming(0, {
         duration: 540,
         easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
       });
       scrollImpulse.value = withTiming(0, {
         duration: 420,
         easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
       });
     }
   );
@@ -264,8 +269,8 @@ export function MotionDepthProvider({
       if (reducedMotion) {
         bloomProgress.value = 0.45;
         bloomIntensity.value = withSequence(
-          withTiming(clampedIntensity, { duration: 120, easing: Easing.out(Easing.quad) }),
-          withTiming(0, { duration: 240, easing: Easing.inOut(Easing.quad) })
+          withTiming(clampedIntensity, { duration: 120, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.System }),
+          withTiming(0, { duration: 240, easing: Easing.inOut(Easing.quad), reduceMotion: ReduceMotion.System })
         );
         return;
       }
@@ -275,10 +280,11 @@ export function MotionDepthProvider({
       bloomProgress.value = withTiming(1, {
         duration: 620,
         easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
       });
       bloomIntensity.value = withSequence(
-        withTiming(clampedIntensity, { duration: 90, easing: Easing.out(Easing.quad) }),
-        withTiming(0, { duration: 540, easing: Easing.out(Easing.cubic) })
+        withTiming(clampedIntensity, { duration: 90, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.System }),
+        withTiming(0, { duration: 540, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System })
       );
     },
     [bloomIntensity, bloomProgress, bloomX, bloomY, reducedMotion]

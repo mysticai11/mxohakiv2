@@ -39,6 +39,7 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withSequence,
+  ReduceMotion,
   withTiming,
 } from 'react-native-reanimated';
 import {
@@ -130,17 +131,18 @@ export function SplitBalanceDiffSheet({
       progressPctSV.value = withTiming(targetPct, {
         duration: 210,
         easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
       });
       sparkScaleSV.value = withRepeat(
         withSequence(
-          withTiming(1.08, { duration: 420, easing: Easing.inOut(Easing.ease) }),
-          withTiming(0.96, { duration: 420, easing: Easing.inOut(Easing.ease) })
+          withTiming(1.08, { duration: 420, easing: Easing.inOut(Easing.ease), reduceMotion: ReduceMotion.System }),
+          withTiming(0.96, { duration: 420, easing: Easing.inOut(Easing.ease), reduceMotion: ReduceMotion.System })
         ),
         -1,
         true
       );
     } else {
-      sparkScaleSV.value = withTiming(1, { duration: 160 });
+      sparkScaleSV.value = withTiming(1, { duration: 160, reduceMotion: ReduceMotion.System });
     }
   }, [phase, progressPctSV, sparkScaleSV]);
 

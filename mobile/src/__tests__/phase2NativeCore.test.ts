@@ -607,7 +607,7 @@ test('tactile audio: non-interrupting audio mode, preload guard, 0.0 / 0.45 / 0.
   assert.deepEqual(capturedMode, TACTILE_AUDIO_MODE);
   assert.equal(capturedMode!.interruptionMode, 'mixWithOthers');
   assert.equal(capturedMode!.playsInSilentMode, false);
-  assert.equal(createdPlayers.length, 5); // 2 detent_tick + air_glide + steel_latch + pr_chime
+  assert.equal(createdPlayers.length, 4); // 2 detent_tick + steel_latch + pr_chime
 
   // Subtle plays at 0.45 * base (0.72 * 0.45 = 0.324) and resets seekTo(0) across 100 taps
   let nowMs = 10_000;

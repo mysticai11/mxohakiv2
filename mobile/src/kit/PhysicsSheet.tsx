@@ -90,13 +90,13 @@ export function PhysicsSheetPortal({
       setKeyboardHeight(h);
       if (isIOS) {
         const lift = h > 0 ? Math.max(0, h - insets.bottom) : 0;
-        keyboardLiftSV.value = withTiming(lift, { duration: 220 });
+        keyboardLiftSV.value = withTiming(lift, { duration: 220, reduceMotion: ReduceMotion.System });
       }
     });
     const hideSub = Keyboard.addListener(hideEvent, () => {
       setKeyboardHeight(0);
       if (isIOS) {
-        keyboardLiftSV.value = withTiming(0, { duration: 220 });
+        keyboardLiftSV.value = withTiming(0, { duration: 220, reduceMotion: ReduceMotion.System });
       }
     });
     return () => {
@@ -235,7 +235,7 @@ export function PhysicsSheetPortal({
             scheduleOnRN(dismissWithFeedback);
           } else {
             translateYSV.value = withSpring(0, SPRING_PRESETS.settle);
-            backdropSV.value = withTiming(1, { duration: 160 });
+            backdropSV.value = withTiming(1, { duration: 160, reduceMotion: ReduceMotion.System });
             motionDepth.sheetProgress.value = withSpring(1, SPRING_PRESETS.settle);
           }
         }),

@@ -60,6 +60,7 @@ import Animated, {
   FadeIn,
   FadeOut,
   cancelAnimation,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
@@ -679,7 +680,7 @@ const RestVernierHairline = React.memo(function RestVernierHairline(): React.Rea
         ? 1
         : Math.max(0, Math.min(1, rest.progressFraction))
       : 0;
-    vernierProgressSV.value = withTiming(targetProgress, { duration: 220 });
+    vernierProgressSV.value = withTiming(targetProgress, { duration: 220, reduceMotion: ReduceMotion.System });
   }, [rest.hasTimer, rest.isExpired, rest.progressFraction, vernierProgressSV]);
 
   const vernierFillStyle = useAnimatedStyle(() => {
@@ -1331,10 +1332,10 @@ export function ActiveWorkoutScreen(): React.ReactElement | null {
       setZeroLoadHint(null);
     }, 2200);
     ctaShakeX.value = withSequence(
-      withTiming(-5, { duration: 48 }),
-      withTiming(5, { duration: 54 }),
-      withTiming(-4, { duration: 52 }),
-      withTiming(4, { duration: 48 }),
+      withTiming(-5, { duration: 48, reduceMotion: ReduceMotion.System }),
+      withTiming(5, { duration: 54, reduceMotion: ReduceMotion.System }),
+      withTiming(-4, { duration: 52, reduceMotion: ReduceMotion.System }),
+      withTiming(4, { duration: 48, reduceMotion: ReduceMotion.System }),
       withSpring(0, SPRING_PRESETS.recoil)
     );
   }, [ctaShakeX]);

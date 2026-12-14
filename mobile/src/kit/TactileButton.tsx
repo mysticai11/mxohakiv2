@@ -30,6 +30,7 @@ import Animated, {
   useSharedValue,
   withSequence,
   withSpring,
+  ReduceMotion,
   withTiming,
 } from 'react-native-reanimated';
 import { squashX } from '../motion/engine';
@@ -157,8 +158,9 @@ export function TactileButton({
           withTiming(1.4, {
             duration: MOTION_DURATIONS.specularSweepMs,
             easing: Easing.out(Easing.cubic),
+            reduceMotion: ReduceMotion.System,
           }),
-          withTiming(-1.2, { duration: 0 })
+          withTiming(-1.2, { duration: 0, reduceMotion: ReduceMotion.System })
         );
       }
 
