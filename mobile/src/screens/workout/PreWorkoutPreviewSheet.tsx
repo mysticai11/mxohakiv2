@@ -1048,6 +1048,7 @@ const styles = StyleSheet.create({
   },
   undoText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,
     fontSize: 12.5,
   },
@@ -1171,6 +1172,7 @@ const styles = StyleSheet.create({
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
     fontSize: 15,
     flex: 1,
+    minWidth: 0,
   },
   searchBox: {
     height: 44,

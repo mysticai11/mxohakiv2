@@ -1531,6 +1531,7 @@ const styles = StyleSheet.create({
   },
   undoText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 13,
   },

@@ -85,6 +85,7 @@ import { vaultBackupService } from '../native/vaultBackupService';
 import {
   clearPersistedPreferences,
   usePreferencesStore,
+  type PosterPreferences,
   type SoundLevel,
 } from './preferencesStore';
 import { useSheetStore } from './sheetStore';
@@ -298,6 +299,8 @@ export interface ActiveSessionStoreState {
   setVolumeLandmarkPreset: (preset: VolumeLandmarkPreset) => Promise<void>;
   setAutoAdvanceExercise: (enabled: boolean) => Promise<void>;
   setTrainingInsightsEnabled: (enabled: boolean) => Promise<void>;
+  setStaticBackground: (enabled: boolean) => Promise<void>;
+  setPosterPreferences: (patch: Partial<PosterPreferences>) => Promise<void>;
   setProfileDisplayName: (name: string) => Promise<void>;
   setProfileAvatarUri: (uri: string | null) => Promise<void>;
   setProfileGoal: (goal: ProfileGoal) => Promise<void>;
@@ -572,6 +575,8 @@ export const useActiveSessionStore = create<ActiveSessionStoreState>((rawSet, ge
         exerciseBaselines,
         importBatches,
         soundLevelSetting,
+        staticBackgroundSetting,
+        posterPrefsSetting,
         creatinePrefsRaw,
         creatineLogList,
       ] = await Promise.all([
@@ -595,6 +600,8 @@ export const useActiveSessionStore = create<ActiveSessionStoreState>((rawSet, ge
         boundRepo.getSetting<Record<string, ExerciseBaseline>>('exercise_baselines', {}),
         boundRepo.getSetting<ImportBatchRecord[]>('import_batches', []),
         boundRepo.getSetting<SoundLevel | null>('sound_level', null),
+        boundRepo.getSetting<boolean>('static_background', false),
+        boundRepo.getSetting<Partial<PosterPreferences> | null>('poster_prefs', null),
         boundRepo.getSetting<unknown>('creatine_prefs', DEFAULT_CREATINE_PREFS),
         boundRepo.getCreatineLogs(),
       ]);
@@ -620,6 +627,8 @@ export const useActiveSessionStore = create<ActiveSessionStoreState>((rawSet, ge
           autoAdvanceExercise,
           trainingInsightsEnabled,
           hapticsEnabled: profile.hapticsEnabled,
+          staticBackground: staticBackgroundSetting,
+          posterPreferences: posterPrefsSetting,
           soundLevel: soundLevelSetting,
           soundEnabled: profile.soundEnabled,
           barWeightKg,
@@ -2260,6 +2269,23 @@ export const useActiveSessionStore = create<ActiveSessionStoreState>((rawSet, ge
     usePreferencesStore.getState().setAutoAdvanceExercise(enabled);
     if (boundRepo) {
       await boundRepo.setSetting<boolean>('auto_advance_exercise', enabled);
+    }
+  },
+
+  setStaticBackground: async (enabled) => {
+    usePreferencesStore.getState().setStaticBackground(enabled);
+    if (boundRepo) {
+      await boundRepo.setSetting<boolean>('static_background', enabled);
+    }
+  },
+
+  setPosterPreferences: async (patch) => {
+    usePreferencesStore.getState().setPosterPreferences(patch);
+    if (boundRepo) {
+      await boundRepo.setSetting<PosterPreferences>(
+        'poster_prefs',
+        usePreferencesStore.getState().posterPreferences
+      );
     }
   },
 

@@ -27,6 +27,7 @@ HAKI is an offline-first strength-training and body-tracking Android/mobile app.
 3. **Expo Packages & Lockfile:** Install Expo packages exclusively with `npx expo install` and commit `mobile/package-lock.json`. Do not add native dependencies or Android permissions without asking first.
 4. **Native Android (CNG):** Expo manages native Android via CNG and `mobile/app.json`.
 5. **Assets & Permissions:** Never overwrite Concept B icons in `mobile/assets/` (`icon.png`, `android-icon-*.png`, `splash-icon.png`, `favicon.png`) and preserve Android 13+ photo-only `expo-media-library` config (`granularPermissions: ["photo"]`, `isAccessMediaLocationEnabled: false`) in `mobile/app.json`.
+6. **Settings Persistence Parity:** Every user-facing setting toggle or preference MUST persist through an `activeSessionStore` SQLite action, hydrate in `hydrate()`, appear in `EXPORTED_APP_SETTING_KEYS` (`vaultRepository.ts`), and be covered by a reload round-trip test — never mutate `usePreferencesStore` in RAM alone.
 
 ## Banned Patterns
 - **Timer re-render bombs:** Never put `setInterval`-driven React state at the top level of large screens (`ActiveWorkoutScreen.tsx`). Isolate timers in `React.memo` leaf components (e.g., `RestVernierHairline`, `RestTimerPillLeaf`, `ActiveElapsedClock`) or Reanimated shared values.

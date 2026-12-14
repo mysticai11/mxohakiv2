@@ -24,4 +24,6 @@ Read [`docs/DESIGN.md`](../../../docs/DESIGN.md) before modifying UI, motion, ha
 - [ ] Touch targets `>= 44–48 dp` with `>= 8 dp` gaps between paired icon buttons, plus tap alternatives for drag controls.
 - [ ] WCAG 2.2 AA contrast verified (`accentInk` on `accent`, `ctaText` on `ctaBg`, muted text legibility).
 - [ ] All `withTiming` / `withSpring` calls honor `ReduceMotion.System` and Split-Node transform/opacity isolation.
+- [ ] Toast/banner rows with trailing action buttons (`Undo`, `Retry`) give `flex: 1, flexShrink: 1, minWidth: 0` to the label and `flexShrink: 0` to the trailing button.
+- [ ] Async Light/Dark loading states use `CalibratedLoader` (`CalibratedProgressRail` / `MachinedSkeletonWell`) rather than bare text-only states.
 - [ ] Tactile cues go through `tactile.ts`, respect `hapticsEnabled`/`soundLevel`, and `check:parity` passes.

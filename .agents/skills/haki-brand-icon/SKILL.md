@@ -22,7 +22,7 @@ Read `mobile/app.json` and inspect `mobile/assets/` before touching any icon, sp
   - Critical foreground artwork MUST stay inside the **`66×66 dp` circular safe zone** (~`61%` center diameter) so launcher masks (circle, squircle, teardrop) never clip edges.
   - Maintain `android-icon-monochrome.png` (clean 1-color silhouette) alongside `foreground` and `background` for Android 13+ Material You themed icons.
 - **PROPOSED Play Store & Export Deliverables:** When preparing a release brand refresh (with owner approval), export `512×512` high-res Play Store icon PNG and verify light/dark launcher Contrast against `#EBE6DC` and `#0B0C0F`.
-- **Local Tooling Note:** `svgo` and `inkscape` are not currently installed on this Windows machine (`PROPOSED` optional tools if optimizing SVGs or rasterizing locally).
+- **Local Tooling Note:** `svgo` and `inkscape` are not installed on this Windows machine, while the global `logo-design` skill's `render_png.py` works locally via headless `chrome` for SVG→PNG rendering and visual concept sheets (always run a Concept Checkpoint before overwriting `mobile/assets/`).
 
 ## Review Checklist
 - [ ] Concept B files in `mobile/assets/` untouched unless explicitly approved.

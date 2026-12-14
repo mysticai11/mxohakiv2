@@ -1205,6 +1205,7 @@ const styles = StyleSheet.create({
   },
   librarySearchInput: {
     flex: 1,
+    minWidth: 0,
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,
     fontSize: 14,
     paddingVertical: 0,

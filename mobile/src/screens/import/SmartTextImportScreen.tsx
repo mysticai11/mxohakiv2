@@ -50,6 +50,7 @@ import type {
 } from '../../domain/textImport';
 import type { ExerciseDefinition, WeightUnit } from '../../domain/types';
 import {
+  CalibratedProgressRail,
   ChoiceChip,
   EmptySearchState,
   MachinedCard,
@@ -1925,6 +1926,13 @@ export function SmartTextImportScreen({
             />
           </View>
           <View style={styles.footerPrimaryWrap}>
+            {committing ? (
+              <CalibratedProgressRail
+                height={3}
+                style={{ marginBottom: 8 }}
+                accessibilityLabel="Saving imported workouts"
+              />
+            ) : null}
             <TactileButton
               label={
                 committing
@@ -1982,6 +1990,7 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flex: 1,
+    minWidth: 0,
   },
   scrollContent: {
     paddingHorizontal: SPACING.screenHorizontal,
@@ -2249,6 +2258,7 @@ const styles = StyleSheet.create({
   },
   customKeepText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
     fontSize: 12,
   },
@@ -2265,6 +2275,7 @@ const styles = StyleSheet.create({
   },
   catalogOptionName: {
     flex: 1,
+    minWidth: 0,
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 13,
   },

@@ -37,6 +37,7 @@ import { VaultRepository } from './src/data/vaultRepository';
 import { getExerciseById } from './src/domain';
 import { ANATOMY_REGIONS } from './src/graphics/anatomy/anatomyVectors';
 import {
+  HakiBootReveal,
   PhysicsSheetPortal,
   RootErrorBoundary,
   TactileButton,
@@ -498,10 +499,6 @@ export default function App(): React.ReactElement | null {
     };
   }, []);
 
-  if (!bootReady) {
-    return null;
-  }
-
   return (
     <RootErrorBoundary>
       {fatalBootError ? (
@@ -512,11 +509,13 @@ export default function App(): React.ReactElement | null {
         <GestureHandlerRootView style={styles.flexOne}>
           <SafeAreaProvider>
             <ThemeProvider>
-              <MotionDepthProvider>
-                <Phase5OverlayProvider>
-                  <HakiLayerCake />
-                </Phase5OverlayProvider>
-              </MotionDepthProvider>
+              <HakiBootReveal ready={bootReady}>
+                <MotionDepthProvider>
+                  <Phase5OverlayProvider>
+                    <HakiLayerCake />
+                  </Phase5OverlayProvider>
+                </MotionDepthProvider>
+              </HakiBootReveal>
             </ThemeProvider>
           </SafeAreaProvider>
         </GestureHandlerRootView>

@@ -37,7 +37,7 @@ import {
   shiftDateKey,
 } from '../screens/import/importDateHelpers';
 import { useActiveSessionStore } from '../state/activeSessionStore';
-import { clearPersistedPreferences } from '../state/preferencesStore';
+import { clearPersistedPreferences, usePreferencesStore } from '../state/preferencesStore';
 
 type TestCase = { readonly name: string; readonly run: () => Promise<void> | void };
 const tests: TestCase[] = [];
@@ -463,6 +463,87 @@ test('Smart Import custom anchorDateKey, date override duplicate re-check, and p
     .profile!.workouts.find((w) => w.id === workouts[0]!.id);
   assertOk(saved !== undefined, 'imported workout persisted cleanly in SQLite');
   assertEqual(saved.dateKey, targetDateKey, 'persisted workout dateKey matches chosen Session Date');
+});
+
+// ============================================================================
+// 5. Full Settings & Poster Preferences SQLite + .haki Backup Round-Trip
+// ============================================================================
+
+test('All user settings, staticBackground, and Poster Studio preferences persist across reload & .haki restore', async () => {
+  const { db, repo } = await createHydratedEnv();
+  const store = useActiveSessionStore.getState();
+
+  await store.setThemePreference('light');
+  await store.updateProfile({
+    unit: 'lb',
+    defaultRestSeconds: 150,
+    hapticsEnabled: false,
+    autoStartRest: false,
+  });
+  await store.setStaticBackground(true);
+  await store.setSoundLevel('crisp');
+  await store.setGymSetup('home_db');
+  await store.setVolumeLandmarkPreset('advanced');
+  await store.setAutoAdvanceExercise(false);
+  await store.setTrainingInsightsEnabled(false);
+  await store.setPosterPreferences({
+    aspect: '9:16',
+    cardTheme: 'dark',
+    showAuthor: false,
+  });
+
+  // Reset in-memory Zustand state & re-hydrate from the same SQLite DB
+  clearPersistedPreferences();
+  usePreferencesStore.getState().setStaticBackground(false);
+  usePreferencesStore.getState().setPosterPreferences({
+    aspect: '4:5',
+    cardTheme: null,
+    showAuthor: true,
+  });
+  await useActiveSessionStore.getState().hydrate({ forcePreferences: true });
+
+  const reloaded = usePreferencesStore.getState();
+  assertEqual(reloaded.themePreference, 'light', 'themePreference survives reload');
+  assertEqual(reloaded.unit, 'lb', 'unit survives reload');
+  assertEqual(reloaded.defaultRestSeconds, 150, 'defaultRestSeconds survives reload');
+  assertEqual(reloaded.hapticsEnabled, false, 'hapticsEnabled survives reload');
+  assertEqual(reloaded.autoStartRest, false, 'autoStartRest survives reload');
+  assertEqual(reloaded.staticBackground, true, 'staticBackground survives reload');
+  assertEqual(reloaded.soundLevel, 'crisp', 'soundLevel survives reload');
+  assertEqual(reloaded.gymSetup, 'home_db', 'gymSetup survives reload');
+  assertEqual(reloaded.volumeLandmarkPreset, 'advanced', 'volumeLandmarkPreset survives reload');
+  assertEqual(reloaded.autoAdvanceExercise, false, 'autoAdvanceExercise survives reload');
+  assertEqual(reloaded.trainingInsightsEnabled, false, 'trainingInsightsEnabled survives reload');
+  assertEqual(reloaded.posterPreferences.aspect, '9:16', 'poster aspect survives reload');
+  assertEqual(reloaded.posterPreferences.cardTheme, 'dark', 'poster cardTheme survives reload');
+  assertEqual(reloaded.posterPreferences.showAuthor, false, 'poster showAuthor survives reload');
+
+  // Verify .haki backup export + restore preserves staticBackground & poster_prefs
+  const bundle = await repo.exportVaultBundle('2026-07-15T12:00:00.000Z');
+  assertEqual(bundle.settings?.['static_background'], true, 'static_background exported in .haki');
+  const exportedPoster = bundle.settings?.['poster_prefs'] as {
+    aspect?: string;
+    cardTheme?: string | null;
+    showAuthor?: boolean;
+  };
+  assertEqual(exportedPoster?.aspect, '9:16', 'poster_prefs exported in .haki');
+
+  // Wipe and restore into fresh DB
+  await repo.wipeAllData();
+  const { plan } = await repo.previewRestore({
+    rawInput: JSON.stringify(bundle),
+    mode: 'replace',
+  });
+  await repo.commitRestore(plan);
+  clearPersistedPreferences();
+  await useActiveSessionStore.getState().hydrate({ forcePreferences: true });
+
+  const restored = usePreferencesStore.getState();
+  assertEqual(restored.staticBackground, true, 'staticBackground survives .haki restore');
+  assertEqual(restored.posterPreferences.aspect, '9:16', 'poster aspect survives .haki restore');
+  assertEqual(restored.posterPreferences.cardTheme, 'dark', 'poster cardTheme survives .haki restore');
+  assertEqual(restored.posterPreferences.showAuthor, false, 'poster showAuthor survives .haki restore');
+  void db;
 });
 
 async function run(): Promise<void> {

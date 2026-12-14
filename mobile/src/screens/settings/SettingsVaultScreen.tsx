@@ -151,13 +151,13 @@ export function SettingsVaultScreen({
   const setSoundLevel = useActiveSessionStore((s) => s.setSoundLevel);
   const setGymSetup = useActiveSessionStore((s) => s.setGymSetup);
   const setVolumeLandmarkPreset = useActiveSessionStore((s) => s.setVolumeLandmarkPreset);
+  const setStaticBackground = useActiveSessionStore((s) => s.setStaticBackground);
   const resetAllData = useActiveSessionStore((s) => s.resetAllData);
 
   const themePreference = usePreferencesStore((s) => s.themePreference);
   const soundLevel = usePreferencesStore((s) => s.soundLevel);
   const hapticsEnabled = usePreferencesStore((s) => s.hapticsEnabled);
   const staticBackground = usePreferencesStore((s) => s.staticBackground);
-  const setStaticBackground = usePreferencesStore((s) => s.setStaticBackground);
   const unit = usePreferencesStore((s) => s.unit);
   const defaultRestSeconds = usePreferencesStore((s) => s.defaultRestSeconds);
   const profileDisplayName = usePreferencesStore((s) => s.profileDisplayName);
@@ -665,7 +665,7 @@ export function SettingsVaultScreen({
             <TactileSwitch
               value={staticBackground}
               onValueChange={(nextVal) => {
-                setStaticBackground(nextVal);
+                void setStaticBackground(nextVal);
                 tactile.magneticSnap();
               }}
               accessibilityLabel="Static background low power mode"
@@ -1346,6 +1346,7 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flex: 1,
+    minWidth: 0,
   },
   scrollContent: {
     paddingHorizontal: SPACING.screenHorizontal,
@@ -1522,6 +1523,7 @@ const styles = StyleSheet.create({
   },
   dangerConfirmTitle: {
     flex: 1,
+    minWidth: 0,
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
     fontSize: 13.5,
     lineHeight: 19,

@@ -62,7 +62,7 @@ import {
   type AnatomyRegionId,
   type AnatomySide,
 } from '../graphics/anatomy/anatomyVectors';
-import { RecessedWell, TactileButton, TactilePressable } from '../kit';
+import { CalibratedProgressRail, RecessedWell, TactileButton, TactilePressable } from '../kit';
 import { tactile } from '../native/tactile';
 import { NATIVE_FONT_FAMILY, TABULAR_NUMS_STYLE, useTheme } from '../theme';
 import {
@@ -913,6 +913,12 @@ export const SculptedAnatomyStage = React.memo(function SculptedAnatomyStage({
             ) : null}
           </View>
 
+          {!activeImage ? (
+            <View pointerEvents="none" style={styles.decodeRailOverlay}>
+              <CalibratedProgressRail width={120} height={3} accessibilityLabel="Loading anatomy sculpture" />
+            </View>
+          ) : null}
+
           {/* Invisible Accessible Per-Muscle Overlay Buttons for VoiceOver & TalkBack (UX-007) — ZERO floating visual callouts */}
           <View style={styles.a11yOverlay} pointerEvents="box-none">
             {styledRegions.map(({ entry, recoveryPct, isSelected }) => {
@@ -1077,6 +1083,11 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
+  },
+  decodeRailOverlay: {
+    position: 'absolute',
+    bottom: 10,
+    alignSelf: 'center',
   },
   a11yRegionTarget: {
     position: 'absolute',

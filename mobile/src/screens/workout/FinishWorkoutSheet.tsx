@@ -22,12 +22,14 @@ import {
   computeSessionDurationMinutes,
   evaluateForgottenSessionGuard,
   formatDuration,
+  formatTonnage,
   isWorkingSet,
 } from '../../domain';
 import { RecessedWell, TactileButton, TactilePressable } from '../../kit';
 import { tactile } from '../../native/tactile';
 import { usePhase5Overlay } from '../../navigation/Phase5OverlayHost';
 import { useActiveSessionStore } from '../../state/activeSessionStore';
+import { usePreferencesStore } from '../../state/preferencesStore';
 import { NATIVE_FONT_FAMILY, TABULAR_NUMS_STYLE, useTheme } from '../../theme';
 import {
   clampCompletionTimestampMs,
@@ -49,6 +51,7 @@ export function FinishWorkoutSheet({
   const activeSession = useActiveSessionStore((s) => s.activeSession);
   const finishWorkout = useActiveSessionStore((s) => s.finishWorkout);
   const discardWorkout = useActiveSessionStore((s) => s.discardWorkout);
+  const unit = usePreferencesStore((s) => s.unit);
 
   const [initialNowMs] = useState<number>(() => Date.now());
   const initialDurationMin = useMemo(
@@ -68,16 +71,27 @@ export function FinishWorkoutSheet({
   const [busy, setBusy] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const workingSetsCount = useMemo(() => {
-    if (!activeSession) return 0;
+  const { workingSetsCount, totalVolumeKg } = useMemo(() => {
+    if (!activeSession) return { workingSetsCount: 0, totalVolumeKg: 0 };
     let count = 0;
+    let vol = 0;
     for (const ex of activeSession.exercises) {
       for (const s of ex.sets) {
-        if (isWorkingSet(s)) count += 1;
+        if (isWorkingSet(s)) {
+          count += 1;
+          vol += (s.weightKg ?? 0) * s.reps;
+        }
       }
     }
-    return count;
+    return {
+      workingSetsCount: count,
+      totalVolumeKg: vol,
+    };
   }, [activeSession]);
+  const volumeLabel = useMemo(
+    () => formatTonnage(totalVolumeKg, unit, { compactTonnes: true }).compact,
+    [totalVolumeKg, unit]
+  );
 
   const forgottenGuard = useMemo(
     () => (activeSession ? evaluateForgottenSessionGuard(activeSession, initialNowMs) : null),
@@ -219,25 +233,59 @@ export function FinishWorkoutSheet({
         </View>
       ) : (
         <RecessedWell radius={14} padding={12}>
-          <View style={styles.summaryRow}>
-            <Text
-              numberOfLines={1}
-              maxFontSizeMultiplier={1.25}
-              style={[styles.summaryLabel, { color: palette.textSecondary }]}
-            >
-              Logged Working Sets
-            </Text>
-            <Text
-              numberOfLines={1}
-              maxFontSizeMultiplier={1.25}
-              style={[
-                styles.summaryValue,
-                TABULAR_NUMS_STYLE,
-                { color: palette.accentBright },
-              ]}
-            >
-              {workingSetsCount} {workingSetsCount === 1 ? 'set' : 'sets'}
-            </Text>
+          <View style={styles.snapshotStrip}>
+            <View style={styles.snapshotCol}>
+              <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.2}
+                style={[styles.snapshotLabel, { color: palette.textMuted }]}
+              >
+                WORKING SETS
+              </Text>
+              <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.25}
+                style={[styles.summaryValue, TABULAR_NUMS_STYLE, { color: palette.accentBright }]}
+              >
+                {workingSetsCount}
+              </Text>
+            </View>
+            <View style={[styles.snapshotDivider, { backgroundColor: palette.hairline }]} />
+            <View style={styles.snapshotCol}>
+              <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.2}
+                style={[styles.snapshotLabel, { color: palette.textMuted }]}
+              >
+                VOLUME
+              </Text>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                maxFontSizeMultiplier={1.25}
+                style={[styles.summaryValue, TABULAR_NUMS_STYLE, { color: palette.textPrimary }]}
+              >
+                {volumeLabel}
+              </Text>
+            </View>
+            <View style={[styles.snapshotDivider, { backgroundColor: palette.hairline }]} />
+            <View style={styles.snapshotCol}>
+              <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.2}
+                style={[styles.snapshotLabel, { color: palette.textMuted }]}
+              >
+                DURATION
+              </Text>
+              <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.25}
+                style={[styles.summaryValue, TABULAR_NUMS_STYLE, { color: palette.textPrimary }]}
+              >
+                {formatDuration(durationMin)}
+              </Text>
+            </View>
           </View>
         </RecessedWell>
       )}
@@ -477,6 +525,7 @@ const styles = StyleSheet.create({
   },
   emptyWarningText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 12.5,
     lineHeight: 18,
@@ -486,6 +535,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
+  },
+  snapshotStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  snapshotCol: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 4,
+  },
+  snapshotDivider: {
+    width: StyleSheet.hairlineWidth,
+    height: 28,
+  },
+  snapshotLabel: {
+    fontFamily: NATIVE_FONT_FAMILY.monoMedium,
+    fontSize: 9.5,
+    letterSpacing: 0.7,
   },
   summaryHairlineRow: {
     paddingBottom: 12,
@@ -582,9 +651,11 @@ const styles = StyleSheet.create({
   },
   trimChip: {
     alignSelf: 'flex-start',
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 9,
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
     borderWidth: 1,
   },
   trimChipText: {

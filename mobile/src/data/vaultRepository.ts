@@ -66,6 +66,8 @@ export const EXPORTED_APP_SETTING_KEYS = [
   'notes_date_order',
   'training_insights_enabled',
   'sound_level',
+  'static_background',
+  'poster_prefs',
   'excluded_muscles',
   'exercise_baselines',
   'exercise_setup_pins',

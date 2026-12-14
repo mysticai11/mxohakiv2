@@ -350,6 +350,39 @@ function PostWorkoutSummaryView({
     [receiptStats.totalVolumeKg, unit]
   );
 
+  const topLiftHighlights = useMemo(() => {
+    const rows: {
+      readonly id: string;
+      readonly name: string;
+      readonly bestText: string;
+      readonly hasPR: boolean;
+    }[] = [];
+    for (const ex of summary.workout.exercises) {
+      const working = ex.sets.filter((s) => isWorkingSet(s));
+      if (working.length === 0) continue;
+      let best = working[0]!;
+      for (const s of working) {
+        const sLoad = s.weightKg ?? 0;
+        const bLoad = best.weightKg ?? 0;
+        if (sLoad > bLoad || (sLoad === bLoad && s.reps > best.reps)) {
+          best = s;
+        }
+      }
+      const loadText =
+        best.weightKg && best.weightKg > 0
+          ? formatLoadWithUnit(best.weightKg, unit)
+          : 'BW';
+      rows.push({
+        id: ex.id,
+        name: ex.name,
+        bestText: `${loadText} × ${best.reps}`,
+        hasPR: working.some((s) => s.isPR),
+      });
+      if (rows.length >= 4) break;
+    }
+    return rows;
+  }, [summary.workout.exercises, unit]);
+
   const handleSaveTimeEdit = async () => {
     if (savingTime) return;
     setSavingTime(true);
@@ -640,11 +673,59 @@ function PostWorkoutSummaryView({
             ) : null}
           </View>
         </DepthCard>
+
+        {topLiftHighlights.length > 0 ? (
+          <DepthCard depthMultiplier={0.65} tiltEnabled={false} padding={16} radius={18}>
+            <View style={styles.topLiftsBlock}>
+              <Text style={[styles.nextExEyebrow, { color: palette.textMuted }]}>
+                SESSION HIGHLIGHTS
+              </Text>
+              {topLiftHighlights.map((item, idx) => (
+                <View
+                  key={item.id}
+                  style={[
+                    styles.topLiftRow,
+                    idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.hairline },
+                  ]}
+                >
+                  <Text
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={1.2}
+                    style={[styles.topLiftName, { color: palette.textPrimary }]}
+                  >
+                    {item.name}
+                  </Text>
+                  <View style={styles.topLiftRight}>
+                    {item.hasPR ? (
+                      <View
+                        style={[
+                          styles.topLiftPrBadge,
+                          { backgroundColor: palette.copperSoft, borderColor: palette.copper },
+                        ]}
+                      >
+                        <Text style={[styles.topLiftPrText, { color: palette.copperText }]}>
+                          PR
+                        </Text>
+                      </View>
+                    ) : null}
+                    <Text
+                      numberOfLines={1}
+                      maxFontSizeMultiplier={1.2}
+                      style={[styles.topLiftSet, TABULAR_NUMS_STYLE, { color: palette.textSecondary }]}
+                    >
+                      {item.bestText}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </DepthCard>
+        ) : null}
       </ScrollView>
 
       <View style={styles.summaryFooter}>
         <TactileButton
-          label="Share Poster"
+          label="Create Poster"
           variant="secondary"
           size="md"
           fullWidth
@@ -2868,6 +2949,7 @@ const styles = StyleSheet.create({
   },
   pinDisplayText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,
     fontSize: 12,
   },
@@ -3083,6 +3165,7 @@ const styles = StyleSheet.create({
   },
   noteToggleText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: NATIVE_FONT_FAMILY.sansRegular,
     fontSize: 12.5,
   },
@@ -3123,6 +3206,7 @@ const styles = StyleSheet.create({
   },
   whisperText: {
     flex: 1,
+    minWidth: 0,
     flexShrink: 1,
     fontFamily: NATIVE_FONT_FAMILY.sansMedium,
     fontSize: 12.5,
@@ -3184,6 +3268,7 @@ const styles = StyleSheet.create({
   },
   queueScrollView: {
     flex: 1,
+    minWidth: 0,
   },
   queuePillsRow: {
     flexGrow: 1,
@@ -3433,6 +3518,43 @@ const styles = StyleSheet.create({
   summaryFooter: {
     paddingTop: 12,
     gap: 10,
+  },
+  topLiftsBlock: {
+    gap: 6,
+  },
+  topLiftRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingVertical: 7,
+  },
+  topLiftName: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: NATIVE_FONT_FAMILY.sansMedium,
+    fontSize: 13.5,
+  },
+  topLiftRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 0,
+  },
+  topLiftPrBadge: {
+    borderRadius: 6,
+    borderWidth: 1,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  topLiftPrText: {
+    fontFamily: NATIVE_FONT_FAMILY.monoSemiBold,
+    fontSize: 9.5,
+    letterSpacing: 0.4,
+  },
+  topLiftSet: {
+    fontFamily: NATIVE_FONT_FAMILY.monoMedium,
+    fontSize: 13,
   },
   errorBanner: {
     borderRadius: 12,

@@ -49,6 +49,7 @@ import {
 } from '../../domain';
 import { buildZeroLossWorkoutRows } from '../../domain/selectors/historyHierarchy';
 import {
+  CalibratedProgressRail,
   MachinedCard,
   ScrubbableRail,
   TactileButton,
@@ -150,17 +151,21 @@ export function PosterStudioScreen({
 }: PosterStudioScreenProps): React.ReactElement {
   const { palette, isDark } = useTheme();
   const profile = useActiveSessionStore((s) => s.profile);
+  const setPosterPreferences = useActiveSessionStore((s) => s.setPosterPreferences);
+  const savedPosterPrefs = usePreferencesStore((s) => s.posterPreferences);
   const displayName = usePreferencesStore((s) => s.profileDisplayName);
   const avatarUri = usePreferencesStore((s) => s.profileAvatarUri);
   const unit = profile?.unit ?? 'kg';
 
-  const [aspect, setAspect] = useState<PosterAspect>('4:5');
-  const [cardTheme, setCardTheme] = useState<PosterCardTheme>(isDark ? 'dark' : 'light');
+  const [aspect, setAspect] = useState<PosterAspect>(savedPosterPrefs.aspect);
+  const [cardTheme, setCardTheme] = useState<PosterCardTheme>(
+    savedPosterPrefs.cardTheme ?? (isDark ? 'dark' : 'light')
+  );
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [framing, setFraming] = useState<PosterPhotoFraming>('full');
   const [focal, setFocal] = useState<PosterFocalAnchor>('center');
   const [scrim, setScrim] = useState<PosterScrimStrength>('balanced');
-  const [showAuthor, setShowAuthor] = useState<boolean>(true);
+  const [showAuthor, setShowAuthor] = useState<boolean>(savedPosterPrefs.showAuthor);
   const [busyAction, setBusyAction] = useState<'save' | 'share' | null>(null);
   const [posterSize, setPosterSize] = useState<{ width: number; height: number }>({
     width: 0,
@@ -331,12 +336,12 @@ export function PosterStudioScreen({
           permissionDenied: saveRes.status === 'permission_denied',
         });
       }
-    } catch (err) {
+    } catch {
       if (mountedRef.current) {
         tactile.validationReject();
         setNotice({
           tone: 'err',
-          text: err instanceof Error ? err.message : 'Unable to save poster to Photos.',
+          text: 'Unable to save poster to Photos. Please try again.',
         });
       }
     } finally {
@@ -1268,7 +1273,11 @@ export function PosterStudioScreen({
                   { value: '9:16', label: '9:16 Story' },
                 ]}
                 value={aspect}
-                onChange={(v) => setAspect(v as PosterAspect)}
+                onChange={(v) => {
+                  const next = v as PosterAspect;
+                  setAspect(next);
+                  void setPosterPreferences({ aspect: next });
+                }}
               />
             </View>
 
@@ -1285,7 +1294,11 @@ export function PosterStudioScreen({
                   ]}
                   value={hasFullPhoto ? 'dark' : cardTheme}
                   onChange={(v) => {
-                    if (!hasFullPhoto) setCardTheme(v as PosterCardTheme);
+                    if (!hasFullPhoto) {
+                      const next = v as PosterCardTheme;
+                      setCardTheme(next);
+                      void setPosterPreferences({ cardTheme: next });
+                    }
                   }}
                 />
               </View>
@@ -1429,6 +1442,7 @@ export function PosterStudioScreen({
                 value={showAuthor}
                 onValueChange={(next) => {
                   setShowAuthor(next);
+                  void setPosterPreferences({ showAuthor: next });
                   tactile.toggleSnap(next);
                 }}
                 accessibilityLabel="Show Author Badge"
@@ -1494,6 +1508,13 @@ export function PosterStudioScreen({
           },
         ]}
       >
+        {exporting ? (
+          <CalibratedProgressRail
+            height={3}
+            style={{ marginBottom: 10 }}
+            accessibilityLabel={busyAction === 'save' ? 'Saving poster to Photos' : 'Rendering poster'}
+          />
+        ) : null}
         <View style={styles.footerActionRow}>
           <View style={styles.footerActionCol}>
             <TactileButton
@@ -1751,6 +1772,7 @@ const styles = StyleSheet.create({
   },
   muscleBadge: {
     flex: 1,
+    minWidth: 0,
     borderRadius: 10,
     borderWidth: 1,
     paddingVertical: 6,

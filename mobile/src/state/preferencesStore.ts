@@ -22,6 +22,18 @@ import type {
 
 export type SoundLevel = 'off' | 'subtle' | 'crisp';
 
+export interface PosterPreferences {
+  readonly aspect: '4:5' | '9:16';
+  readonly cardTheme: 'dark' | 'light' | null;
+  readonly showAuthor: boolean;
+}
+
+export const DEFAULT_POSTER_PREFERENCES: PosterPreferences = {
+  aspect: '4:5',
+  cardTheme: null,
+  showAuthor: true,
+};
+
 type PersistablePrefKey =
   | 'themePreference'
   | 'unit'
@@ -33,6 +45,7 @@ type PersistablePrefKey =
   | 'trainingInsightsEnabled'
   | 'hapticsEnabled'
   | 'staticBackground'
+  | 'posterPreferences'
   | 'soundLevel'
   | 'soundEnabled'
   | 'barWeightKg'
@@ -163,6 +176,21 @@ function sanitizeRestSeconds(seconds?: number): number {
   return 90;
 }
 
+export function sanitizePosterPreferences(
+  raw?: Partial<PosterPreferences> | null,
+  fallback: PosterPreferences = DEFAULT_POSTER_PREFERENCES
+): PosterPreferences {
+  if (!raw || typeof raw !== 'object') return fallback;
+  return {
+    aspect: raw.aspect === '9:16' ? '9:16' : raw.aspect === '4:5' ? '4:5' : fallback.aspect,
+    cardTheme:
+      raw.cardTheme === 'dark' || raw.cardTheme === 'light' || raw.cardTheme === null
+        ? raw.cardTheme
+        : fallback.cardTheme,
+    showAuthor: typeof raw.showAuthor === 'boolean' ? raw.showAuthor : fallback.showAuthor,
+  };
+}
+
 export interface PreferencesState {
   readonly themePreference: ThemePreference;
   readonly theme: ThemeMode;
@@ -175,6 +203,7 @@ export interface PreferencesState {
   readonly trainingInsightsEnabled: boolean;
   readonly hapticsEnabled: boolean;
   readonly staticBackground: boolean;
+  readonly posterPreferences: PosterPreferences;
   readonly soundLevel: SoundLevel;
   readonly soundEnabled: boolean;
   readonly barWeightKg: number;
@@ -196,6 +225,7 @@ export interface PreferencesState {
   setTrainingInsightsEnabled: (enabled: boolean) => void;
   setHapticsEnabled: (enabled: boolean) => void;
   setStaticBackground: (enabled: boolean) => void;
+  setPosterPreferences: (patch: Partial<PosterPreferences>) => void;
   setSoundLevel: (level: SoundLevel) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setBarWeightKg: (kg: number) => void;
@@ -219,6 +249,7 @@ export interface PreferencesState {
       readonly trainingInsightsEnabled?: boolean;
       readonly hapticsEnabled: boolean;
       readonly staticBackground?: boolean;
+      readonly posterPreferences?: Partial<PosterPreferences> | null;
       readonly soundLevel?: SoundLevel | null;
       readonly soundEnabled: boolean;
       readonly barWeightKg?: number;
@@ -252,6 +283,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
   trainingInsightsEnabled: true,
   hapticsEnabled: true,
   staticBackground: false,
+  posterPreferences: DEFAULT_POSTER_PREFERENCES,
   soundLevel: 'subtle',
   soundEnabled: true,
   barWeightKg: DEFAULT_BAR_WEIGHT_KG,
@@ -324,6 +356,12 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
   setStaticBackground: (enabled) => {
     lockedKeySet.add('staticBackground');
     set({ staticBackground: enabled });
+  },
+
+  setPosterPreferences: (patch) => {
+    lockedKeySet.add('posterPreferences');
+    const next = sanitizePosterPreferences({ ...get().posterPreferences, ...patch });
+    set({ posterPreferences: next });
   },
 
   setSoundLevel: (level) => {
@@ -425,6 +463,14 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
       ? (prefs.trainingInsightsEnabled ?? cur.trainingInsightsEnabled)
       : cur.trainingInsightsEnabled;
     const nextHaptics = canOverwrite('hapticsEnabled') ? prefs.hapticsEnabled : cur.hapticsEnabled;
+    const nextStaticBg =
+      canOverwrite('staticBackground') && prefs.staticBackground !== undefined
+        ? Boolean(prefs.staticBackground)
+        : cur.staticBackground;
+    const nextPosterPrefs =
+      canOverwrite('posterPreferences') && prefs.posterPreferences !== undefined
+        ? sanitizePosterPreferences(prefs.posterPreferences, cur.posterPreferences)
+        : cur.posterPreferences;
     const canOverwriteSound = canOverwrite('soundLevel') && canOverwrite('soundEnabled');
     const resolvedIncomingLevel: SoundLevel =
       prefs.soundLevel !== undefined && prefs.soundLevel !== null
@@ -477,6 +523,8 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
       autoAdvanceExercise: nextAutoAdv,
       trainingInsightsEnabled: nextInsights,
       hapticsEnabled: nextHaptics,
+      staticBackground: nextStaticBg,
+      posterPreferences: nextPosterPrefs,
       soundLevel: nextSoundLevel,
       soundEnabled: nextSound,
       barWeightKg: nextBar,
