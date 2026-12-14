@@ -179,7 +179,7 @@ export function DraggableReorderRow({
     return {
       transform: [
         { translateY: translateYSV.value },
-        { scale: 1 + a * 0.018 },
+        { scale: 1 - a * 0.016 },
       ],
       zIndex: a > 0.05 ? 40 : 0,
       opacity: 1,
@@ -201,7 +201,7 @@ export function DraggableReorderRow({
         <GripVertical
           size={16}
           strokeWidth={2}
-          color={isDragging ? palette.copper : palette.textMuted}
+          color={isDragging ? palette.accent : palette.textMuted}
         />
       </View>
     </GestureDetector>
@@ -216,8 +216,15 @@ export function DraggableReorderRow({
           isDragging
             ? {
                 borderRadius: 14,
+                overflow: 'hidden',
                 borderWidth: 1,
-                borderColor: palette.copper,
+                borderColor: palette.borderStrong,
+                backgroundColor: palette.elevated,
+                shadowColor: '#000',
+                shadowOpacity: palette.elevatedShadowOpacity,
+                shadowRadius: 10,
+                shadowOffset: { width: 0, height: 4 },
+                elevation: 6,
               }
             : null,
           animatedRowStyle,

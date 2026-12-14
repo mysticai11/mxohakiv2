@@ -772,7 +772,7 @@ export function ProgramsScreen({
                             <View
                               style={[
                                 styles.liftRowCard,
-                                !isLast && styles.liftRowDivider,
+                                !isLast && !isDragging && styles.liftRowDivider,
                                 {
                                   backgroundColor: isDragging
                                     ? palette.elevated

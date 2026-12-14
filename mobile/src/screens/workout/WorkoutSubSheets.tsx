@@ -208,7 +208,7 @@ export function WorkoutQueueSheetBody({
                           }
                         : {
                             backgroundColor: isDragging ? palette.surface : palette.elevated,
-                            ...(!isLast
+                            ...(!isLast && !isDragging
                               ? {
                                   borderBottomWidth: StyleSheet.hairlineWidth,
                                   borderBottomColor: palette.hairline,

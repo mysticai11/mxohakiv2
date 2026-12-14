@@ -125,7 +125,7 @@ function DraftExerciseCard({
             style={[
               styles.exerciseRow,
               { backgroundColor: isDragging ? palette.elevated : palette.surface },
-              !isLast && {
+              !isLast && !isDragging && {
                 borderBottomWidth: StyleSheet.hairlineWidth,
                 borderBottomColor: palette.hairline,
               },
