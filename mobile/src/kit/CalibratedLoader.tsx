@@ -21,6 +21,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useTheme } from '../theme';
+import { HakiBrandMark } from './HakiBrandMark';
 
 export interface CalibratedProgressRailProps {
   /** Optional width override (defaults to 100% of parent). */
@@ -211,6 +212,8 @@ export function HakiBootReveal({
   if (!ready) {
     return (
       <View style={[styles.bootCanvas, { backgroundColor: palette.bg }]}>
+        <HakiBrandMark size={52} />
+        <View style={styles.bootSpacer} />
         <CalibratedProgressRail width={128} height={3} accessibilityLabel="Starting HAKI" />
       </View>
     );
@@ -247,5 +250,8 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  bootSpacer: {
+    height: 16,
   },
 });

@@ -30,6 +30,7 @@ import { createProgramFromTemplate, PROGRAM_TEMPLATES } from '../../domain/progr
 import type { GymSetup, ProfileGoal, WeightUnit } from '../../domain/types';
 import {
   FlywheelStepper,
+  HakiBrandMark,
   IconButton,
   MachinedCard,
   ScrubbableRail,
@@ -284,7 +285,10 @@ export function OnboardingScreen({
               icon={<ChevronLeft size={20} color={palette.textPrimary} strokeWidth={2.2} />}
             />
           ) : (
-            <Text style={[styles.brandMark, { color: palette.textPrimary }]}>HAKI</Text>
+            <View style={styles.brandRow}>
+              <HakiBrandMark size={22} />
+              <Text style={[styles.brandMark, { color: palette.textPrimary }]}>HAKI</Text>
+            </View>
           )}
           <View style={styles.topRightRow}>
             <Text
@@ -841,6 +845,11 @@ const styles = StyleSheet.create({
   cancelBtnText: {
     fontFamily: NATIVE_FONT_FAMILY.sansSemiBold,
     fontSize: 12.5,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   brandMark: {
     fontFamily: NATIVE_FONT_FAMILY.displaySemiBold,

@@ -47,6 +47,7 @@ export {
   type HakiBootRevealProps,
   type MachinedSkeletonWellProps,
 } from './CalibratedLoader';
+export { HakiBrandMark, type HakiBrandMarkProps } from './HakiBrandMark';
 export {
   RootErrorBoundary,
   WidgetErrorBoundary,

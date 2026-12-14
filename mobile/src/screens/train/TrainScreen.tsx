@@ -43,6 +43,7 @@ import type { AnatomyRegionId } from '../../graphics/anatomy/anatomyVectors';
 import { SculptedAnatomyStage } from '../../instruments';
 import {
   DepthCard,
+  HakiBrandMark,
   SafeScreen,
   TactileButton,
   TactilePressable,
@@ -401,6 +402,7 @@ export function TrainScreen({ isActive = true }: TrainScreenProps): React.ReactE
         {/* Clean Serene Top Bar */}
         <View style={styles.topBar}>
           <View style={styles.brandGroup}>
+            <HakiBrandMark size={22} />
             <Text
               numberOfLines={1}
               maxFontSizeMultiplier={1.25}
@@ -838,7 +840,7 @@ const styles = StyleSheet.create({
   },
   brandGroup: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     gap: 8,
     minWidth: 0,
     flexShrink: 1,

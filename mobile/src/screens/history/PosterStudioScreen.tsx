@@ -50,6 +50,7 @@ import {
 import { buildZeroLossWorkoutRows } from '../../domain/selectors/historyHierarchy';
 import {
   CalibratedProgressRail,
+  HakiBrandMark,
   MachinedCard,
   ScrubbableRail,
   TactileButton,
@@ -540,12 +541,15 @@ export function PosterStudioScreen({
                 {/* Top Brand + Date + Optional Author Header */}
                 <View style={styles.posterTopRow}>
                   <View style={styles.posterBrandCol}>
-                    <Text
-                      maxFontSizeMultiplier={POSTER_FONT_CAP}
-                      style={[styles.posterBrand, { color: cardColors.textPrimary }]}
-                    >
-                      HAKI
-                    </Text>
+                    <View style={styles.posterBrandRow}>
+                      <HakiBrandMark size={18} />
+                      <Text
+                        maxFontSizeMultiplier={POSTER_FONT_CAP}
+                        style={[styles.posterBrand, { color: cardColors.textPrimary }]}
+                      >
+                        HAKI
+                      </Text>
+                    </View>
                     <Text
                       maxFontSizeMultiplier={POSTER_FONT_CAP}
                       style={[styles.posterDate, { color: cardColors.textMuted }]}
@@ -1605,6 +1609,11 @@ const styles = StyleSheet.create({
   },
   posterBrandCol: {
     gap: 2,
+  },
+  posterBrandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   posterBrand: {
     fontFamily: NATIVE_FONT_FAMILY.displaySemiBold,
