@@ -326,7 +326,7 @@ export function WorkoutSwapSheetBody({
     [profile?.customExercises]
   );
   const workouts = useMemo(() => profile?.workouts ?? [], [profile?.workouts]);
-  const todayKey = useMemo(() => getLocalDateKey(Date.now()), []);
+  const [todayKey] = useState<string>(() => getLocalDateKey(Date.now()));
   const bodyweightKg = useMemo(
     () => resolveBodyweightKgAt(profile?.weights, todayKey),
     [profile?.weights, todayKey]

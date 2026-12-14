@@ -76,15 +76,16 @@ export function MuscleBreakdownScreen({
   );
 
   const [filter, setFilter] = useState<FilterTab>('all');
+  const [nowMs] = useState<number>(() => Date.now());
 
   const recoveryMap = useMemo(
     () =>
       computeAnatomy14Recovery({
         workouts,
-        nowMs: Date.now(),
+        nowMs,
         customExercises,
       }),
-    [workouts, customExercises]
+    [workouts, nowMs, customExercises]
   );
 
   const summary = useMemo(

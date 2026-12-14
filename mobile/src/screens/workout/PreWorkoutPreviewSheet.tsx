@@ -268,7 +268,7 @@ export function PreWorkoutPreviewSheet({
     [profile?.customExercises]
   );
   const workouts = useMemo(() => profile?.workouts ?? [], [profile?.workouts]);
-  const todayKey = useMemo(() => getLocalDateKey(Date.now()), []);
+  const [todayKey] = useState<string>(() => getLocalDateKey(Date.now()));
   const bodyweightKg = useMemo(
     () => resolveBodyweightKgAt(profile?.weights, todayKey),
     [profile?.weights, todayKey]
@@ -515,6 +515,7 @@ export function PreWorkoutPreviewSheet({
     setSwapIndex(null);
   };
 
+  const addSeqRef = useRef(0);
   const handleAddExercise = (def: ExerciseDefinition) => {
     tactile.magneticSnap();
     Keyboard.dismiss();
@@ -522,7 +523,7 @@ export function PreWorkoutPreviewSheet({
     const repMin = repMatch ? Number(repMatch[1]) : 8;
     const repMax = repMatch ? Number(repMatch[2]) : 12;
     const nextLift: SessionDraftLift = {
-      draftId: `add_${Date.now()}_${def.id}`,
+      draftId: `add_${++addSeqRef.current}_${def.id}`,
       exerciseId: def.id,
       sets: Math.max(1, def.sets || 3),
       repMin,

@@ -305,12 +305,14 @@ export function Phase5OverlayProvider({
   const hasSessionOrSummary = useActiveSessionStore(
     (s) => s.activeSession !== null || s.lastCompletedSummary !== null
   );
-  useEffect(() => {
+  const [prevHasSession, setPrevHasSession] = useState(hasSessionOrSummary);
+  if (prevHasSession !== hasSessionOrSummary) {
+    setPrevHasSession(hasSessionOrSummary);
     if (!hasSessionOrSummary && isWorkoutExpanded) {
       setIsPocketGuardLocked(false);
       setIsWorkoutExpanded(false);
     }
-  }, [hasSessionOrSummary, isWorkoutExpanded]);
+  }
 
   useEffect(() => {
     return registerOverlayResetHandler(() => {
@@ -552,13 +554,20 @@ export function Phase5OverlayHost({
 
   const lastImmediateNonceRef = useRef<number>(immediateCloseNonce);
 
+  const [prevActiveSheet, setPrevActiveSheet] = useState(activeSheet);
+  if (activeSheet && activeSheet !== prevActiveSheet) {
+    setPrevActiveSheet(activeSheet);
+    setRenderedSheet(activeSheet);
+    setIsVisible(true);
+  } else if (!activeSheet && prevActiveSheet) {
+    setPrevActiveSheet(null);
+  }
+
   useEffect(() => {
     if (activeSheet) {
       if (!isVisible) {
         translateYSV.value = windowHeight;
       }
-      setRenderedSheet(activeSheet);
-      setIsVisible(true);
       translateYSV.value = withSpring(0, SPRING_PRESETS.settle);
       backdropSV.value = withTiming(1, { duration: 190, reduceMotion: ReduceMotion.System });
       motionDepth.sheetProgress.value = withSpring(1, SPRING_PRESETS.settle);

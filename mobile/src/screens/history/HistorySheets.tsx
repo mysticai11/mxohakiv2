@@ -74,7 +74,13 @@ export function WeightTrendSheetBody(): React.ReactElement {
     return unit === 'lb' ? 165.0 : 75.0;
   }, [latestKg, unit]);
 
+  const [todayKey] = useState<string>(() => getLocalDateKey(Date.now()));
   const [draftDisplay, setDraftDisplay] = useState<number>(initialDisplay);
+  const [prevInitialDisplay, setPrevInitialDisplay] = useState<number>(initialDisplay);
+  if (prevInitialDisplay !== initialDisplay) {
+    setPrevInitialDisplay(initialDisplay);
+    setDraftDisplay(initialDisplay);
+  }
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
@@ -83,19 +89,14 @@ export function WeightTrendSheetBody(): React.ReactElement {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, []);
 
-  // Sync draftDisplay whenever unit or latest canonical weigh-in updates (UX-032)
-  useEffect(() => {
-    setDraftDisplay(initialDisplay);
-  }, [initialDisplay]);
-
   const trend = useMemo(
     () =>
       bodyTrend.computeBodyTrend({
         entries: sortedAsc,
         goalKg: profile?.weightGoal?.targetWeightKg ?? null,
-        todayKey: getLocalDateKey(Date.now()),
+        todayKey,
       }),
-    [sortedAsc, profile?.weightGoal]
+    [sortedAsc, profile?.weightGoal, todayKey]
   );
 
   // Build compact SVG sparkline path (280 × 76) with area fill & range markers

@@ -11,7 +11,7 @@
  *   banner + `tactile.validationReject()`, plus 6-second Undo banner.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -234,9 +234,10 @@ export function WorkoutDetailScreen({
     return () => registerOverlayBackHandler(null);
   }, [confirmDiscard, isDirty, isEditing, registerOverlayBackHandler]);
 
+  const draftSeqRef = useRef(0);
   const handleAddDraftSet = (exIdx: number) => {
     tactile.navTap();
-    const newId = `edit_set_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const newId = `edit_set_${++draftSeqRef.current}`;
     let createdWeightKg: number | null = 20;
     let createdReps = 8;
 

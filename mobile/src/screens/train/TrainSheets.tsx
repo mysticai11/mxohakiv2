@@ -60,7 +60,7 @@ export function LogWeightSheetBody(): React.ReactElement {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, []);
 
-  const todayKey = useMemo(() => getLocalDateKey(Date.now()), []);
+  const [todayKey] = useState<string>(() => getLocalDateKey(Date.now()));
   const latestKg = useMemo(
     () => resolveBodyweightKgAt(profile?.weights, todayKey),
     [profile?.weights, todayKey]

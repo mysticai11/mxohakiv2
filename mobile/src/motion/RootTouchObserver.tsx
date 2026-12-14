@@ -23,6 +23,11 @@ import {
   useMotionField,
 } from './engine';
 
+function workletNowMs(): number {
+  'worklet';
+  return Date.now();
+}
+
 export interface RootTouchObserverProps {
   readonly children: React.ReactNode;
 }
@@ -44,7 +49,7 @@ export function RootTouchObserver({
           if (!touch) return;
           prevX.value = touch.absoluteX;
           prevY.value = touch.absoluteY;
-          prevTs.value = Date.now();
+          prevTs.value = workletNowMs();
           field.touchActive.value = 1;
           injectTouchImpulseWorklet(field, touch.absoluteX, touch.absoluteY, 0, 0, 0.52);
         })
@@ -52,7 +57,7 @@ export function RootTouchObserver({
           'worklet';
           const touch = event.changedTouches[0];
           if (!touch) return;
-          const now = Date.now();
+          const now = workletNowMs();
           const dt = Math.max(8, now - prevTs.value);
           const dx = touch.absoluteX - prevX.value;
           const dy = touch.absoluteY - prevY.value;

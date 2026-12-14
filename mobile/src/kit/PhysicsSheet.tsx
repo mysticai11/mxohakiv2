@@ -129,6 +129,15 @@ export function PhysicsSheetPortal({
     Keyboard.dismiss();
   }, []);
 
+  const [prevActiveSheet, setPrevActiveSheet] = useState(activeSheet);
+  if (activeSheet && activeSheet !== prevActiveSheet) {
+    setPrevActiveSheet(activeSheet);
+    setRenderedSheet(activeSheet);
+    setIsVisible(true);
+  } else if (!activeSheet && prevActiveSheet) {
+    setPrevActiveSheet(null);
+  }
+
   useEffect(() => {
     if (activeSheet) {
       cancelAnimation(translateYSV);
@@ -137,8 +146,6 @@ export function PhysicsSheetPortal({
       if (!isVisible) {
         translateYSV.value = windowHeight;
       }
-      setRenderedSheet(activeSheet);
-      setIsVisible(true);
       tactile.glide(true);
       translateYSV.value = withSpring(0, SPRING_PRESETS.settle);
       backdropSV.value = withTiming(1, {

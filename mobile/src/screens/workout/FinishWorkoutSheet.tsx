@@ -50,7 +50,7 @@ export function FinishWorkoutSheet({
   const finishWorkout = useActiveSessionStore((s) => s.finishWorkout);
   const discardWorkout = useActiveSessionStore((s) => s.discardWorkout);
 
-  const initialNowMs = useMemo(() => Date.now(), []);
+  const [initialNowMs] = useState<number>(() => Date.now());
   const initialDurationMin = useMemo(
     () =>
       activeSession

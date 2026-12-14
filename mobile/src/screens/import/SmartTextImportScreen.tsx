@@ -502,7 +502,7 @@ export function SmartTextImportScreen({
     getRepository,
     markTodayComplete,
     mode,
-    profile?.program,
+    profile,
     seedPR,
     sessions,
   ]);
